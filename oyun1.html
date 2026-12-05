@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ultimate 2D Archery Legends Pro</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; touch-action: none; }
+        body {
+            background-color: #030712;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        #game-container {
+            position: relative;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.95), 0 0 40px rgba(59, 130, 246, 0.2);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid #1e293b;
+            max-width: 100vw;
+            max-height: 100vh;
+        }
+        canvas {
+            background: linear-gradient(to bottom, #0f172a, #1e3a8a, #3b82f6);
+            display: block;
+        }
+        
+        /* Modern HUD */
+        #ui {
+            position: absolute;
+            top: 20px; left: 20px; right: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 17px;
+            font-weight: 800;
+            color: #fff;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .ui-box {
+            background: rgba(15, 23, 42, 0.85);
+            padding: 8px 18px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        /* Glassmorphic Screens */
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, rgba(15,23,42,0.95) 0%, rgba(3,7,18,0.99) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            backdrop-filter: blur(12px);
+        }
+        
+        h1 {
+            font-size: 42px;
+            margin-bottom: 4px;
+            background: linear-gradient(135deg, #60a5fa, #c084fc, #f43f5e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 900;
+            filter: drop-shadow(0 4px 15px rgba(96, 165, 250, 0.4));
+        }
+        .subtitle { color: #94a3b8; font-size: 15px; margin-bottom: 20px; font-weight: 600; }
+        
+        /* Modern Neon Buttons */
+        .btn {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            border: none;
+            color: white;
+            padding: 14px 38px;
+            font-size: 17px;
+            font-weight: 800;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            margin: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 0 12px 28px rgba(59, 130, 246, 0.7);
+            background: linear-gradient(135deg, #60a5fa, #2563eb);
+        }
+        .btn:disabled {
+            background: #1e293b;
+            color: #475569;
+            cursor: not-allowed;
+            box-shadow: none;
+            border: 1px solid #334155;
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #334155, #1e293b);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #475569, #334155);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+        }
+        .btn-action {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+        .btn-action:hover:not(:disabled) {
+            background: linear-gradient(135deg, #34d399, #10b981);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.6);
+        }
+
+        .menu-row { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+
+        /* Zorluk Butonları */
+        .diff-group { display: flex; gap: 10px; margin-bottom: 22px; }
+        .btn-diff {
+            padding: 10px 18px; font-size: 13px; border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.1); background: rgba(30, 41, 59, 0.7);
+            color: #cbd5e1; cursor: pointer; font-weight: 700; transition: all 0.2s;
+        }
+        .btn-diff:hover { border-color: #60a5fa; color: #fff; transform: translateY(-2px); }
+        .btn-diff.active {
+            border-color: #3b82f6; background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff; box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+        }
+
+        /* Ana Menüdeki Havalı Maskot */
+        .mascot-container {
+            width: 120px; height: 120px;
+            background: radial-gradient(circle, rgba(96,165,250,0.3) 0%, rgba(0,0,0,0) 70%);
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 6px;
+            animation: floatMascot 3.2s ease-in-out infinite;
+        }
+        @keyframes floatMascot {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.05); }
+        }
+
+        /* Shop Cards Grid */
+        .shop-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; width: 88%; max-width: 660px;
+        }
+        .shop-card {
+            background: rgba(30, 41, 59, 0.6); border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 16px; padding: 14px; text-align: center; cursor: pointer;
+            transition: all 0.25s ease; backdrop-filter: blur(8px);
+        }
+        .shop-card:hover { border-color: #60a5fa; transform: translateY(-4px); background: rgba(30, 41, 59, 0.9); }
+        .shop-card.selected { border-color: #fbbf24; background: rgba(251, 191, 36, 0.18); box-shadow: 0 0 20px rgba(251, 191, 36, 0.3); }
+        .shop-card.active { border-color: #10b981; background: rgba(16, 185, 129, 0.18); box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); }
+        .shop-card h3 { font-size: 15px; margin-bottom: 4px; color: #f8fafc; font-weight: 800; }
+        .shop-card p { font-size: 11px; color: #94a3b8; margin-bottom: 8px; line-height: 1.3; }
+        .shop-card .price { font-size: 13px; font-weight: 800; color: #fbbf24; }
+
+        /* Skin Önizleme Dairesi */
+        .preview-box {
+            width: 105px; height: 105px; background: rgba(15, 23, 42, 0.95);
+            border: 2px dashed #60a5fa; border-radius: 50%; margin-bottom: 12px;
+            display: flex; align-items: center; justify-content: center; position: relative;
+            box-shadow: 0 0 25px rgba(96, 165, 250, 0.25), inset 0 0 15px rgba(0,0,0,0.8);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Oyun İçi HUD -->
+    <div id="ui" style="display: none;">
+        <div class="ui-box">Skor: <span id="score-val">0</span></div>
+        <div class="ui-box" style="color: #fbbf24;">Altın: <span id="gold-val">0</span></div>
+        <div class="ui-box" style="color: #60a5fa;">Zorluk: <span id="diff-val">Orta</span></div>
+        <div class="ui-box" style="color: #f87171;">Can: <span id="health-val">100</span>%</div>
+    </div>
+
+    <!-- ANA MENÜ -->
+    <div id="main-menu" class="screen">
+        <div class="mascot-container">
+            <svg width="105" height="105" viewBox="0 0 100 100">
+                <circle cx="50" cy="22" r="13" fill="#60a5fa" />
+                <path d="M50 35 L50 70 M50 48 L26 62 M50 48 L74 62 M50 70 L32 95 M50 70 L68 95" stroke="#60a5fa" stroke-width="5.5" stroke-linecap="round"/>
+                <path d="M70 24 Q94 48 70 72" stroke="#f59e0b" stroke-width="5" fill="none"/>
+                <line x1="70" y1="24" x2="70" y2="72" stroke="#fff" stroke-width="2.2"/>
+                <line x1="40" y1="48" x2="78" y2="48" stroke="#38bdf8" stroke-width="3.5"/>
+            </svg>
+        </div>
+        <h1>Okçuluk Dünyası</h1>
+        <div class="subtitle">Zorluk Seviyesi Seçin:</div>
+        
+        <div class="diff-group">
+            <button class="btn-diff" id="diff-easy" onclick="setDifficulty('easy'); playSound('click');">Kolay</button>
+            <button class="btn-diff active" id="diff-medium" onclick="setDifficulty('medium'); playSound('click');">Orta</button>
+            <button class="btn-diff" id="diff-hard" onclick="setDifficulty('hard'); playSound('click');">Zor</button>
+            <button class="btn-diff" id="diff-insane" onclick="setDifficulty('insane'); playSound('click');">İmkansız</button>
+        </div>
+
+        <button class="btn" onclick="playSound('click'); startGame();">OYNA</button>
+        <div class="menu-row">
+            <button class="btn btn-secondary" onclick="playSound('click'); openShopMain();">MAĞAZA</button>
+        </div>
+    </div>
+
+    <!-- MAĞAZA SEÇİM EKRANI -->
+    <div id="shop-main-menu" class="screen" style="display: none;">
+        <h1>Mağaza</h1>
+        <div class="subtitle">Altın: <span id="main-shop-gold" style="color:#fbbf24">0</span></div>
+        <div class="menu-row" style="flex-direction: column; gap: 14px;">
+            <button class="btn" onclick="playSound('click'); openUpgrades();">YÜKSELTMELER (UPGRADES)</button>
+            <button class="btn" onclick="playSound('click'); openSkins();">GÖRÜNÜMLER (SKİNS)</button>
+        </div>
+        <button class="btn btn-secondary" style="margin-top: 25px;" onclick="playSound('click'); returnToMenu();">Ana Menü</button>
+    </div>
+
+    <!-- UPGRADES MENÜSÜ -->
+    <div id="upgrades-menu" class="screen" style="display: none;">
+        <h1>Yükseltmeler</h1>
+        <div class="subtitle">Altın: <span id="upg-gold" style="color:#fbbf24">0</span></div>
+        <div class="shop-grid">
+            <div class="shop-card" onclick="playSound('buy'); buyUpgrade('speed');">
+                <h3>Ok Hızı</h3>
+                <p>Uçuş hızını artırır.</p>
+                <div class="price" id="cost-speed">10 Altın (Lv 0)</div>
+            </div>
+            <div class="shop-card" onclick="playSound('buy'); buyUpgrade('draw');">
+                <h3>Yay Çekme Hızı</h3>
+                <p>Yayı daha hızlı gerersin.</p>
+                <div class="price" id="cost-draw">10 Altın (Lv 0)</div>
+            </div>
+            <div class="shop-card" onclick="playSound('buy'); buyUpgrade('damage');">
+                <h3>Ok Hasarı</h3>
+                <p>Her seviyede +5 hasar.</p>
+                <div class="price" id="cost-damage">10 Altın (Lv 0)</div>
+            </div>
+        </div>
+        <button class="btn btn-secondary" onclick="playSound('click'); openShopMain();">Mağaza Menüsü</button>
+    </div>
+
+    <!-- SKİNS MENÜSÜ -->
+    <div id="skin-menu" class="screen" style="display: none;">
+        <h1>Karakter Görünümü</h1>
+        <div class="preview-box">
+            <canvas id="preview-canvas" width="100" height="100"></canvas>
+        </div>
+        <div class="subtitle">Altın: <span id="skin-gold" style="color:#fbbf24">0</span></div>
+        <div class="shop-grid">
+            <div class="shop-card" id="card-shirt" onclick="playSound('click'); selectSkinCard('shirt');">
+                <h3>Kırmızı Tişört</h3>
+                <p>+3 Ekstra Altın</p>
+                <div class="price">300 Altın</div>
+            </div>
+            <div class="shop-card" id="card-pants" onclick="playSound('click'); selectSkinCard('pants');">
+                <h3>Lacivert Pantolon</h3>
+                <p>+2 Ekstra Altın</p>
+                <div class="price">200 Altın</div>
+            </div>
+            <div class="shop-card" id="card-boots" onclick="playSound('click'); selectSkinCard('boots');">
+                <h3>Sarmaşık Bot</h3>
+                <p>+1 Ekstra Altın</p>
+                <div class="price">100 Altın</div>
+            </div>
+        </div>
+        <div class="menu-row">
+            <button class="btn btn-action" id="buy-skin-btn" disabled onclick="actionSkinBtn()">Bir Skin Seçin</button>
+            <button class="btn btn-secondary" onclick="playSound('click'); openShopMain();">Mağaza Menüsü</button>
+        </div>
+    </div>
+
+    <!-- GAME OVER MENÜSÜ -->
+    <div id="gameover-menu" class="screen" style="display: none;">
+        <h1 style="color: #f87171;">OYUN BİTTİ</h1>
+        <div class="subtitle" style="font-size: 17px; margin-bottom: 18px;">
+            Skor: <span id="go-score" style="color:#fff">0</span> | Kazanılan Altın: <span id="go-gold" style="color:#fbbf24">0</span>
+        </div>
+        <div class="menu-row">
+            <button class="btn" onclick="playSound('click'); startGame();">Yeniden Oyna</button>
+            <button class="btn btn-secondary" onclick="playSound('click'); returnToMenu();">Ana Menü</button>
+        </div>
+    </div>
+
+    <canvas id="canvas" width="950" height="520"></canvas>
+</div>
+
+<script>
+// Web Audio API Ses Sistemi & Ayrı Menü / Savaş Melodileri (BGM)
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let bgmInterval = null;
+let currentBGMType = null; // 'menu' veya 'game'
+
+function switchBGM(type) {
+    if (currentBGMType === type && bgmInterval) return;
+    if (bgmInterval) {
+        clearInterval(bgmInterval);
+        bgmInterval = null;
+    }
+    currentBGMType = type;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    if (type === 'menu') {
+        // Ana Menü için Sakin, Gizemli ve Rahatlatıcı Melodi
+        const menuNotes = [330.00, 392.00, 440.00, 523.25, 440.00, 392.00];
+        let idx = 0;
+        bgmInterval = setInterval(() => {
+            if (audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(menuNotes[idx], audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.45);
+            idx = (idx + 1) % menuNotes.length;
+        }, 500);
+    } else if (type === 'game') {
+        // Oyun İçi için Tempolu ve Heyecanlı Savaş Melodisi
+        const gameNotes = [220.00, 261.63, 329.63, 349.23, 329.63, 261.63, 196.00, 220.00];
+        let idx = 0;
+        bgmInterval = setInterval(() => {
+            if (audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(gameNotes[idx], audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.045, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+            idx = (idx + 1) % gameNotes.length;
+        }, 280);
+    }
+}
+
+// Oyuna ilk etkileşimde menü müziğini başlat
+window.addEventListener('pointerdown', () => {
+    if (!bgmInterval) switchBGM('menu');
+}, { once: true });
+
+function playSound(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.08);
+        gainNode.gain.setValueAtTime(0.15, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+    } else if (type === 'shoot') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(100, now + 0.15);
+        gainNode.gain.setValueAtTime(0.2, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.12);
+        gainNode.gain.setValueAtTime(0.25, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+    } else if (type === 'headshot') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(200, now + 0.2);
+        gainNode.gain.setValueAtTime(0.3, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+    } else if (type === 'buy') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.1);
+        gainNode.gain.setValueAtTime(0.2, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+    }
+}
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const uiEl = document.getElementById("ui");
+const scoreValEl = document.getElementById("score-val");
+const goldValEl = document.getElementById("gold-val");
+const healthValEl = document.getElementById("health-val");
+const diffValEl = document.getElementById("diff-val");
+const mainMenu = document.getElementById("main-menu");
+const shopMainMenu = document.getElementById("shop-main-menu");
+const upgradesMenu = document.getElementById("upgrades-menu");
+const skinMenu = document.getElementById("skin-menu");
+const gameoverMenu = document.getElementById("gameover-menu");
+
+const diffSettings = {
+    easy:   { label: "Kolay", reload: 180, spread: 0.25, speed: 7, predictionAccuracy: 0.6 },
+    medium: { label: "Orta", reload: 120, spread: 0.14, speed: 8.5, predictionAccuracy: 0.8 },
+    hard:   { label: "Zor", reload: 80,  spread: 0.07, speed: 10, predictionAccuracy: 0.93 },
+    insane: { label: "İmkansız", reload: 50, spread: 0.03, speed: 11.5, predictionAccuracy: 0.99 }
+};
+let selectedDiffKey = "medium";
+
+let gold = 0;
+let upgrades = { speed: 0, draw: 0, damage: 0 };
+let skins = { shirt: false, pants: false, boots: false };
+let equipped = { shirt: false, pants: false, boots: false };
+
+let gameState = "MENU";
+let score = 0;
+let mousePos = { x: 0, y: 0 };
+let isMouseDown = false;
+let drawPower = 0;
+let gameTime = 0;
+
+const player = { x: 100, y: 350, radius: 16, health: 100, angle: 0 };
+const playerPlatform = { x: 50, y: 380, w: 100, h: 140 };
+
+let enemies = [];
+let deadEnemies = [];
+let playerArrows = [];
+let enemyArrows = [];
+let floatingTexts = [];
+let confettiList = [];
+let sessionGoldEarned = 0;
+
+let selectedSkinType = null;
+let celebrateTimer = 0;
+
+function setDifficulty(key) {
+    selectedDiffKey = key;
+    ['easy', 'medium', 'hard', 'insane'].forEach(k => {
+        document.getElementById(`diff-${k}`).className = `btn-diff ${k === key ? 'active' : ''}`;
+    });
+}
+
+function handleInputStart(clientX, clientY) {
+    if (gameState !== "PLAYING") return;
+    const rect = canvas.getBoundingClientRect();
+    mousePos.x = (clientX - rect.left) * (canvas.width / rect.width);
+    mousePos.y = (clientY - rect.top) * (canvas.height / rect.height);
+    isMouseDown = true;
+}
+
+function handleInputMove(clientX, clientY) {
+    if (gameState !== "PLAYING") return;
+    const rect = canvas.getBoundingClientRect();
+    mousePos.x = (clientX - rect.left) * (canvas.width / rect.width);
+    mousePos.y = (clientY - rect.top) * (canvas.height / rect.height);
+}
+
+function handleInputEnd() {
+    if (gameState === "PLAYING" && isMouseDown) {
+        playSound('shoot');
+        let speedBonus = upgrades.speed * 0.8;
+        const speed = (drawPower * 0.25 + 5.0) + speedBonus;
+        playerArrows.push({
+            x: player.x, y: player.y - 5,
+            vx: Math.cos(player.angle) * speed,
+            vy: Math.sin(player.angle) * speed,
+            angle: player.angle
+        });
+    }
+    isMouseDown = false;
+    drawPower = 0;
+}
+
+canvas.addEventListener("mousemove", (e) => handleInputMove(e.clientX, e.clientY));
+canvas.addEventListener("mousedown", (e) => handleInputStart(e.clientX, e.clientY));
+window.addEventListener("mouseup", () => handleInputEnd());
+
+canvas.addEventListener("touchstart", (e) => {
+    if (e.touches.length > 0) handleInputStart(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+
+canvas.addEventListener("touchmove", (e) => {
+    if (e.touches.length > 0) handleInputMove(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+
+canvas.addEventListener("touchend", () => handleInputEnd());
+
+function startGame() {
+    switchBGM('game');
+    mainMenu.style.display = "none";
+    shopMainMenu.style.display = "none";
+    upgradesMenu.style.display = "none";
+    skinMenu.style.display = "none";
+    gameoverMenu.style.display = "none";
+    uiEl.style.display = "flex";
+
+    score = 0;
+    player.health = 100;
+    sessionGoldEarned = 0;
+    scoreValEl.innerText = score;
+    goldValEl.innerText = gold;
+    healthValEl.innerText = player.health;
+    diffValEl.innerText = diffSettings[selectedDiffKey].label;
+
+    playerArrows = [];
+    enemyArrows = [];
+    enemies = [];
+    deadEnemies = [];
+    floatingTexts = [];
+    confettiList = [];
+
+    spawnEnemy();
+    spawnEnemy();
+    gameState = "PLAYING";
+}
+
+function returnToMenu() {
+    switchBGM('menu');
+    uiEl.style.display = "none";
+    gameoverMenu.style.display = "none";
+    shopMainMenu.style.display = "none";
+    upgradesMenu.style.display = "none";
+    skinMenu.style.display = "none";
+    mainMenu.style.display = "flex";
+    gameState = "MENU";
+}
+
+function openShopMain() {
+    mainMenu.style.display = "none";
+    upgradesMenu.style.display = "none";
+    skinMenu.style.display = "none";
+    shopMainMenu.style.display = "flex";
+    document.getElementById("main-shop-gold").innerText = gold;
+    gameState = "SHOP_MAIN";
+}
+
+function openUpgrades() {
+    shopMainMenu.style.display = "none";
+    upgradesMenu.style.display = "flex";
+    updateShopUI();
+    gameState = "UPGRADES";
+}
+
+function openSkins() {
+    shopMainMenu.style.display = "none";
+    skinMenu.style.display = "flex";
+    selectedSkinType = null;
+    updateSkinUI();
+    gameState = "SKINS";
+}
+
+function getUpgradeCost(type) {
+    let lvl = upgrades[type];
+    return Math.floor(10 * Math.pow(1.6, lvl));
+}
+
+function updateShopUI() {
+    ['speed', 'draw', 'damage'].forEach(type => {
+        let cost = getUpgradeCost(type);
+        let lvl = upgrades[type];
+        document.getElementById(`cost-${type}`).innerText = `${cost} Altın (Lv ${lvl})`;
+    });
+    document.getElementById("upg-gold").innerText = gold;
+}
+
+function buyUpgrade(type) {
+    let cost = getUpgradeCost(type);
+    if (gold >= cost) {
+        gold -= cost;
+        upgrades[type]++;
+        updateShopUI();
+    }
+}
+
+function selectSkinCard(type) {
+    selectedSkinType = type;
+    updateSkinUI();
+}
+
+function updateSkinUI() {
+    document.getElementById("skin-gold").innerText = gold;
+    const btn = document.getElementById("buy-skin-btn");
+
+    ['shirt', 'pants', 'boots'].forEach(type => {
+        let card = document.getElementById(`card-${type}`);
+        let isOwned = skins[type];
+        let isEquipped = equipped[type];
+        let isSelected = (selectedSkinType === type);
+
+        if (isSelected) card.className = "shop-card selected";
+        else if (isEquipped) card.className = "shop-card active";
+        else card.className = "shop-card";
+    });
+
+    if (!selectedSkinType) {
+        btn.disabled = true;
+        btn.innerText = "Bir Skin Seçin";
+    } else {
+        btn.disabled = false;
+        let isOwned = skins[selectedSkinType];
+        let isEquipped = equipped[selectedSkinType];
+        if (!isOwned) {
+            let prices = { shirt: 300, pants: 200, boots: 100 };
+            btn.innerText = `Satın Al (${prices[selectedSkinType]} Altın)`;
+        } else {
+            btn.innerText = isEquipped ? "Çıkar" : "Giy";
+        }
+    }
+}
+
+function actionSkinBtn() {
+    if (!selectedSkinType) return;
+    playSound('buy');
+    let prices = { shirt: 300, pants: 200, boots: 100 };
+    let isOwned = skins[selectedSkinType];
+
+    if (!isOwned) {
+        if (gold >= prices[selectedSkinType]) {
+            gold -= prices[selectedSkinType];
+            skins[selectedSkinType] = true;
+            equipped[selectedSkinType] = true;
+            triggerConfetti();
+            celebrateTimer = 90;
+        }
+    } else {
+        equipped[selectedSkinType] = !equipped[selectedSkinType];
+    }
+    updateSkinUI();
+}
+
+function triggerConfetti() {
+    confettiList = [];
+    for (let i = 0; i < 70; i++) {
+        confettiList.push({
+            x: canvas.width / 2, y: canvas.height / 2 - 40,
+            vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.8) * 12,
+            color: `hsl(${Math.random() * 360}, 100%, 55%)`,
+            size: Math.random() * 6 + 4, life: 90
+        });
+    }
+}
+
+function spawnEnemy() {
+    const minX = 520, maxX = 880, minY = 120, maxY = 340;
+    let newX = minX + Math.random() * (maxX - minX);
+    let newY = minY + Math.random() * (maxY - minY);
+
+    enemies.push({
+        x: newX, y: newY, radius: 16,
+        health: 200, maxHealth: 200,
+        platformX: newX - 30, platformY: newY + 28,
+        platformW: 60, platformH: 500,
+        shootTimer: Math.random() * 40 + diffSettings[selectedDiffKey].reload,
+        angle: 0, arrowsStuck: []
+    });
+}
+
+function addFloatingText(text, x, y, color = "#fbbf24") {
+    floatingTexts.push({ text, x, y, color, life: 55 });
+}
+
+function update() {
+    if (gameState !== "PLAYING") return;
+    gameTime++;
+
+    player.angle = Math.atan2(mousePos.y - (player.y - 5), mousePos.x - player.x);
+    let drawSpeedBonus = 0.6 + (upgrades.draw * 0.15);
+    if (isMouseDown && drawPower < 40) drawPower += drawSpeedBonus;
+
+    for (let i = playerArrows.length - 1; i >= 0; i--) {
+        let a = playerArrows[i];
+        a.x += a.vx; a.y += a.vy; a.vy += 0.14; a.angle = Math.atan2(a.vy, a.vx);
+
+        if (a.x > canvas.width || a.y > canvas.height || a.x < 0) {
+            playerArrows.splice(i, 1);
+            continue;
+        }
+
+        for (let j = enemies.length - 1; j >= 0; j--) {
+            let e = enemies[j];
+            let headDist = Math.hypot(a.x - e.x, a.y - (e.y - 22));
+            let bodyDist = Math.hypot(a.x - e.x, a.y - (e.y - 2));
+
+            if (headDist < 12 || bodyDist < 16) {
+                let baseDmg = 40 + (upgrades.damage * 5);
+                let isHeadshot = headDist < 12;
+                let damage = isHeadshot ? baseDmg * 2 : baseDmg;
+
+                if (isHeadshot) playSound('headshot');
+                else playSound('hit');
+
+                e.health -= damage;
+                addFloatingText(`-${damage}${isHeadshot ? ' HEADSHOT!' : ''}`, e.x, e.y - 45, isHeadshot ? '#ef4444' : '#fbbf24');
+
+                // DÜZELTİLMİŞ OK SAPLANMA SİSTEMİ (Kusursuz Lokal Koordinat & Açı Kilidi)
+                e.arrowsStuck.push({
+                    offsetX: a.x - e.x,
+                    offsetY: a.y - e.y,
+                    localAngle: a.angle - e.angle
+                });
+
+                playerArrows.splice(i, 1);
+
+                if (e.health <= 0) {
+                    deadEnemies.push({
+                        x: e.x, y: e.y, vx: a.vx * 0.35, vy: -4,
+                        rot: 0, vRot: (Math.random() - 0.5) * 0.25, arrowsStuck: e.arrowsStuck
+                    });
+                    enemies.splice(j, 1);
+                    score += 150;
+                    scoreValEl.innerText = score;
+
+                    let goldEarned = 10;
+                    if (equipped.shirt) goldEarned += 3;
+                    if (equipped.pants) goldEarned += 2;
+                    if (equipped.boots) goldEarned += 1;
+
+                    gold += goldEarned;
+                    sessionGoldEarned += goldEarned;
+                    goldValEl.innerText = gold;
+
+                    addFloatingText(`+${goldEarned} Altın`, e.x, e.y - 70, '#34d399');
+                    setTimeout(spawnEnemy, 900);
+                }
+                break;
+            }
+        }
+    }
+
+    for (let i = deadEnemies.length - 1; i >= 0; i--) {
+        let d = deadEnemies[i];
+        d.x += d.vx; d.y += d.vy; d.vy += 0.45; d.rot += d.vRot;
+        if (d.y > canvas.height + 60) deadEnemies.splice(i, 1);
+    }
+
+    let curDiff = diffSettings[selectedDiffKey];
+    enemies.forEach(e => {
+        e.angle = Math.atan2(player.y - e.y, player.x - e.x);
+        e.shootTimer--;
+        if (e.shootTimer <= 0) {
+            e.shootTimer = curDiff.reload + Math.random() * 40;
+            const dx = player.x - e.x;
+            const dy = (player.y - 5) - e.y;
+            const dist = Math.hypot(dx, dy);
+            const arrowSpeed = curDiff.speed;
+            const flightTime = dist / arrowSpeed;
+
+            let predictedDy = dy * curDiff.predictionAccuracy;
+            let vyNeeded = (predictedDy - 0.5 * 0.14 * flightTime * flightTime) / flightTime;
+            let vxNeeded = dx / flightTime;
+            let finalAngle = Math.atan2(vyNeeded, vxNeeded) + (Math.random() - 0.5) * curDiff.spread;
+
+            enemyArrows.push({
+                x: e.x, y: e.y - 5,
+                vx: Math.cos(finalAngle) * arrowSpeed,
+                vy: vyNeeded,
+                angle: finalAngle
+            });
+        }
+    });
+
+    for (let i = enemyArrows.length - 1; i >= 0; i--) {
+        let a = enemyArrows[i];
+        a.x += a.vx; a.y += a.vy; a.vy += 0.14; a.angle = Math.atan2(a.vy, a.vx);
+
+        if (a.x < 0 || a.y > canvas.height || a.x > canvas.width) {
+            enemyArrows.splice(i, 1);
+            continue;
+        }
+
+        let dist = Math.hypot(a.x - player.x, a.y - (player.y - 5));
+        if (dist < player.radius + 8) {
+            player.health -= 20;
+            if (player.health < 0) player.health = 0;
+            healthValEl.innerText = player.health;
+            enemyArrows.splice(i, 1);
+
+            if (player.health <= 0) {
+                gameState = "GAMEOVER";
+                document.getElementById("go-score").innerText = score;
+                document.getElementById("go-gold").innerText = sessionGoldEarned;
+                uiEl.style.display = "none";
+                gameoverMenu.style.display = "flex";
+                switchBGM('menu');
+            }
+        }
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#15803d"; ctx.fillRect(0, 480, canvas.width, 40);
+    ctx.fillStyle = "#451a03"; ctx.fillRect(playerPlatform.x, playerPlatform.y, playerPlatform.w, playerPlatform.h);
+
+    enemies.forEach(e => {
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(e.platformX, e.platformY, e.platformW, e.platformH);
+    });
+
+    deadEnemies.forEach(d => {
+        drawStickman(ctx, d.x, d.y, d.rot, "#64748b", 0, false, true, {}, d.arrowsStuck);
+    });
+
+    if (player.health > 0) {
+        drawStickman(ctx, player.x, player.y, player.angle, "#3b82f6", isMouseDown ? drawPower : 0, true, false, equipped, []);
+    }
+
+    enemies.forEach(e => {
+        drawStickman(ctx, e.x, e.y, e.angle, "#ef4444", 15, false, false, {}, e.arrowsStuck);
+        ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(e.x - 26, e.y - 56, 52, 7);
+        ctx.fillStyle = "#22c55e"; ctx.fillRect(e.x - 26, e.y - 56, 52 * (e.health / e.maxHealth), 7);
+    });
+
+    playerArrows.forEach(a => drawArrow(a.x, a.y, a.angle, "#60a5fa"));
+    enemyArrows.forEach(a => drawArrow(a.x, a.y, a.angle, "#f87171"));
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        let ft = floatingTexts[i];
+        ft.y -= 1.1; ft.life--;
+        ctx.fillStyle = ft.color; ctx.font = "bold 16px sans-serif";
+        ctx.fillText(ft.text, ft.x, ft.y);
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    for (let i = confettiList.length - 1; i >= 0; i--) {
+        let c = confettiList[i];
+        c.x += c.vx; c.y += c.vy; c.vy += 0.2; c.life--;
+        ctx.fillStyle = c.color; ctx.fillRect(c.x, c.y, c.size, c.size);
+        if (c.life <= 0) confettiList.splice(i, 1);
+    }
+
+    if (gameState === "SKINS") {
+        const pCanvas = document.getElementById("preview-canvas");
+        const pCtx = pCanvas.getContext("2d");
+        pCtx.clearRect(0, 0, 100, 100);
+
+        let previewEquipped = { ...equipped };
+        if (selectedSkinType) previewEquipped[selectedSkinType] = true;
+        if (celebrateTimer > 0) celebrateTimer--;
+
+        pCtx.save();
+        pCtx.translate(50, 55);
+        drawStickman(pCtx, 0, 0, 0, "#3b82f6", 0, false, false, previewEquipped, [], true, celebrateTimer > 0);
+        pCtx.restore();
+    }
+}
+
+function curCtxDraw(targetCtx, x, y, angle, color, power = 0, isPlayer = false, isDead = false, equipped = {}, arrowsStuck = [], isPreview = false, isCelebrating = false) {
+    targetCtx.save();
+    targetCtx.translate(x, y);
+    if (isDead) targetCtx.rotate(angle);
+
+    const idleY = isDead || isPreview ? 0 : Math.sin(gameTime * 0.08) * 1.5;
+
+    targetCtx.strokeStyle = color; targetCtx.fillStyle = color;
+    targetCtx.lineWidth = isPreview ? 2.5 : 3.5; targetCtx.lineCap = "round";
+
+    targetCtx.beginPath(); targetCtx.arc(0, -22 + idleY, isPreview ? 7 : 9, 0, Math.PI * 2); targetCtx.fill();
+
+    targetCtx.beginPath(); targetCtx.moveTo(0, -13 + idleY); targetCtx.lineTo(0, isPreview ? 8 : 12); targetCtx.stroke();
+
+    if (equipped.shirt) {
+        targetCtx.fillStyle = "#ef4444";
+        targetCtx.beginPath();
+        targetCtx.roundRect(-7, -13 + idleY, 14, isPreview ? 14 : 17, 3);
+        targetCtx.fill();
+        targetCtx.strokeStyle = "#b91c1c"; targetCtx.lineWidth = 1.2;
+        targetCtx.stroke();
+    }
+
+    targetCtx.strokeStyle = color; targetCtx.lineWidth = isPreview ? 2.5 : 3.5;
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, isPreview ? 8 : 12); targetCtx.lineTo(-7, isPreview ? 22 : 30);
+    targetCtx.moveTo(0, isPreview ? 8 : 12); targetCtx.lineTo(7, isPreview ? 22 : 30);
+    targetCtx.stroke();
+
+    if (equipped.pants) {
+        targetCtx.fillStyle = "#1e40af";
+        targetCtx.fillRect(-6, isPreview ? 8 : 12, 12, isPreview ? 9 : 13);
+        targetCtx.strokeStyle = "#1e3a8a"; targetCtx.lineWidth = 1;
+        targetCtx.strokeRect(-6, isPreview ? 8 : 12, 12, isPreview ? 9 : 13);
+    }
+
+    if (equipped.boots) {
+        targetCtx.fillStyle = "#166534";
+        targetCtx.beginPath();
+        targetCtx.roundRect(-9, isPreview ? 18 : 25, 6, 6, 2);
+        targetCtx.roundRect(3, isPreview ? 18 : 25, 6, 6, 2);
+        targetCtx.fill();
+        targetCtx.strokeStyle = "#14532d"; targetCtx.lineWidth = 1;
+        targetCtx.stroke();
+    }
+
+    // Kusursuz Saplanan Oklar Çizimi (Karakterin Dönüşü ve Hareketine Tam Uyumlu)
+    if (!isPreview && arrowsStuck && arrowsStuck.length > 0) {
+        arrowsStuck.forEach(ar => {
+            targetCtx.save();
+            targetCtx.translate(ar.offsetX, ar.offsetY);
+            targetCtx.rotate(ar.localAngle);
+            targetCtx.strokeStyle = "#1c1917"; targetCtx.lineWidth = 2.2;
+            targetCtx.beginPath(); targetCtx.moveTo(-14, 0); targetCtx.lineTo(10, 0); targetCtx.stroke();
+            targetCtx.fillStyle = "#94a3b8"; targetCtx.beginPath(); targetCtx.moveTo(10, 0); targetCtx.lineTo(5, -3); targetCtx.lineTo(5, 3); targetCtx.closePath(); targetCtx.fill();
+            targetCtx.restore();
+        });
+    }
+
+    if (isPreview) {
+        if (isCelebrating) {
+            let waveAngle = Math.sin(Date.now() * 0.01) * 0.6;
+            targetCtx.strokeStyle = color; targetCtx.lineWidth = 2.5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, -10); targetCtx.lineTo(-12, -22 + waveAngle * 5);
+            targetCtx.moveTo(0, -10); targetCtx.lineTo(12, -22 - waveAngle * 5);
+            targetCtx.stroke();
+        } else {
+            targetCtx.strokeStyle = color; targetCtx.lineWidth = 2.5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, -10); targetCtx.lineTo(-10, 2);
+            targetCtx.moveTo(0, -10); targetCtx.lineTo(10, 2);
+            targetCtx.stroke();
+        }
+    } else if (!isDead) {
+        targetCtx.save();
+        targetCtx.translate(0, -6 + idleY);
+        targetCtx.rotate(angle);
+
+        targetCtx.beginPath(); targetCtx.moveTo(0, 0); targetCtx.lineTo(16, 0); targetCtx.stroke();
+        if (power > 0) {
+            targetCtx.strokeStyle = "#cbd5e1"; targetCtx.lineWidth = 2;
+            targetCtx.beginPath(); targetCtx.moveTo(- (power/40)*12, 0); targetCtx.lineTo(16, 0); targetCtx.stroke();
+        }
+
+        const pull = (power / 40) * 12;
+        targetCtx.beginPath(); targetCtx.moveTo(0, 0); targetCtx.lineTo(-pull, 2); targetCtx.stroke();
+
+        targetCtx.strokeStyle = "#78350f"; targetCtx.lineWidth = 3;
+        targetCtx.beginPath(); targetCtx.arc(16, 0, 22, -Math.PI / 2.3, Math.PI / 2.3); targetCtx.stroke();
+
+        targetCtx.strokeStyle = "#ffffff"; targetCtx.lineWidth = 1.2;
+        targetCtx.beginPath();
+        const topX = 16 + 22 * Math.cos(-Math.PI / 2.3);
+        const topY = 22 * Math.sin(-Math.PI / 2.3);
+        const botX = 16 + 22 * Math.cos(Math.PI / 2.3);
+        const botY = 22 * Math.sin(Math.PI / 2.3);
+        targetCtx.moveTo(topX, topY); targetCtx.lineTo(16 - pull, 0); targetCtx.lineTo(botX, botY);
+        targetCtx.stroke();
+
+        targetCtx.restore();
+    }
+    targetCtx.restore();
+}
+
+function drawStickman(targetCtx, x, y, angle, color, power, isPlayer, isDead, equipped, arrowsStuck, isPreview, isCelebrating) {
+    curCtxDraw(targetCtx, x, y, angle, color, power, isPlayer, isDead, equipped, arrowsStuck, isPreview, isCelebrating);
+}
+
+function drawArrow(x, y, angle, color) {
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(angle);
+    ctx.strokeStyle = "#1c1917"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(14, 0); ctx.stroke();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(8, -4); ctx.lineTo(8, 4); ctx.closePath(); ctx.fill();
+    ctx.restore();
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>

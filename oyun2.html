@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Magical King Blocks</title>
+  <style>
+    :root {
+      --bg-color: #eef2f6;
+      --board-bg: #dfe6ee;
+      --cell-empty: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --royal-gold: #f59e0b;
+      --royal-purple: #6366f1;
+      --cell-size: 42px;
+      --gap-size: 5px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .header {
+      width: calc(var(--cell-size) * 8 + var(--gap-size) * 7 + 24px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .crown-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--royal-gold);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: -0.4px;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sound-btn {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s;
+    }
+
+    .sound-btn:hover {
+      border-color: #cbd5e1;
+      transform: scale(1.08) rotate(-4deg);
+    }
+
+    .sound-btn:active {
+      transform: scale(0.88);
+    }
+
+    .score-box {
+      background: #ffffff;
+      padding: 5px 12px;
+      border-radius: 11px;
+      text-align: center;
+      min-width: 70px;
+      border: 2px solid #e2e8f0;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s;
+    }
+
+    .score-box.bump {
+      animation: scoreJump 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes scoreJump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.22) translateY(-3px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    .score-box.best {
+      border-color: #fde68a;
+      background: #fffbeb;
+    }
+
+    .score-label {
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .score-box.best .score-label {
+      color: #d97706;
+    }
+
+    .score-value {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .board-wrapper {
+      position: relative;
+      padding: 11px;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+      border: 3px solid #e2e8f0;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .board-wrapper.combo-active {
+      border-color: #fbbf24;
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.35);
+    }
+
+    .board-wrapper.shake {
+      animation: boardShake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes boardShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+      15% { transform: translate(-5px, 3px) rotate(-0.8deg) scale(1.015); }
+      35% { transform: translate(5px, -3px) rotate(0.8deg) scale(1.015); }
+      55% { transform: translate(-4px, -2px) rotate(-0.4deg) scale(1.005); }
+      75% { transform: translate(3px, 2px) rotate(0.4deg) scale(1); }
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, var(--cell-size));
+      grid-template-rows: repeat(8, var(--cell-size));
+      gap: var(--gap-size);
+      background-color: var(--board-bg);
+      padding: 8px;
+      border-radius: 13px;
+      position: relative;
+    }
+
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      background-color: var(--cell-empty);
+      border-radius: 8px;
+      position: relative;
+      transition: background-color 0.12s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cell.filled {
+      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.16), inset 0 2px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .cell.just-placed {
+      animation: megaPopIn 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cell.neighbor-ripple {
+      animation: neighborBounce 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes megaPopIn {
+      0% { transform: scale(0.45) rotate(-6deg); filter: brightness(1.4); }
+      55% { transform: scale(1.16) rotate(2deg); filter: brightness(1.15); }
+      80% { transform: scale(0.96) rotate(0deg); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    @keyframes neighborBounce {
+      0% { transform: scale(1); }
+      45% { transform: scale(0.88); }
+      80% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .cell.preview {
+      opacity: 0.52;
+      transform: scale(0.92);
+      animation: previewPulse 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes previewPulse {
+      from { opacity: 0.42; transform: scale(0.9); }
+      to { opacity: 0.62; transform: scale(0.95); }
+    }
+
+    .cell.will-clear {
+      filter: brightness(1.25);
+      transform: scale(1.07);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.85), inset 0 0 8px rgba(255, 255, 255, 0.6);
+      z-index: 3;
+    }
+
+    .cell.clearing {
+      animation: superCellBlast 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      z-index: 10;
+    }
+
+    @keyframes superCellBlast {
+      0% { transform: scale(1); filter: brightness(1.8); }
+      30% { transform: scale(1.28) rotate(12deg); filter: brightness(2.2); opacity: 1; }
+      100% { transform: scale(0) rotate(45deg); opacity: 0; }
+    }
+
+    /* Şok Dalgası Halkası */
+    .shockwave {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 4px solid #fbbf24;
+      pointer-events: none;
+      z-index: 1400;
+      transform: translate(-50%, -50%) scale(0.2);
+      animation: shockwaveExpand 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes shockwaveExpand {
+      0% {
+        transform: translate(-50%, -50%) scale(0.2);
+        opacity: 0.95;
+        border-width: 6px;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(7.5);
+        opacity: 0;
+        border-width: 1px;
+      }
+    }
+
+    /* Parçacık Efektleri (Kare ve Yıldızlar) */
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1500;
+      animation: particleFly 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .particle.square {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+    }
+
+    .particle.spark {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #fbbf24;
+    }
+
+    @keyframes particleFly {
+      0% {
+        transform: translate(0, 0) scale(1.1) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--dx), var(--dy)) scale(0.05) rotate(240deg);
+        opacity: 0;
+      }
+    }
+
+    /* Uçuşan Puanlar */
+    .floating-score {
+      position: fixed;
+      font-weight: 900;
+      font-size: 1.3rem;
+      color: #0f172a;
+      text-shadow: 0 2px 0 #ffffff, 0 -2px 0 #ffffff, 2px 0 0 #ffffff, -2px 0 0 #ffffff;
+      pointer-events: none;
+      z-index: 1600;
+      transform: translate(-50%, -50%);
+      animation: floatUp 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .floating-score.bonus {
+      font-size: 1.7rem;
+      color: #d97706;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -10%) scale(0.5);
+      }
+      22% {
+        opacity: 1;
+        transform: translate(-50%, -65%) scale(1.25);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -185%) scale(1);
+      }
+    }
+
+    /* Kombo Bildirimi */
+    .combo-toast {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.3) rotate(-8deg);
+      background: #0f172a;
+      color: #fbbf24;
+      padding: 11px 24px;
+      border-radius: 99px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: 0.6px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+      border: 2.5px solid #fbbf24;
+      white-space: nowrap;
+      transition: all 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .combo-toast.show {
+      opacity: 1;
+      transform: translate(-50%, -105%) scale(1.08) rotate(0deg);
+    }
+
+    .dock {
+      width: calc(var(--cell-size) * 8 + var(--gap-size) * 7 + 40px);
+      height: 136px;
+      margin-top: 20px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 10px;
+      border: 2px solid #e2e8f0;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    }
+
+    .slot {
+      width: 31%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      border-radius: 14px;
+      transition: background-color 0.15s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .slot:hover {
+      background-color: #f8fafc;
+      transform: translateY(-5px) scale(1.04);
+    }
+
+    .piece {
+      display: grid;
+      gap: 3px;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .piece.in-dock {
+      transform: scale(0.52);
+      animation: elasticSpawn 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    }
+
+    @keyframes elasticSpawn {
+      0% { transform: scale(0) translateY(35px) rotate(-10deg); opacity: 0; }
+      65% { transform: scale(0.58) translateY(-4px) rotate(2deg); opacity: 1; }
+      100% { transform: scale(0.52) translateY(0) rotate(0deg); opacity: 1; }
+    }
+
+    .piece.dragging {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1000;
+      transform: scale(1.03);
+      gap: var(--gap-size);
+      filter: drop-shadow(0 16px 22px rgba(15, 23, 42, 0.26));
+    }
+
+    .piece-cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      border-radius: 8px;
+      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.16), inset 0 2px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .piece-cell.empty {
+      background: transparent !important;
+      box-shadow: none;
+    }
+
+    /* Kraliyet Renk Paleti */
+    .c-royal-blue { background-color: #3b82f6; }
+    .c-ruby       { background-color: #ef4444; }
+    .c-emerald    { background-color: #10b981; }
+    .c-gold       { background-color: #f59e0b; }
+    .c-amethyst   { background-color: #8b5cf6; }
+    .c-turquoise  { background-color: #06b6d4; }
+    .c-rose       { background-color: #ec4899; }
+    .c-indigo     { background-color: #6366f1; }
+
+    /* Oyun Bitti Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.74);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.active {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal {
+      background: #ffffff;
+      padding: 32px;
+      border-radius: 22px;
+      text-align: center;
+      width: 305px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+      border: 3px solid #fde68a;
+      animation: modalPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes modalPop {
+      0% { transform: scale(0.65) translateY(30px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-crown {
+      font-size: 3rem;
+      margin-bottom: 6px;
+      display: inline-block;
+      animation: crownFloat 1.8s ease-in-out infinite;
+    }
+
+    @keyframes crownFloat {
+      0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); }
+      50% { transform: translateY(-8px) rotate(4deg) scale(1.08); }
+    }
+
+    .modal h2 {
+      font-size: 1.55rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .modal p {
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      font-size: 1.05rem;
+    }
+
+    .btn {
+      background: var(--royal-purple);
+      color: #ffffff;
+      border: none;
+      padding: 14px 24px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border-radius: 13px;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 5px 0 #4338ca;
+      transition: transform 0.12s;
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #4338ca;
+    }
+
+    @media (max-width: 440px) {
+      :root {
+        --cell-size: 35px;
+        --gap-size: 4px;
+      }
+      .dock {
+        height: 114px;
+      }
+      .title {
+        font-size: 1.05rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="brand">
+      <div class="crown-tag">👑 ROYAL EDITION</div>
+      <div class="title">MAGICAL KING BLOCKS</div>
+    </div>
+    <div class="controls-group">
+      <button class="sound-btn" id="sound-toggle" title="Sesi Aç/Kapat">🔊</button>
+      <div class="score-box" id="score-box">
+        <div class="score-label">Skor</div>
+        <div class="score-value" id="score">0</div>
+      </div>
+      <div class="score-box best" id="best-box">
+        <div class="score-label">👑 Rekor</div>
+        <div class="score-value" id="best-score">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="board-wrapper" id="board-wrapper">
+    <div class="board" id="board"></div>
+    <div class="combo-toast" id="combo-toast">COMBO x2!</div>
+  </div>
+
+  <div class="dock" id="dock">
+    <div class="slot" data-slot="0"></div>
+    <div class="slot" data-slot="1"></div>
+    <div class="slot" data-slot="2"></div>
+  </div>
+
+  <div class="overlay" id="game-over">
+    <div class="modal">
+      <div class="modal-crown">👑</div>
+      <h2>Oyun Bitti!</h2>
+      <p>Kraliyet Skorun: <strong id="final-score">0</strong></p>
+      <button class="btn" onclick="resetGame()">Yeniden Oyna</button>
+    </div>
+  </div>
+
+  <script>
+    // --- YUMUŞAK MARİMBA & HARP TADINDA MELODİK SES MOTORU ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      // Kulağa hoş gelen yumuşak harmonik marimba/kalimba tınısı
+      playMarimba(freq, duration = 0.28, vol = 0.22, delay = 0) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+
+        // Ana nota (yumuşak sinüs)
+        const osc1 = this.ctx.createOscillator();
+        // Üst harmonik parlaklık (çok hafif oktav üstü)
+        const osc2 = this.ctx.createOscillator();
+        const gain1 = this.ctx.createGain();
+        const gain2 = this.ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        // Yumuşak atak ve doğal sönümleme
+        gain1.gain.setValueAtTime(0.0001, now);
+        gain1.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain1.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        gain2.gain.setValueAtTime(0.0001, now);
+        gain2.gain.linearRampToValueAtTime(vol * 0.22, now + 0.008);
+        gain2.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.45);
+
+        osc1.connect(gain1);
+        osc2.connect(gain2);
+        gain1.connect(this.ctx.destination);
+        gain2.connect(this.ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.02);
+        osc2.stop(now + duration + 0.02);
+      }
+
+      pickup() {
+        // Hafif su damlası / kristalimsi dokunuş
+        this.playMarimba(523.25, 0.12, 0.14, 0);     // C5
+        this.playMarimba(659.25, 0.14, 0.12, 0.035); // E5
+      }
+
+      place() {
+        // Tok, ahşap/marimba yerleşim sesi
+        this.playMarimba(261.63, 0.18, 0.24, 0);     // C4
+        this.playMarimba(392.00, 0.16, 0.16, 0.03);  // G4
+      }
+
+      invalid() {
+        // Sert cızırtı yerine yumuşak çift pes nota
+        this.playMarimba(220.00, 0.15, 0.14, 0);
+        this.playMarimba(196.00, 0.18, 0.14, 0.06);
+      }
+
+      spawn() {
+        // Yeni 3 parça gelirken hafif arp esintisi
+        this.playMarimba(587.33, 0.14, 0.10, 0);
+        this.playMarimba(783.99, 0.16, 0.10, 0.05);
+        this.playMarimba(1046.50, 0.20, 0.10, 0.10);
+      }
+
+      clear(linesCount, combo) {
+        // Pentatonik majör akor merdiveni (kulağa her zaman uyumlu ve neşeli gelir)
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+        const startOffset = Math.min((combo - 1), 3);
+        const notesCount = Math.min(linesCount + 3, 6);
+
+        for (let i = 0; i < notesCount; i++) {
+          const freq = scale[Math.min(startOffset + i, scale.length - 1)];
+          this.playMarimba(freq, 0.36, 0.22, i * 0.055);
+        }
+      }
+
+      gameOver() {
+        // Yumuşak, hüzünlü ama kulağı yormayan kapanış akoru
+        const notes = [523.25, 493.88, 440.00, 392.00, 329.63];
+        notes.forEach((n, idx) => {
+          this.playMarimba(n, 0.42, 0.18, idx * 0.14);
+        });
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, () => sfx.unlock(), { passive: true });
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', (e) => {
+      sfx.enabled = !sfx.enabled;
+      e.target.textContent = sfx.enabled ? '🔊' : '🔇';
+      if (sfx.enabled) {
+        sfx.unlock();
+        sfx.pickup();
+      }
+    });
+
+    // --- OYUN AYARLARI & DENGELİ BLOK HAVUZU ---
+    const BOARD_SIZE = 8;
+    const COLORS = [
+      'c-royal-blue', 'c-ruby', 'c-emerald', 'c-gold',
+      'c-amethyst', 'c-turquoise', 'c-rose', 'c-indigo'
+    ];
+
+    const COLOR_HEX = {
+      'c-royal-blue': '#3b82f6',
+      'c-ruby': '#ef4444',
+      'c-emerald': '#10b981',
+      'c-gold': '#f59e0b',
+      'c-amethyst': '#8b5cf6',
+      'c-turquoise': '#06b6d4',
+      'c-rose': '#ec4899',
+      'c-indigo': '#6366f1'
+    };
+
+    // Ağırlıklı blok havuzu: Klasik parçalar sık, ekstra büyük klasik parçalar dengeli ve nadir gelir
+    const WEIGHTED_SHAPES = [
+      // Tekli, İkili, Üçlü, Dörtlü Çubuklar (Sık)
+      { shape: [[1]], weight: 4 },
+      { shape: [[1, 1]], weight: 5 },
+      { shape: [[1], [1]], weight: 5 },
+      { shape: [[1, 1, 1]], weight: 5 },
+      { shape: [[1], [1], [1]], weight: 5 },
+      { shape: [[1, 1, 1, 1]], weight: 4 },
+      { shape: [[1], [1], [1], [1]], weight: 4 },
+
+      // Yeni Eklenen 5'li Düz Çubuklar (Dengeli / Nadir)
+      { shape: [[1, 1, 1, 1, 1]], weight: 2 },
+      { shape: [[1], [1], [1], [1], [1]], weight: 2 },
+
+      // 2x2 Kare (Sık)
+      { shape: [[1, 1], [1, 1]], weight: 6 },
+
+      // Yeni Eklenen 2x3, 3x2 Dikdörtgen ve 3x3 Büyük Kare (Dengeli / Nadir)
+      { shape: [[1, 1, 1], [1, 1, 1]], weight: 2 },
+      { shape: [[1, 1], [1, 1], [1, 1]], weight: 2 },
+      { shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], weight: 1 },
+
+      // Mini L Şekilleri (Sık)
+      { shape: [[1, 0], [1, 1]], weight: 4 },
+      { shape: [[0, 1], [1, 1]], weight: 4 },
+      { shape: [[1, 1], [1, 0]], weight: 4 },
+      { shape: [[1, 1], [0, 1]], weight: 4 },
+
+      // Klasik L ve J Şekilleri
+      { shape: [[1, 0], [1, 0], [1, 1]], weight: 3 },
+      { shape: [[0, 1], [0, 1], [1, 1]], weight: 3 },
+      { shape: [[1, 1], [1, 0], [1, 0]], weight: 3 },
+      { shape: [[1, 1], [0, 1], [0, 1]], weight: 3 },
+      { shape: [[1, 1, 1], [1, 0, 0]], weight: 3 },
+      { shape: [[1, 1, 1], [0, 0, 1]], weight: 3 },
+      { shape: [[1, 0, 0], [1, 1, 1]], weight: 3 },
+      { shape: [[0, 0, 1], [1, 1, 1]], weight: 3 },
+
+      // Klasik T Şekilleri
+      { shape: [[1, 1, 1], [0, 1, 0]], weight: 3 },
+      { shape: [[0, 1, 0], [1, 1, 1]], weight: 3 },
+      { shape: [[1, 0], [1, 1], [1, 0]], weight: 3 },
+      { shape: [[0, 1], [1, 1], [0, 1]], weight: 3 },
+
+      // Klasik Z ve S Şekilleri
+      { shape: [[1, 1, 0], [0, 1, 1]], weight: 3 },
+      { shape: [[0, 1, 1], [1, 1, 0]], weight: 3 },
+      { shape: [[0, 1], [1, 1], [1, 0]], weight: 3 },
+      { shape: [[1, 0], [1, 1], [0, 1]], weight: 3 }
+    ];
+
+    function pickWeightedShape() {
+      const totalWeight = WEIGHTED_SHAPES.reduce((sum, item) => sum + item.weight, 0);
+      let rand = Math.random() * totalWeight;
+      for (const item of WEIGHTED_SHAPES) {
+        if (rand < item.weight) return item.shape;
+        rand -= item.weight;
+      }
+      return WEIGHTED_SHAPES[0].shape;
+    }
+
+    let grid = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+    let dockPieces = [null, null, null];
+    let score = 0;
+    let comboCount = 0;
+    let bestScore = parseInt(localStorage.getItem('magicalKingBlocksBest')) || 0;
+    let activeDrag = null;
+
+    const boardWrapper = document.getElementById('board-wrapper');
+    const boardEl = document.getElementById('board');
+    const scoreEl = document.getElementById('score');
+    const bestScoreEl = document.getElementById('best-score');
+    const scoreBox = document.getElementById('score-box');
+    const bestBox = document.getElementById('best-box');
+    const slots = document.querySelectorAll('.slot');
+    const gameOverEl = document.getElementById('game-over');
+    const finalScoreEl = document.getElementById('final-score');
+    const comboToast = document.getElementById('combo-toast');
+
+    function initBoard() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          const cell = document.createElement('div');
+          cell.classList.add('cell');
+          boardEl.appendChild(cell);
+        }
+      }
+      bestScoreEl.textContent = bestScore;
+    }
+
+    function renderBoard(justPlacedCoords = []) {
+      const cells = boardEl.children;
+      const placedSet = new Set(justPlacedCoords.map(p => `${p.r},${p.c}`));
+      const neighborSet = new Set();
+
+      // Yerleştirilen blokların etrafındaki komşuları dalga animasyonu için bul
+      justPlacedCoords.forEach(({ r, c }) => {
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => {
+          const nr = r + dr, nc = c + dc;
+          const key = `${nr},${nc}`;
+          if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && !placedSet.has(key)) {
+            neighborSet.add(key);
+          }
+        });
+      });
+
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          const idx = r * BOARD_SIZE + c;
+          const cell = cells[idx];
+          const color = grid[r][c];
+          const key = `${r},${c}`;
+          cell.className = 'cell';
+          if (color) {
+            cell.classList.add('filled', color);
+            if (placedSet.has(key)) {
+              cell.classList.add('just-placed');
+            } else if (neighborSet.has(key)) {
+              cell.classList.add('neighbor-ripple');
+            }
+          }
+        }
+      }
+    }
+
+    // --- GELİŞMİŞ EFEKT & ANİMASYON MOTORU ---
+    function spawnShockwave(x, y) {
+      const wave = document.createElement('div');
+      wave.className = 'shockwave';
+      wave.style.left = `${x}px`;
+      wave.style.top = `${y}px`;
+      document.body.appendChild(wave);
+      setTimeout(() => wave.remove(), 580);
+    }
+
+    function spawnParticles(cellEl, colorClass) {
+      const rect = cellEl.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const hex = COLOR_HEX[colorClass] || '#fbbf24';
+
+      // 8 renkli blok parçacığı + 4 altın kıvılcım
+      for (let i = 0; i < 12; i++) {
+        const isSpark = i >= 8;
+        const p = document.createElement('div');
+        p.className = 'particle ' + (isSpark ? 'spark' : 'square');
+        p.style.backgroundColor = isSpark ? '#fbbf24' : hex;
+        p.style.left = `${centerX}px`;
+        p.style.top = `${centerY}px`;
+
+        const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.4;
+        const dist = (isSpark ? 55 : 38) + Math.random() * 55;
+        p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+      }
+    }
+
+    function spawnFloatingScore(x, y, text, isBonus = false) {
+      const el = document.createElement('div');
+      el.className = 'floating-score' + (isBonus ? ' bonus' : '');
+      el.textContent = text;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 980);
+    }
+
+    function triggerShake() {
+      boardWrapper.classList.remove('shake');
+      void boardWrapper.offsetWidth;
+      boardWrapper.classList.add('shake');
+    }
+
+    function createPieceElement(shape, color, isDock = true, delayIdx = 0) {
+      const piece = document.createElement('div');
+      piece.classList.add('piece');
+      if (isDock) {
+        piece.classList.add('in-dock');
+        piece.style.animationDelay = `${delayIdx * 0.09}s`;
+      }
+      piece.style.gridTemplateColumns = `repeat(${shape[0].length}, var(--cell-size))`;
+
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[0].length; c++) {
+          const pCell = document.createElement('div');
+          pCell.classList.add('piece-cell');
+          if (shape[r][c] === 1) {
+            pCell.classList.add(color);
+          } else {
+            pCell.classList.add('empty');
+          }
+          piece.appendChild(pCell);
+        }
+      }
+      return piece;
+    }
+
+    function spawnPieces() {
+      for (let i = 0; i < 3; i++) {
+        const shape = pickWeightedShape();
+        const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        dockPieces[i] = { shape, color };
+        renderSlot(i, i);
+      }
+      checkGameOver();
+    }
+
+    function renderSlot(index, delayIdx = 0) {
+      const slot = slots[index];
+      slot.innerHTML = '';
+      const item = dockPieces[index];
+      if (!item) return;
+
+      const pieceEl = createPieceElement(item.shape, item.color, true, delayIdx);
+      slot.appendChild(pieceEl);
+      slot.onpointerdown = (e) => startDrag(e, index);
+    }
+
+    function startDrag(e, slotIndex) {
+      const item = dockPieces[slotIndex];
+      if (!item) return;
+
+      e.preventDefault();
+      sfx.pickup();
+
+      const slot = slots[slotIndex];
+      const originalPiece = slot.querySelector('.piece');
+      if (originalPiece) originalPiece.style.visibility = 'hidden';
+
+      const dragEl = createPieceElement(item.shape, item.color, false);
+      dragEl.classList.add('dragging');
+      document.body.appendChild(dragEl);
+
+      activeDrag = { slotIndex, item, dragEl, originalPiece };
+      moveDrag(e);
+
+      window.addEventListener('pointermove', moveDrag);
+      window.addEventListener('pointerup', endDrag);
+    }
+
+    function moveDrag(e) {
+      if (!activeDrag) return;
+      const { dragEl, item } = activeDrag;
+
+      const rect = dragEl.getBoundingClientRect();
+      const offsetY = rect.height * 0.75 + 28;
+      const left = e.clientX - rect.width / 2;
+      const top = e.clientY - offsetY;
+
+      dragEl.style.left = `${left}px`;
+      dragEl.style.top = `${top}px`;
+
+      clearPreview();
+      const target = getBoardTarget(left, top);
+      if (target && canPlace(item.shape, target.r, target.c)) {
+        showPreview(item.shape, item.color, target.r, target.c);
+      }
+    }
+
+    function endDrag(e) {
+      if (!activeDrag) return;
+      window.removeEventListener('pointermove', moveDrag);
+      window.removeEventListener('pointerup', endDrag);
+
+      const { slotIndex, item, dragEl, originalPiece } = activeDrag;
+      const rect = dragEl.getBoundingClientRect();
+      const target = getBoardTarget(rect.left, rect.top);
+
+      clearPreview();
+      dragEl.remove();
+
+      if (target && canPlace(item.shape, target.r, target.c)) {
+        sfx.place();
+        const centerPoint = placePiece(item.shape, item.color, target.r, target.c);
+        dockPieces[slotIndex] = null;
+        slots[slotIndex].innerHTML = '';
+
+        checkAndClearLines(centerPoint);
+
+        if (dockPieces.every(p => p === null)) {
+          setTimeout(() => {
+            sfx.spawn();
+            spawnPieces();
+          }, 180);
+        } else {
+          checkGameOver();
+        }
+      } else {
+        sfx.invalid();
+        if (originalPiece) originalPiece.style.visibility = 'visible';
+      }
+
+      activeDrag = null;
+    }
+
+    function getBoardTarget(pieceLeft, pieceTop) {
+      const firstCell = boardEl.children[0].getBoundingClientRect();
+      const secondCell = boardEl.children[1].getBoundingClientRect();
+      const step = secondCell.left - firstCell.left;
+
+      const c = Math.round((pieceLeft - firstCell.left) / step);
+      const r = Math.round((pieceTop - firstCell.top) / step);
+
+      if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+        return { r, c };
+      }
+      return null;
+    }
+
+    function canPlace(shape, startR, startC) {
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[0].length; c++) {
+          if (shape[r][c] === 1) {
+            const nr = startR + r;
+            const nc = startC + c;
+            if (nr < 0 || nr >= BOARD_SIZE || nc < 0 || nc >= BOARD_SIZE) return false;
+            if (grid[nr][nc] !== null) return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function showPreview(shape, color, startR, startC) {
+      const tempGrid = grid.map(row => [...row]);
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[0].length; c++) {
+          if (shape[r][c] === 1) {
+            tempGrid[startR + r][startC + c] = color;
+            const idx = (startR + r) * BOARD_SIZE + (startC + c);
+            boardEl.children[idx].classList.add('preview', color);
+          }
+        }
+      }
+
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        if (tempGrid[r].every(val => val !== null)) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            boardEl.children[r * BOARD_SIZE + c].classList.add('will-clear');
+          }
+        }
+      }
+
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        let full = true;
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          if (tempGrid[r][c] === null) { full = false; break; }
+        }
+        if (full) {
+          for (let r = 0; r < BOARD_SIZE; r++) {
+            boardEl.children[r * BOARD_SIZE + c].classList.add('will-clear');
+          }
+        }
+      }
+    }
+
+    function clearPreview() {
+      const cells = boardEl.children;
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          const idx = r * BOARD_SIZE + c;
+          const cell = cells[idx];
+          cell.classList.remove('preview', 'will-clear');
+          if (!grid[r][c]) {
+            cell.className = 'cell';
+          }
+        }
+      }
+    }
+
+    function placePiece(shape, color, startR, startC) {
+      const placedCoords = [];
+      let sumX = 0, sumY = 0;
+
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[0].length; c++) {
+          if (shape[r][c] === 1) {
+            const nr = startR + r;
+            const nc = startC + c;
+            grid[nr][nc] = color;
+            placedCoords.push({ r: nr, c: nc });
+
+            const cellRect = boardEl.children[nr * BOARD_SIZE + nc].getBoundingClientRect();
+            sumX += cellRect.left + cellRect.width / 2;
+            sumY += cellRect.top + cellRect.height / 2;
+          }
+        }
+      }
+
+      const pts = placedCoords.length * 10;
+      const centerX = sumX / placedCoords.length;
+      const centerY = sumY / placedCoords.length;
+
+      addScore(pts);
+      spawnFloatingScore(centerX, centerY, `+${pts}`, false);
+      renderBoard(placedCoords);
+
+      return { x: centerX, y: centerY };
+    }
+
+    function showToast(text) {
+      comboToast.textContent = text;
+      comboToast.classList.add('show');
+      setTimeout(() => { comboToast.classList.remove('show'); }, 1050);
+    }
+
+    function checkAndClearLines(centerPoint) {
+      let fullRows = [];
+      let fullCols = [];
+
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        if (grid[r].every(cell => cell !== null)) fullRows.push(r);
+      }
+
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        let colFull = true;
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          if (grid[r][c] === null) { colFull = false; break; }
+        }
+        if (colFull) fullCols.push(c);
+      }
+
+      const totalLines = fullRows.length + fullCols.length;
+      if (totalLines === 0) {
+        comboCount = 0;
+        boardWrapper.classList.remove('combo-active');
+        return;
+      }
+
+      comboCount++;
+      sfx.clear(totalLines, comboCount);
+      triggerShake();
+
+      if (comboCount > 1) {
+        boardWrapper.classList.add('combo-active');
+      }
+
+      if (centerPoint) {
+        spawnShockwave(centerPoint.x, centerPoint.y);
+      }
+
+      if (comboCount > 1 || totalLines > 1) {
+        let label = `✨ HARİKA!`;
+        if (comboCount >= 4) label = `👑 KRALİYET KOMBO x${comboCount}!`;
+        else if (comboCount > 1) label = `🔥 COMBO x${comboCount}!`;
+        else if (totalLines >= 3) label = `⚡ EFSANE ${totalLines}x!`;
+        else if (totalLines === 2) label = `✨ ÇİFTE TEMİZLİK!`;
+        showToast(label);
+      }
+
+      const toClear = new Set();
+      fullRows.forEach(r => {
+        for (let c = 0; c < BOARD_SIZE; c++) toClear.add(`${r},${c}`);
+      });
+      fullCols.forEach(c => {
+        for (let r = 0; r < BOARD_SIZE; r++) toClear.add(`${r},${c}`);
+      });
+
+      const coordsArray = Array.from(toClear).map(coord => {
+        const [r, c] = coord.split(',').map(Number);
+        return { r, c, color: grid[r][c] };
+      });
+
+      coordsArray.forEach(({ r, c }) => {
+        grid[r][c] = null;
+      });
+
+      coordsArray.forEach(({ r, c, color }, index) => {
+        const idx = r * BOARD_SIZE + c;
+        const cellEl = boardEl.children[idx];
+        setTimeout(() => {
+          cellEl.classList.add('clearing');
+          spawnParticles(cellEl, color);
+        }, index * 20);
+      });
+
+      const lineBonus = totalLines * 100 * totalLines * comboCount;
+      addScore(lineBonus);
+      if (centerPoint) {
+        spawnFloatingScore(centerPoint.x, centerPoint.y - 26, `+${lineBonus}`, true);
+      }
+
+      setTimeout(() => {
+        renderBoard();
+      }, coordsArray.length * 20 + 380);
+    }
+
+    function addScore(points) {
+      score += points;
+      scoreEl.textContent = score;
+      scoreBox.classList.remove('bump');
+      void scoreBox.offsetWidth;
+      scoreBox.classList.add('bump');
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestScoreEl.textContent = bestScore;
+        bestBox.classList.remove('bump');
+        void bestBox.offsetWidth;
+        bestBox.classList.add('bump');
+        localStorage.setItem('magicalKingBlocksBest', bestScore);
+      }
+    }
+
+    function checkGameOver() {
+      const remaining = dockPieces.filter(p => p !== null);
+      if (remaining.length === 0) return;
+
+      let canMove = false;
+      for (const piece of remaining) {
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            if (canPlace(piece.shape, r, c)) {
+              canMove = true;
+              break;
+            }
+          }
+          if (canMove) break;
+        }
+        if (canMove) break;
+      }
+
+      if (!canMove) {
+        sfx.gameOver();
+        boardWrapper.classList.remove('combo-active');
+        finalScoreEl.textContent = score;
+        setTimeout(() => { gameOverEl.classList.add('active'); }, 380);
+      }
+    }
+
+    function resetGame() {
+      grid = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+      score = 0;
+      comboCount = 0;
+      scoreEl.textContent = '0';
+      boardWrapper.classList.remove('combo-active');
+      gameOverEl.classList.remove('active');
+      sfx.spawn();
+      renderBoard();
+      spawnPieces();
+    }
+
+    initBoard();
+    spawnPieces();
+  </script>
+</body>
+</html>
