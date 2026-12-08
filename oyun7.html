@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CYBER ARENA: SURVIVORS</title>
+<style>
+  :root {
+    --bg: #080b14;
+    --panel: rgba(15, 22, 38, 0.86);
+    --border: rgba(99, 179, 237, 0.25);
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --danger: #f43f5e;
+    --success: #10b981;
+    --purple: #a855f7;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+  }
+
+  /* MODERN GLASS UI */
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at top, rgba(24, 38, 68, 0.88), rgba(6, 9, 18, 0.96));
+    backdrop-filter: blur(12px);
+    z-index: 20;
+    padding: 16px;
+    transition: opacity 0.25s ease;
+  }
+
+  .hidden { display: none !important; }
+
+  .top-bar {
+    position: fixed;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  .top-bar > * { pointer-events: auto; }
+
+  .pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  .btn {
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+    border: none;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    letter-spacing: 0.4px;
+    box-shadow: 0 8px 20px rgba(6, 182, 212, 0.35);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+  .btn:active { transform: scale(0.96); }
+  .btn-gold { background: linear-gradient(135deg, #d97706, #fbbf24); color: #111827; box-shadow: 0 8px 20px rgba(251, 191, 36, 0.3); }
+  .btn-purple { background: linear-gradient(135deg, #7e22ce, #ec4899); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.35); }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid var(--border); box-shadow: none; }
+
+  .title-logo {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: linear-gradient(to right, #38bdf8, #a855f7, #fbbf24);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  /* CHARACTER SELECT GRID */
+  .char-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 14px;
+    width: 100%;
+    max-width: 1020px;
+    max-height: 62vh;
+    overflow-y: auto;
+    padding: 6px;
+  }
+
+  .char-card {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .char-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+  }
+
+  .char-card.selected {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.14), rgba(15, 22, 38, 0.92));
+    box-shadow: 0 0 25px rgba(251, 191, 36, 0.25);
+  }
+
+  .char-card.locked {
+    opacity: 0.72;
+    filter: grayscale(0.5);
+  }
+
+  .char-preview {
+    width: 84px;
+    height: 84px;
+    margin-bottom: 8px;
+  }
+
+  .char-name { font-weight: 800; font-size: 16px; margin-bottom: 4px; }
+  .char-role { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .char-desc { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+  .menu-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .hud-top {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .xp-bar-wrap {
+    width: 100%;
+    height: 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .xp-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #a855f7);
+    transition: width 0.15s ease;
+  }
+
+  .hud-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .hp-pill {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(244, 63, 94, 0.4);
+    padding: 6px 14px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hp-track {
+    width: 120px;
+    height: 10px;
+    background: #1e293b;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .hp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f43f5e, #fb7185);
+    width: 100%;
+    transition: width 0.1s;
+  }
+
+  /* LEVEL UP CARDS */
+  .upgrade-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    width: 100%;
+    max-width: 820px;
+    margin-top: 14px;
+  }
+
+  .upgrade-card {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .upgrade-card:hover {
+    transform: translateY(-6px) scale(1.02);
+    border-color: var(--gold);
+    box-shadow: 0 12px 30px rgba(251, 191, 36, 0.25);
+  }
+
+  .upg-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.18);
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  /* SHOP & CHESTS */
+  .chest-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    width: 100%;
+    max-width: 780px;
+    margin-top: 12px;
+  }
+
+  .chest-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .chest-box {
+    font-size: 52px;
+    margin: 10px 0;
+    display: inline-block;
+    transition: transform 0.2s;
+  }
+
+  .shake-chest {
+    animation: chestShake 0.45s ease-in-out infinite;
+  }
+
+  @keyframes chestShake {
+    0%, 100% { transform: rotate(0deg) scale(1.1); }
+    25% { transform: rotate(-10deg) scale(1.15); }
+    75% { transform: rotate(10deg) scale(1.15); }
+  }
+
+  .stats-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    width: 100%;
+    max-width: 440px;
+    margin: 14px 0;
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    font-size: 15px;
+  }
+
+  .stat-row:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- TOP GLOBAL BAR -->
+<div class="top-bar">
+  <div class="pill">🪙 <span id="goldDisplay">500</span> Altın</div>
+  <div style="display:flex; gap:8px;">
+    <button class="btn btn-ghost" id="soundToggleBtn" onclick="toggleSound()">🔊 Ses: Açık</button>
+    <button class="btn btn-ghost hidden" id="backMenuBtn" onclick="openMenu()">🏠 Menü</button>
+  </div>
+</div>
+
+<!-- ANA MENÜ / KARAKTER SEÇİMİ -->
+<div id="menuScreen" class="screen">
+  <div class="title-logo">CYBER ARENA</div>
+  <div class="subtitle">Kahramanını seç, mekanik bot ordularını yok et ve sandıklardan yeni güçler aç!</div>
+
+  <div class="char-grid" id="charGrid"></div>
+
+  <div class="menu-actions">
+    <button class="btn btn-gold" onclick="openShop()">📦 Dükkan & Sandıklar</button>
+    <button class="btn" id="startBtn" onclick="startGame()">⚔️ ARENAYA GİR</button>
+  </div>
+</div>
+
+<!-- DÜKKAN EKRANI -->
+<div id="shopScreen" class="screen hidden">
+  <div class="title-logo" style="font-size:34px;">GÜÇ SANDIKLARI</div>
+  <div class="subtitle">Sandık açarak kilitli kahramanları, kostümleri ve kalıcı stat bonuslarını kazan!</div>
+
+  <div class="chest-grid">
+    <div class="chest-card">
+      <div style="font-weight:800; color:#cd7f32;">BRONZ SANDIK</div>
+      <div class="chest-box" id="chestIcon0">📦</div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Kalıcı +Hasar, +Can veya Kahraman Parçası</p>
+      <button class="btn btn-gold" onclick="buyChest(0, 150)">🪙 150 Aç</button>
+    </div>
+    <div class="chest-card">
+      <div style="font-weight:800; color:#38bdf8;">SİBER SANDIK</div>
+      <div class="chest-box" id="chestIcon1">🧰</div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Yüksek Kahraman Açma İhtimali + Güçlü Bonus</p>
+      <button class="btn btn-gold" onclick="buyChest(1, 350)">🪙 350 Aç</button>
+    </div>
+    <div class="chest-card">
+      <div style="font-weight:800; color:#a855f7;">EFSANEVİ ÇEKİRDEK</div>
+      <div class="chest-box" id="chestIcon2">💎</div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Garanti Kilitli Kahraman veya Mega Stat Paketi</p>
+      <button class="btn btn-purple" onclick="buyChest(2, 700)">🪙 700 Aç</button>
+    </div>
+  </div>
+
+  <div id="chestResult" style="margin-top:16px; font-weight:800; font-size:17px; color:var(--gold); min-height:26px; text-align:center;"></div>
+
+  <div class="menu-actions">
+    <button class="btn btn-ghost" onclick="openMenu()">← Kahraman Seçimine Dön</button>
+  </div>
+</div>
+
+<!-- LEVEL ATLAMA EKRANI -->
+<div id="levelScreen" class="screen hidden">
+  <div class="title-logo" style="font-size:32px;">SEVİYE ATLADIN!</div>
+  <div class="subtitle" id="levelSub">Bir yükseltme seç</div>
+  <div class="upgrade-grid" id="upgradeGrid"></div>
+</div>
+
+<!-- OYUN SONU EKRANI -->
+<div id="gameOverScreen" class="screen hidden">
+  <div class="title-logo" style="background:linear-gradient(to right,#f43f5e,#fb923c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">SİSTEM ÇÖKTÜ</div>
+  <div class="subtitle">Arena istatistiklerin ve kazanılan ödüller</div>
+
+  <div class="stats-box">
+    <div class="stat-row"><span>Seçilen Kahraman</span><strong id="statHero">-</strong></div>
+    <div class="stat-row"><span>Hayatta Kalma Süresi</span><strong id="statTime">00:00</strong></div>
+    <div class="stat-row"><span>Yok Edilen Bot</span><strong id="statKills">0</strong></div>
+    <div class="stat-row"><span>Ulaşılan Seviye</span><strong id="statLevel">1</strong></div>
+    <div class="stat-row"><span>Toplam Verilen Hasar</span><strong id="statDamage">0</strong></div>
+    <div class="stat-row" style="color:var(--gold);"><span>Kazanılan Altın</span><strong id="statGold">+0 🪙</strong></div>
+  </div>
+
+  <div class="menu-actions">
+    <button class="btn" onclick="startGame()">🔄 Tekrar Oyna</button>
+    <button class="btn btn-gold" onclick="openShop()">📦 Dükkana Git</button>
+    <button class="btn btn-ghost" onclick="openMenu()">🏠 Ana Menü</button>
+  </div>
+</div>
+
+<!-- OYUN İÇİ HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="xp-bar-wrap">
+      <div class="xp-bar-fill" id="xpFill"></div>
+    </div>
+    <div class="hud-stats">
+      <div class="hp-pill">
+        <span>❤️ <span id="hpText">100/100</span></span>
+        <div class="hp-track"><div class="hp-fill" id="hpFill"></div></div>
+      </div>
+      <div class="pill" style="padding:6px 14px;">
+        <span>⭐ Lv.<span id="lvlText">1</span></span>
+        <span>|</span>
+        <span>🤖 <span id="killText">0</span></span>
+        <span>|</span>
+        <span>⏱️ <span id="timeText">00:00</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. GELİŞMİŞ WEB AUDIO API SES MOTORU (KATMANLI SYNTH SFX)
+========================================================= */
+const AudioEngine = {
+  ctx: null,
+  enabled: true,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  play(type) {
+    if (!this.enabled) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    if (type === 'slash') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'magic') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(980, now + 0.18);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      osc.start(now); osc.stop(now + 0.19);
+    } else if (type === 'shoot') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(760, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now); osc.stop(now + 0.1);
+    } else if (type === 'hit') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now); osc.stop(now + 0.09);
+    } else if (type === 'xp') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(680 + Math.random()*220, now);
+      osc.frequency.exponentialRampToValueAtTime(1150, now + 0.07);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now); osc.stop(now + 0.08);
+    } else if (type === 'levelup') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.connect(g); g.connect(this.ctx.destination);
+        o.frequency.setValueAtTime(freq, now + i * 0.07);
+        g.gain.setValueAtTime(0.15, now + i * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.25);
+        o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.26);
+      });
+    } else if (type === 'chest') {
+      [440, 554, 659, 880, 1174].forEach((freq, i) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.connect(g); g.connect(this.ctx.destination);
+        o.frequency.setValueAtTime(freq, now + i * 0.06);
+        g.gain.setValueAtTime(0.16, now + i * 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.3);
+        o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.31);
+      });
+    } else if (type === 'death') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.65);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.66);
+      osc.start(now); osc.stop(now + 0.66);
+    }
+  }
+};
+
+function toggleSound() {
+  AudioEngine.enabled = !AudioEngine.enabled;
+  document.getElementById('soundToggleBtn').textContent = AudioEngine.enabled ? '🔊 Ses: Açık' : '🔇 Ses: Kapalı';
+}
+
+/* =========================================================
+   2. KAYIT SİSTEMİ (LOCALSTORAGE)
+========================================================= */
+const SaveData = {
+  gold: 500,
+  unlocked: ['warrior', 'mage'],
+  selected: 'warrior',
+  permDmg: 0,
+  permHp: 0,
+  permSpeed: 0,
+  skinTint: null,
+  load() {
+    try {
+      const raw = localStorage.getItem('cyber_arena_save_v2');
+      if (raw) Object.assign(this, JSON.parse(raw));
+    } catch(e) {}
+  },
+  save() {
+    localStorage.setItem('cyber_arena_save_v2', JSON.stringify({
+      gold: this.gold,
+      unlocked: this.unlocked,
+      selected: this.selected,
+      permDmg: this.permDmg,
+      permHp: this.permHp,
+      permSpeed: this.permSpeed,
+      skinTint: this.skinTint
+    }));
+    document.getElementById('goldDisplay').textContent = this.gold;
+  }
+};
+SaveData.load();
+
+/* =========================================================
+   3. 5 BENZERSİZ KAHRAMAN VE HER BİRİNİN 10 YÜKSELTMESİ
+========================================================= */
+const HEROES = [
+  {
+    id: 'warrior',
+    name: 'Kahraman Dövüşçü',
+    role: 'Yakın Alan / Katana Ustası',
+    color: '#38bdf8',
+    accent: '#e0f2fe',
+    desc: 'Menzil halkasına giren hedefe kilitlenir ve geniş yay çizerek toplu alan hasarı vurur.',
+    baseHp: 140, baseDmg: 28, baseRange: 105, baseSpeed: 225, cooldown: 0.62,
+    upgrades: [
+      { id: 'w_range', name: 'Menzil Genişletme', max: 5, desc: 'Saldırı menzilini ve kılıç dalgasını büyütür.' },
+      { id: 'w_katana', name: 'Katana Fırlatma', max: 3, desc: 'En yakın bota katana fırlatır. Max seviyede yavaşlatır!' },
+      { id: 'w_hp', name: 'Zırh Plakası', max: 10, desc: 'Maksimum canı +25 artırır ve iyileştirir.' },
+      { id: 'w_drone', name: 'Uçan Savaş Botu', max: 5, desc: 'Etrafında dönüp menzilindeki botları biçen mini drone.' },
+      { id: 'w_shuriken', name: 'Ninja Yıldızı', max: 5, desc: 'Menzil çemberinin sınırında dönen keskin yıldızlar.' },
+      { id: 'w_dmg', name: 'Keskin Çelik', max: 10, desc: 'Temel kılıç hasarını %18 artırır.' },
+      { id: 'w_cleave', name: 'Şok Dalgası', max: 5, desc: 'Vuruş alan açısını ve geri itme gücünü büyütür.' },
+      { id: 'w_haste', name: 'Refleks Hızı', max: 5, desc: 'Saldırı bekleme süresini azaltır.' },
+      { id: 'w_vamp', name: 'Enerji Emici', max: 5, desc: 'Her 10 bot yok edişte can yeniler.' },
+      { id: 'w_dash', name: 'Çevik Adımlar', max: 5, desc: 'Hareket hızını %10 artırır.' }
+    ]
+  },
+  {
+    id: 'mage',
+    name: 'Büyü Ustası',
+    role: 'Uzak Menzil / Element Kaosu',
+    color: '#a855f7',
+    accent: '#f3e8ff',
+    desc: 'Uzak mesafeden ağır enerji küreleri gönderir; zincirleme yıldırım ve alan büyüleriyle kontrol kurar.',
+    baseHp: 105, baseDmg: 34, baseRange: 250, baseSpeed: 210, cooldown: 0.85,
+    upgrades: [
+      { id: 'm_orb', name: 'Çift Küre', max: 4, desc: 'Aynı anda fırlatılan büyü küresi sayısını artırır.' },
+      { id: 'm_nova', name: 'Buz Halkası', max: 5, desc: 'Periyodik soğuk dalgasıyla yakındaki botları dondurur.' },
+      { id: 'm_chain', name: 'Zincir Yıldırım', max: 5, desc: 'Büyüler yakındaki diğer botlara sıçrar.' },
+      { id: 'm_meteor', name: 'Plazma Meteoru', max: 5, desc: 'Rastgele bir bot kümesinin tepesine alan hasarı indirir.' },
+      { id: 'm_dmg', name: 'Runik Güç', max: 10, desc: 'Tüm büyü hasarlarını %20 artırır.' },
+      { id: 'm_hp', name: 'Mana Kalkanı', max: 10, desc: 'Maksimum canı +20 artırır.' },
+      { id: 'm_range', name: 'Astral Görüş', max: 5, desc: 'Büyü menzilini ve mermi hızını artırır.' },
+      { id: 'm_cd', name: 'Hızlı Okuma', max: 5, desc: 'Büyü atış sıklığını artırır.' },
+      { id: 'm_explode', name: 'Arkan Patlama', max: 5, desc: 'Küreler isabet ettiğinde küçük alanda patlar.' },
+      { id: 'm_magnet', name: 'XP Çekim Alanı', max: 5, desc: 'XP kristallerini çok uzaktan kendine çeker.' }
+    ]
+  },
+  {
+    id: 'hunter',
+    name: 'Avcı',
+    role: 'Toplu Hasar / Tuzak & Ok Yağmuru',
+    color: '#10b981',
+    accent: '#d1fae5',
+    desc: 'Yelpaze şeklinde delici oklar atar ve arenaya patlayıcı siber mayınlar bırakarak sürüleri eritir.',
+    baseHp: 115, baseDmg: 22, baseRange: 220, baseSpeed: 245, cooldown: 0.55,
+    upgrades: [
+      { id: 'h_spread', name: 'Çoklu Ok', max: 5, desc: 'Her atışta +1 ek delici ok ekler.' },
+      { id: 'h_pierce', name: 'Delici Uç', max: 5, desc: 'Oklar botların içinden geçip arkadakileri de vurur.' },
+      { id: 'h_mine', name: 'Siber Mayın', max: 5, desc: 'Yürürken arkana geniş alan hasarı veren mayın bırakır.' },
+      { id: 'h_poison', name: 'Asit Kaplama', max: 5, desc: 'Vurulan botlar saniye başına zehir hasarı alır.' },
+      { id: 'h_dmg', name: 'Kompozit Yay', max: 10, desc: 'Ok ve tuzak hasarını %18 artırır.' },
+      { id: 'h_hp', name: 'Komando Yeleği', max: 10, desc: 'Maksimum canı +22 artırır.' },
+      { id: 'h_speed', name: 'Avcı Çevikliği', max: 5, desc: 'Hareket hızını %12 artırır.' },
+      { id: 'h_rain', name: 'Ok Yağmuru', max: 5, desc: 'Her 4 saniyede hedef bölgeye ok salvosu indirir.' },
+      { id: 'h_crit', name: 'Zayıf Nokta', max: 5, desc: 'Kritik vuruş ihtimalini artırır.' },
+      { id: 'h_cd', name: 'Seri Atış', max: 5, desc: 'Atış hızını artırır.' }
+    ]
+  },
+  {
+    id: 'lazy',
+    name: 'Savaşçı Tembel',
+    role: 'Zayıf Başlangıç / Aşırı OP Yükseltmeler',
+    color: '#fbbf24',
+    accent: '#fef3c7',
+    desc: 'Başlangıçta uykulu ve zayıf vurur; ancak yükseltmeleri oyun bozan devasa çarpanlara dönüşür.',
+    baseHp: 100, baseDmg: 11, baseRange: 130, baseSpeed: 185, cooldown: 0.95,
+    upgrades: [
+      { id: 'l_wake', name: 'Kafein Patlaması (OP)', max: 5, desc: 'Hasarı ve saldırı hızını devasa oranda (%45) katlar!' },
+      { id: 'l_aura', name: 'Tembellik Aurası (OP)', max: 5, desc: 'Etrafındaki tüm botları otomatik eriten dev enerji alanı.' },
+      { id: 'l_mega', name: 'Dev Yastık Darbesi (OP)', max: 5, desc: 'Her 3. vuruş %400 hasarlı dev şok dalgası yaratır.' },
+      { id: 'l_laser', name: 'Uyku Gezer Lazeri (OP)', max: 5, desc: 'Etrafında 360° dönen sürekli plazma ışını.' },
+      { id: 'l_hp', name: 'Sarsılmaz Uyku', max: 10, desc: 'Maksimum canı +35 artırır!' },
+      { id: 'l_regen', name: 'Otomatik Şarj', max: 5, desc: 'Saniye başına sürekli can yeniler.' },
+      { id: 'l_gold', name: 'Altın Rüyası', max: 5, desc: 'Düşen XP ve maç sonu altın kazancını %30 artırır.' },
+      { id: 'l_dmg', name: 'Gizli Potansiyel', max: 10, desc: 'Temel hasarı %35 artırır.' },
+      { id: 'l_thorns', name: 'Dokunma Bana', max: 5, desc: 'Sana çarpan botlara ağır geri tepme hasarı verir.' },
+      { id: 'l_speed', name: 'Esneme Payı', max: 5, desc: 'Hareket hızını %15 artırır.' }
+    ]
+  },
+  {
+    id: 'gunslinger',
+    name: 'Silahşör',
+    role: 'Aşırı Tekil Hasar / Kritik Infaz',
+    color: '#f43f5e',
+    accent: '#ffe4e6',
+    desc: 'Çift plazma tabancasıyla tek hedefe yıkıcı kritik mermiler sıkar; mermileri seker ve patlar.',
+    baseHp: 110, baseDmg: 46, baseRange: 260, baseSpeed: 230, cooldown: 0.72,
+    upgrades: [
+      { id: 'g_headshot', name: 'Tam İsabet', max: 5, desc: 'Kritik vuruş ihtimalini ve 3x kritik hasarını artırır.' },
+      { id: 'g_ricochet', name: 'Seken Mermi', max: 5, desc: 'Mermiler isabet ettikten sonra başka botlara seker.' },
+      { id: 'g_explosive', name: 'Patlayıcı Çekirdek', max: 5, desc: 'Yok edilen botlar etrafına şarapnel patlaması yayar.' },
+      { id: 'g_twin', name: 'Çift Namlu', max: 4, desc: 'Aynı anda paralel yüksek kalibreli mermiler ateşler.' },
+      { id: 'g_dmg', name: 'Ağır Kalibre', max: 10, desc: 'Mermi hasarını %22 artırır.' },
+      { id: 'g_hp', name: 'Taktik Zırh', max: 10, desc: 'Maksimum canı +20 artırır.' },
+      { id: 'g_rail', name: 'Raylı Tüfek Modu', max: 5, desc: 'Her 5. atış hattaki her şeyi delen süper ışın atar.' },
+      { id: 'g_cd', name: 'Hızlı Şarjör', max: 5, desc: 'Atış bekleme süresini azaltır.' },
+      { id: 'g_range', name: 'Keskin Nişancı Dürbünü', max: 5, desc: 'Menzili %15 artırır.' },
+      { id: 'g_speed', name: 'Kovboy Çevikliği', max: 5, desc: 'Hareket hızını %10 artırır.' }
+    ]
+  }
+];
+
+/* =========================================================
+   4. BENZERSİZ VEKTÖR KARAKTER ÇİZİCİ (YUVARLAK DEĞİL, DETAYLI)
+========================================================= */
+function drawHeroModel(ctx, heroId, x, y, angle, walkPhase, attackAnim, tint) {
+  ctx.save();
+  ctx.translate(x, y);
+  const bob = Math.sin(walkPhase) * 2.5;
+  ctx.translate(0, bob);
+
+  const hero = HEROES.find(h => h.id === heroId) || HEROES[0];
+  const mainCol = tint || hero.color;
+
+  // Zemin gölgesi
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 18 - bob, 14, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ayaklar (yürüme animasyonlu)
+  const legOffset = Math.sin(walkPhase) * 5;
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(-8, 10 + legOffset * 0.5, 6, 8);
+  ctx.fillRect(2, 10 - legOffset * 0.5, 6, 8);
+
+  // Gövde Zırhı / Pelerin
+  ctx.fillStyle = mainCol;
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-11, -6, 22, 19, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Göğüs Çekirdeği
+  ctx.fillStyle = hero.accent;
+  ctx.fillRect(-4, -1, 8, 6);
+
+  // Kafa & Sınıf Başlığı
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.roundRect(-9, -20, 18, 15, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Gözler (bakış yönüne hafif kayar)
+  const lookX = Math.cos(angle) * 2.5;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-5 + lookX, -14, 3, 3);
+  ctx.fillRect(2 + lookX, -14, 3, 3);
+
+  // Sınıfa Özel Başlık ve Silah
+  ctx.save();
+  ctx.rotate(angle);
+
+  if (heroId === 'warrior') {
+    // Samuray Bandanası & Katana
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-10, -21, 20, 4);
+    const swing = attackAnim > 0 ? Math.sin(attackAnim * Math.PI) * 1.4 : 0;
+    ctx.rotate(swing - 0.5);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(10, -3, 26, 4); // Katana namlusu
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(8, -6, 4, 10); // Kabza
+  } else if (heroId === 'mage') {
+    // Büyücü Sivri Şapkası & Asası
+    ctx.fillStyle = '#6b21a8';
+    ctx.beginPath();
+    ctx.moveTo(-12, -19); ctx.lineTo(12, -19); ctx.lineTo(0, -34);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(11, -12, 4, 24);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(13, -14, 5 + Math.sin(Date.now()*0.01)*1.5, 0, Math.PI*2); ctx.fill();
+  } else if (heroId === 'hunter') {
+    // Avcı Kapüşonu & Kompozit Yay
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(10, 0, 14, -1.1, 1.1);
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(16, -12); ctx.lineTo(16, 12);
+    ctx.stroke();
+  } else if (heroId === 'lazy') {
+    // Uyku Beresi & Dev Yastık
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(0, -20, 9, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath(); ctx.roundRect(10, -10, 14, 20, 5); ctx.fill();
+  } else if (heroId === 'gunslinger') {
+    // Kovboy Şapkası & Çift Plazma Tabanca
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(-14, -21, 28, 3);
+    ctx.fillRect(-8, -28, 16, 7);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(10, -7, 13, 5);
+    ctx.fillRect(10, 3, 13, 5);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(21, -6, 3, 3);
+    ctx.fillRect(21, 4, 3, 3);
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+/* =========================================================
+   5. MİNİ ROBOT DÜŞMAN MODELİ ÇİZİCİ (4 FARKLI BOT TİPİ)
+========================================================= */
+function drawBotModel(ctx, bot) {
+  ctx.save();
+  ctx.translate(bot.x, bot.y);
+  const pulse = Math.sin(Date.now() * 0.01 + bot.seed) * 1.5;
+
+  // Zemin gölgesi
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(0, bot.r + 4, bot.r * 0.9, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (bot.type === 'scout') {
+    // İzci Drone Bot (Üçgen/Kanatlı Uçan Bot)
+    ctx.rotate(bot.angle);
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(14, 0); ctx.lineTo(-10, -11); ctx.lineTo(-5, 0); ctx.lineTo(-10, 11);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Kızıl sensör gözü
+    ctx.fillStyle = '#ff1e56';
+    ctx.fillRect(2, -3, 6, 6);
+  } else if (bot.type === 'runner') {
+    // Hızlı Bıçakçı Bot (Çift Pervaneli Hızlı Robot)
+    ctx.rotate(Date.now() * 0.015);
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-14, 0); ctx.lineTo(14, 0);
+    ctx.moveTo(0, -14); ctx.lineTo(0, 14);
+    ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-7, -7, 14, 14);
+    ctx.fillStyle = '#fb923c';
+    ctx.fillRect(-3, -3, 6, 6);
+  } else if (bot.type === 'tank') {
+    // Ağır Zırhlı Tank Bot (Paletli Kare Mech)
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-18, -16, 6, 32);
+    ctx.fillRect(12, -16, 6, 32);
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-14, -14, 28, 28, 5);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-8, -5, 16, 5);
+  } else if (bot.type === 'boss') {
+    // Dev Boss Mech
+    ctx.fillStyle = '#1e1b4b';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-26, -26 + pulse*0.5, 52, 52, 10);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(-16, -8, 32, 8);
+    // Omuz topları
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-32, -14, 8, 20);
+    ctx.fillRect(24, -14, 8, 20);
+  }
+
+  // Yavaşlatma / Donma efekti
+  if (bot.slowTimer > 0) {
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-bot.r - 2, -bot.r - 2, (bot.r + 2)*2, (bot.r + 2)*2);
+  }
+
+  // Mini Can Barı (Hasar aldıysa görünür)
+  if (bot.hp < bot.maxHp) {
+    const w = bot.r * 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(-w/2, -bot.r - 11, w, 4);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(-w/2, -bot.r - 11, w * Math.max(0, bot.hp / bot.maxHp), 4);
+  }
+
+  ctx.restore();
+}
+
+/* =========================================================
+   6. MENÜ VE DÜKKAN KONTROLÜ
+========================================================= */
+function renderCharCards() {
+  const grid = document.getElementById('charGrid');
+  grid.innerHTML = '';
+  HEROES.forEach(h => {
+    const isUnlocked = SaveData.unlocked.includes(h.id);
+    const isSelected = SaveData.selected === h.id;
+    const card = document.createElement('div');
+    card.className = `char-card ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked' : ''}`;
+    card.innerHTML = `
+      <canvas class="char-preview" width="84" height="84" id="prev_${h.id}"></canvas>
+      <div class="char-name">${isUnlocked ? h.name : '🔒 ' + h.name}</div>
+      <div class="char-role">${h.role}</div>
+      <div class="char-desc">${h.desc}</div>
+    `;
+    card.onclick = () => {
+      if (!isUnlocked) {
+        alert('Bu kahraman kilitli! Dükkandan sandık açarak kilidini açabilirsin.');
+        return;
+      }
+      SaveData.selected = h.id;
+      SaveData.save();
+      renderCharCards();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function animateMenuPreviews() {
+  if (!document.getElementById('menuScreen').classList.contains('hidden')) {
+    const t = Date.now() * 0.005;
+    HEROES.forEach(h => {
+      const c = document.getElementById('prev_' + h.id);
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 84, 84);
+      drawHeroModel(ctx, h.id, 42, 46, Math.sin(t * 0.5) * 0.4, t, 0, SaveData.selected === h.id ? SaveData.skinTint : null);
+    });
+  }
+  requestAnimationFrame(animateMenuPreviews);
+}
+
+function openMenu() {
+  gameState = 'menu';
+  document.getElementById('menuScreen').classList.remove('hidden');
+  document.getElementById('shopScreen').classList.add('hidden');
+  document.getElementById('levelScreen').classList.add('hidden');
+  document.getElementById('gameOverScreen').classList.add('hidden');
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('backMenuBtn').classList.add('hidden');
+  SaveData.save();
+  renderCharCards();
+}
+
+function openShop() {
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('gameOverScreen').classList.add('hidden');
+  document.getElementById('shopScreen').classList.remove('hidden');
+  document.getElementById('chestResult').textContent = '';
+}
+
+function buyChest(tier, cost) {
+  if (SaveData.gold < cost) {
+    document.getElementById('chestResult').textContent = '❌ Yetersiz altın! Arenaya girip bot yok ederek altın kazan.';
+    return;
+  }
+  SaveData.gold -= cost;
+  SaveData.save();
+
+  const icon = document.getElementById('chestIcon' + tier);
+  icon.classList.add('shake-chest');
+  document.getElementById('chestResult').textContent = '⏳ Sandık açılıyor...';
+
+  setTimeout(() => {
+    icon.classList.remove('shake-chest');
+    AudioEngine.play('chest');
+
+    const lockedHeroes = HEROES.filter(h => !SaveData.unlocked.includes(h.id));
+    const heroChance = tier === 0 ? 0.25 : (tier === 1 ? 0.55 : 0.95);
+
+    if (lockedHeroes.length > 0 && Math.random() < heroChance) {
+      const picked = lockedHeroes[Math.floor(Math.random() * lockedHeroes.length)];
+      SaveData.unlocked.push(picked.id);
+      SaveData.selected = picked.id;
+      document.getElementById('chestResult').textContent = `🎉 YENİ KAHRAMAN AÇILDI: ${picked.name.toUpperCase()}!`;
+    } else {
+      const roll = Math.random();
+      if (roll < 0.35) {
+        const bonus = (tier + 1) * 4;
+        SaveData.permDmg += bonus;
+        document.getElementById('chestResult').textContent = `⚔️ Kalıcı +${bonus} Temel Hasar Kazandın! (Toplam: +${SaveData.permDmg})`;
+      } else if (roll < 0.7) {
+        const hpBonus = (tier + 1) * 15;
+        SaveData.permHp += hpBonus;
+        document.getElementById('chestResult').textContent = `❤️ Kalıcı +${hpBonus} Maksimum Can Kazandın! (Toplam: +${SaveData.permHp})`;
+      } else {
+        const tints = ['#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#10b981', '#ec4899'];
+        SaveData.skinTint = tints[Math.floor(Math.random() * tints.length)];
+        document.getElementById('chestResult').textContent = `✨ Özel Neon Zırh Kaplaması Açıldı!`;
+      }
+    }
+    SaveData.save();
+  }, 550);
+}
+
+/* =========================================================
+   7. ANA OYUN DÖNGÜSÜ VE MEKANİKLER
+========================================================= */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+let gameState = 'menu';
+let player = null;
+let bots = [];
+let projectiles = [];
+let xpGems = [];
+let particles = [];
+let floatTexts = [];
+let mines = [];
+let slashWaves = [];
+
+let keys = {};
+let joystick = { active: false, startX: 0, startY: 0, curX: 0, curY: 0, dx: 0, dy: 0 };
+let screenShake = 0;
+let hitStop = 0;
+let elapsedTime = 0;
+let spawnTimer = 0;
+let bossTimer = 45;
+let totalDamageDealt = 0;
+let kills = 0;
+
+window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+canvas.addEventListener('touchstart', e => {
+  if (gameState !== 'playing') return;
+  const t = e.touches[0];
+  joystick.active = true;
+  joystick.startX = joystick.curX = t.clientX;
+  joystick.startY = joystick.curY = t.clientY;
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  if (!joystick.active) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  joystick.curX = t.clientX;
+  joystick.curY = t.clientY;
+  const vx = joystick.curX - joystick.startX;
+  const vy = joystick.curY - joystick.startY;
+  const dist = Math.hypot(vx, vy);
+  if (dist > 6) {
+    joystick.dx = vx / dist;
+    joystick.dy = vy / dist;
+  } else {
+    joystick.dx = joystick.dy = 0;
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => {
+  joystick.active = false;
+  joystick.dx = joystick.dy = 0;
+});
+
+function startGame() {
+  AudioEngine.init();
+  const hero = HEROES.find(h => h.id === SaveData.selected) || HEROES[0];
+
+  player = {
+    hero,
+    x: 0, y: 0,
+    hp: hero.baseHp + SaveData.permHp,
+    maxHp: hero.baseHp + SaveData.permHp,
+    dmg: hero.baseDmg + SaveData.permDmg,
+    range: hero.baseRange,
+    speed: hero.baseSpeed + SaveData.permSpeed,
+    cooldown: hero.cooldown,
+    cdTimer: 0,
+    angle: 0,
+    walkPhase: 0,
+    attackAnim: 0,
+    xp: 0,
+    nextXp: 35,
+    level: 1,
+    upgLevels: {},
+    shotCounter: 0,
+    novaTimer: 3,
+    meteorTimer: 4,
+    mineTimer: 2.5,
+    rainTimer: 4,
+    regenTimer: 1,
+    orbitAngle: 0,
+    invuln: 0
+  };
+
+  bots = [];
+  projectiles = [];
+  xpGems = [];
+  particles = [];
+  floatTexts = [];
+  mines = [];
+  slashWaves = [];
+  elapsedTime = 0;
+  spawnTimer = 0;
+  bossTimer = 45;
+  totalDamageDealt = 0;
+  kills = 0;
+  screenShake = 0;
+
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('shopScreen').classList.add('hidden');
+  document.getElementById('levelScreen').classList.add('hidden');
+  document.getElementById('gameOverScreen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('backMenuBtn').classList.remove('hidden');
+
+  gameState = 'playing';
+  updateHud();
+}
+
+function getUpgLvl(id) {
+  return player.upgLevels[id] || 0;
+}
+
+function addFloatText(x, y, text, color = '#fff', size = 14) {
+  floatTexts.push({ x, y, text, color, size, life: 0.75 });
+}
+
+function spawnParticles(x, y, color, count = 10) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 50 + Math.random() * 170;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      color,
+      size: 2 + Math.random() * 3.5,
+      life: 0.35 + Math.random() * 0.25
+    });
+  }
+}
+
+function spawnBot(forcedType = null) {
+  const angle = Math.random() * Math.PI * 2;
+  const dist = Math.max(W, H) * 0.65 + 60;
+  const x = player.x + Math.cos(angle) * dist;
+  const y = player.y + Math.sin(angle) * dist;
+
+  const scale = 1 + elapsedTime * 0.022;
+  let type = forcedType;
+  if (!type) {
+    const r = Math.random();
+    if (elapsedTime > 25 && r < 0.2) type = 'tank';
+    else if (elapsedTime > 12 && r < 0.45) type = 'runner';
+    else type = 'scout';
+  }
+
+  const stats = {
+    scout:  { hp: 36 * scale, speed: 95,  dmg: 10, r: 14, xp: 12 },
+    runner: { hp: 26 * scale, speed: 155, dmg: 12, r: 13, xp: 15 },
+    tank:   { hp: 115 * scale, speed: 62, dmg: 20, r: 19, xp: 30 },
+    boss:   { hp: 550 * scale, speed: 55, dmg: 30, r: 28, xp: 140 }
+  }[type];
+
+  bots.push({
+    type, x, y,
+    hp: stats.hp, maxHp: stats.hp,
+    speed: stats.speed, dmg: stats.dmg,
+    r: stats.r, xp: stats.xp,
+    angle: 0, seed: Math.random() * 10,
+    slowTimer: 0, poisonTimer: 0, poisonDmg: 0,
+    hitFlash: 0
+  });
+}
+
+function damageBot(bot, amount, isCrit = false, knock = 8) {
+  if (bot.hp <= 0) return;
+  const finalDmg = Math.round(amount);
+  bot.hp -= finalDmg;
+  bot.hitFlash = 0.08;
+  totalDamageDealt += finalDmg;
+
+  const a = Math.atan2(bot.y - player.y, bot.x - player.x);
+  bot.x += Math.cos(a) * knock;
+  bot.y += Math.sin(a) * knock;
+
+  addFloatText(
+    bot.x, bot.y - bot.r,
+    isCrit ? `💥${finalDmg}!` : `${finalDmg}`,
+    isCrit ? '#fbbf24' : '#f8fafc',
+    isCrit ? 18 : 13
+  );
+
+  if (bot.hp <= 0) {
+    kills++;
+    AudioEngine.play('hit');
+    spawnParticles(bot.x, bot.y, bot.type === 'boss' ? '#fbbf24' : '#f43f5e', bot.type === 'boss' ? 28 : 12);
+    xpGems.push({ x: bot.x, y: bot.y, val: bot.xp });
+
+    // Savaşçı Vampirizm
+    if (getUpgLvl('w_vamp') > 0 && kills % 10 === 0) {
+      player.hp = Math.min(player.maxHp, player.hp + getUpgLvl('w_vamp') * 6);
+    }
+
+    // Silahşör Patlayıcı Çekirdek
+    if (getUpgLvl('g_explosive') > 0) {
+      const expDmg = player.dmg * (0.35 + getUpgLvl('g_explosive') * 0.2);
+      bots.forEach(other => {
+        if (other !== bot && Math.hypot(other.x - bot.x, other.y - bot.y) < 95) {
+          damageBot(other, expDmg, false, 12);
+        }
+      });
+    }
+  }
+}
+
+function findNearestBot(maxRange = Infinity) {
+  let best = null, bestD = maxRange;
+  for (const b of bots) {
+    if (b.hp <= 0) continue;
+    const d = Math.hypot(b.x - player.x, b.y - player.y);
+    if (d < bestD) { bestD = d; best = b; }
+  }
+  return best;
+}
+
+function performPrimaryAttack(target) {
+  const hid = player.hero.id;
+  player.angle = Math.atan2(target.y - player.y, target.x - player.x);
+  player.attackAnim = 1;
+  player.shotCounter++;
+
+  if (hid === 'warrior') {
+    AudioEngine.play('slash');
+    const arc = 1.35 + getUpgLvl('w_cleave') * 0.22;
+    slashWaves.push({ x: player.x, y: player.y, angle: player.angle, range: player.range, arc, life: 0.22 });
+
+    // Menzil içindeki hedef yönündeki tüm botlara toplu alan hasarı
+    bots.forEach(b => {
+      const d = Math.hypot(b.x - player.x, b.y - player.y);
+      if (d <= player.range + b.r) {
+        const ba = Math.atan2(b.y - player.y, b.x - player.x);
+        const diff = Math.abs(Math.atan2(Math.sin(ba - player.angle), Math.cos(ba - player.angle)));
+        if (diff <= arc) {
+          damageBot(b, player.dmg, false, 14 + getUpgLvl('w_cleave') * 4);
+        }
+      }
+    });
+
+    // Katana Fırlatma Yükseltmesi
+    const katanaLvl = getUpgLvl('w_katana');
+    if (katanaLvl > 0) {
+      const near = findNearestBot(420);
+      if (near) {
+        const a = Math.atan2(near.y - player.y, near.x - player.x);
+        projectiles.push({
+          x: player.x, y: player.y,
+          vx: Math.cos(a) * 460, vy: Math.sin(a) * 460,
+          dmg: player.dmg * (0.6 + katanaLvl * 0.25),
+          r: 8, color: '#38bdf8', kind: 'katana',
+          slow: katanaLvl >= 3, pierce: 1, life: 1.2
+        });
+      }
+    }
+  } else if (hid === 'mage') {
+    AudioEngine.play('magic');
+    const count = 1 + getUpgLvl('m_orb');
+    for (let i = 0; i < count; i++) {
+      const spread = (i - (count - 1) / 2) * 0.18;
+      const a = player.angle + spread;
+      projectiles.push({
+        x: player.x, y: player.y,
+        vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
+        dmg: player.dmg, r: 9, color: '#a855f7', kind: 'orb',
+        chain: getUpgLvl('m_chain'),
+        explode: getUpgLvl('m_explode'),
+        pierce: 1, life: 1.5
+      });
+    }
+  } else if (hid === 'hunter') {
+    AudioEngine.play('shoot');
+    const arrows = 2 + getUpgLvl('h_spread');
+    for (let i = 0; i < arrows; i++) {
+      const spread = (i - (arrows - 1) / 2) * 0.14;
+      const a = player.angle + spread;
+      projectiles.push({
+        x: player.x, y: player.y,
+        vx: Math.cos(a) * 480, vy: Math.sin(a) * 480,
+        dmg: player.dmg, r: 6, color: '#10b981', kind: 'arrow',
+        pierce: 1 + getUpgLvl('h_pierce'),
+        poison: getUpgLvl('h_poison'),
+        life: 1.1
+      });
+    }
+  } else if (hid === 'lazy') {
+    AudioEngine.play('hit');
+    const isMega = getUpgLvl('l_mega') > 0 && player.shotCounter % 3 === 0;
+    const mult = isMega ? (2.5 + getUpgLvl('l_mega') * 0.6) : 1;
+    slashWaves.push({ x: player.x, y: player.y, angle: player.angle, range: player.range, arc: Math.PI, life: 0.25 });
+    bots.forEach(b => {
+      if (Math.hypot(b.x - player.x, b.y - player.y) <= player.range + b.r) {
+        damageBot(b, player.dmg * mult, isMega, isMega ? 24 : 8);
+      }
+    });
+  } else if (hid === 'gunslinger') {
+    AudioEngine.play('shoot');
+    const barrels = 1 + getUpgLvl('g_twin');
+    const isRail = getUpgLvl('g_rail') > 0 && player.shotCounter % 5 === 0;
+    for (let i = 0; i < barrels; i++) {
+      const offset = (i - (barrels - 1) / 2) * 10;
+      const px = player.x - Math.sin(player.angle) * offset;
+      const py = player.y + Math.cos(player.angle) * offset;
+      const critChance = 0.2 + getUpgLvl('g_headshot') * 0.12;
+      const isCrit = Math.random() < critChance || isRail;
+      const dmg = player.dmg * (isCrit ? (2.2 + getUpgLvl('g_headshot') * 0.35) : 1);
+      projectiles.push({
+        x: px, y: py,
+        vx: Math.cos(player.angle) * 620, vy: Math.sin(player.angle) * 620,
+        dmg, r: isRail ? 10 : 6,
+        color: isRail ? '#fbbf24' : '#f43f5e',
+        kind: 'bullet',
+        isCrit,
+        ricochet: getUpgLvl('g_ricochet'),
+        pierce: isRail ? 5 : 1,
+        life: 1.1
+      });
+    }
+  }
+}
+
+function triggerLevelUp() {
+  gameState = 'levelup';
+  AudioEngine.play('levelup');
+  const grid = document.getElementById('upgradeGrid');
+  grid.innerHTML = '';
+  document.getElementById('levelSub').textContent = `Seviye ${player.level} — ${player.hero.name} Yükseltmeleri`;
+
+  // Havuzdaki maksimuma ulaşmamış yükseltmeleri filtrele
+  const available = player.hero.upgrades.filter(u => getUpgLvl(u.id) < u.max);
+  let choices = [];
+
+  if (available.length > 0) {
+    const shuffled = [...available].sort(() => Math.random() - 0.5);
+    choices = shuffled.slice(0, 3);
+  }
+
+  // Havuz tükendiyse veya 3'ten az kaldıysa Sonsuz Bonus ekle (hiç kilitlenmez)
+  while (choices.length < 3) {
+    choices.push({
+      id: 'infinite_power',
+      name: 'Sonsuz Arena Gücü',
+      max: 999,
+      desc: 'Tüm yükseltmeler tamamlandı! +15% Hasar ve +25 Can yenileme sağlar.'
+    });
+  }
+
+  choices.forEach(upg => {
+    const cur = getUpgLvl(upg.id);
+    const card = document.createElement('div');
+    card.className = 'upgrade-card';
+    card.innerHTML = `
+      <div>
+        <span class="upg-badge">${upg.id === 'infinite_power' ? 'SONSUZ BONUS' : `SEVİYE ${cur + 1} / ${upg.max}`}</span>
+        <div style="font-weight:800; font-size:17px; margin-bottom:6px;">${upg.name}</div>
+        <div style="font-size:13px; color:var(--muted); line-height:1.4;">${upg.desc}</div>
+      </div>
+      <div style="margin-top:14px; font-size:12px; font-weight:700; color:var(--gold);">SEÇMEK İÇİN TIKLA →</div>
+    `;
+    card.onclick = () => applyUpgrade(upg);
+    grid.appendChild(card);
+  });
+
+  document.getElementById('levelScreen').classList.remove('hidden');
+}
+
+function applyUpgrade(upg) {
+  player.upgLevels[upg.id] = getUpgLvl(upg.id) + 1;
+  const id = upg.id;
+
+  // Stat etkileri
+  if (id === 'w_range') player.range += 22;
+  if (id === 'w_hp') { player.maxHp += 25; player.hp += 25; }
+  if (id === 'w_dmg') player.dmg *= 1.18;
+  if (id === 'w_haste') player.cooldown *= 0.88;
+  if (id === 'w_dash') player.speed *= 1.10;
+
+  if (id === 'm_dmg') player.dmg *= 1.20;
+  if (id === 'm_hp') { player.maxHp += 20; player.hp += 20; }
+  if (id === 'm_range') player.range += 28;
+  if (id === 'm_cd') player.cooldown *= 0.87;
+
+  if (id === 'h_dmg') player.dmg *= 1.18;
+  if (id === 'h_hp') { player.maxHp += 22; player.hp += 22; }
+  if (id === 'h_speed') player.speed *= 1.12;
+  if (id === 'h_cd') player.cooldown *= 0.88;
+
+  if (id === 'l_wake') { player.dmg *= 1.45; player.cooldown *= 0.82; }
+  if (id === 'l_hp') { player.maxHp += 35; player.hp += 35; }
+  if (id === 'l_dmg') player.dmg *= 1.35;
+  if (id === 'l_speed') player.speed *= 1.15;
+
+  if (id === 'g_dmg') player.dmg *= 1.22;
+  if (id === 'g_hp') { player.maxHp += 20; player.hp += 20; }
+  if (id === 'g_cd') player.cooldown *= 0.87;
+  if (id === 'g_range') player.range += 30;
+  if (id === 'g_speed') player.speed *= 1.10;
+
+  if (id === 'infinite_power') {
+    player.dmg *= 1.15;
+    player.hp = Math.min(player.maxHp, player.hp + 25);
+  }
+
+  document.getElementById('levelScreen').classList.add('hidden');
+  gameState = 'playing';
+  updateHud();
+}
+
+function endGame() {
+  gameState = 'gameover';
+  AudioEngine.play('death');
+  screenShake = 18;
+  spawnParticles(player.x, player.y, '#f43f5e', 35);
+
+  const goldBonus = Math.floor(elapsedTime * 1.5 + kills * 2) * (1 + getUpgLvl('l_gold') * 0.3);
+  const earned = Math.max(15, Math.round(goldBonus));
+  SaveData.gold += earned;
+  SaveData.save();
+
+  const mins = String(Math.floor(elapsedTime / 60)).padStart(2, '0');
+  const secs = String(Math.floor(elapsedTime % 60)).padStart(2, '0');
+
+  document.getElementById('statHero').textContent = player.hero.name;
+  document.getElementById('statTime').textContent = `${mins}:${secs}`;
+  document.getElementById('statKills').textContent = kills;
+  document.getElementById('statLevel').textContent = player.level;
+  document.getElementById('statDamage').textContent = Math.round(totalDamageDealt);
+  document.getElementById('statGold').textContent = `+${earned} 🪙`;
+
+  setTimeout(() => {
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('gameOverScreen').classList.remove('hidden');
+  }, 550);
+}
+
+function updateHud() {
+  if (!player) return;
+  document.getElementById('hpText').textContent = `${Math.max(0, Math.ceil(player.hp))}/${Math.ceil(player.maxHp)}`;
+  document.getElementById('hpFill').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+  document.getElementById('xpFill').style.width = `${Math.min(100, (player.xp / player.nextXp) * 100)}%`;
+  document.getElementById('lvlText').textContent = player.level;
+  document.getElementById('killText').textContent = kills;
+  const mins = String(Math.floor(elapsedTime / 60)).padStart(2, '0');
+  const secs = String(Math.floor(elapsedTime % 60)).padStart(2, '0');
+  document.getElementById('timeText').textContent = `${mins}:${secs}`;
+}
+
+/* =========================================================
+   8. FİZİK GÜNCELLEMESİ VE RENDER
+========================================================= */
+let lastFrame = performance.now();
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+
+  if (gameState === 'playing') {
+    update(dt);
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  elapsedTime += dt;
+  if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 40);
+  if (player.invuln > 0) player.invuln -= dt;
+  if (player.attackAnim > 0) player.attackAnim = Math.max(0, player.attackAnim - dt * 4);
+  player.orbitAngle += dt * 3.2;
+
+  // Hareket Girişi (WASD / Oklar + Mobil Joystick)
+  let mx = joystick.dx;
+  let my = joystick.dy;
+  if (keys['w'] || keys['arrowup']) my -= 1;
+  if (keys['s'] || keys['arrowdown']) my += 1;
+  if (keys['a'] || keys['arrowleft']) mx -= 1;
+  if (keys['d'] || keys['arrowright']) mx += 1;
+
+  const mLen = Math.hypot(mx, my);
+  if (mLen > 0) {
+    mx /= mLen; my /= mLen;
+    player.x += mx * player.speed * dt;
+    player.y += my * player.speed * dt;
+    player.walkPhase += dt * 12;
+  }
+
+  // Bot Doğurma
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    const batch = 1 + Math.floor(elapsedTime / 22);
+    for (let i = 0; i < batch; i++) spawnBot();
+    spawnTimer = Math.max(0.45, 1.45 - elapsedTime * 0.012);
+  }
+
+  bossTimer -= dt;
+  if (bossTimer <= 0) {
+    spawnBot('boss');
+    addFloatText(player.x, player.y - 50, '⚠️ DEV MECH BOSS GELDİ!', '#fbbf24', 18);
+    bossTimer = 50;
+  }
+
+  // Ana Saldırı
+  player.cdTimer -= dt;
+  if (player.cdTimer <= 0) {
+    const target = findNearestBot(player.range);
+    if (target) {
+      performPrimaryAttack(target);
+      player.cdTimer = player.cooldown;
+    }
+  }
+
+  // Pasif / Özel Yükseltme Yetenekleri
+  // 1) Savaşçı Uçan Bot & Ninja Yıldızı
+  const droneLvl = getUpgLvl('w_drone');
+  if (droneLvl > 0) {
+    const dx = player.x + Math.cos(player.orbitAngle * 1.4) * 65;
+    const dy = player.y + Math.sin(player.orbitAngle * 1.4) * 65;
+    bots.forEach(b => {
+      if (Math.hypot(b.x - dx, b.y - dy) < b.r + 18) {
+        damageBot(b, (10 + droneLvl * 7) * dt * 5, false, 2);
+      }
+    });
+  }
+
+  const shurikenLvl = getUpgLvl('w_shuriken');
+  if (shurikenLvl > 0) {
+    for (let i = 0; i < shurikenLvl; i++) {
+      const a = player.orbitAngle + (i * Math.PI * 2) / shurikenLvl;
+      const sx = player.x + Math.cos(a) * player.range;
+      const sy = player.y + Math.sin(a) * player.range;
+      bots.forEach(b => {
+        if (Math.hypot(b.x - sx, b.y - sy) < b.r + 14) {
+          damageBot(b, (12 + shurikenLvl * 6) * dt * 6, false, 3);
+        }
+      });
+    }
+  }
+
+  // 2) Büyücü Buz Halkası & Meteor
+  const novaLvl = getUpgLvl('m_nova');
+  if (novaLvl > 0) {
+    player.novaTimer -= dt;
+    if (player.novaTimer <= 0) {
+      player.novaTimer = 4.2;
+      slashWaves.push({ x: player.x, y: player.y, angle: 0, range: 140 + novaLvl * 20, arc: Math.PI, life: 0.35, color: '#38bdf8' });
+      bots.forEach(b => {
+        if (Math.hypot(b.x - player.x, b.y - player.y) < 140 + novaLvl * 20) {
+          b.slowTimer = 2.5;
+          damageBot(b, player.dmg * (0.4 + novaLvl * 0.15), false, 10);
+        }
+      });
+    }
+  }
+
+  const meteorLvl = getUpgLvl('m_meteor');
+  if (meteorLvl > 0) {
+    player.meteorTimer -= dt;
+    if (player.meteorTimer <= 0 && bots.length > 0) {
+      player.meteorTimer = 3.5;
+      const pick = bots[Math.floor(Math.random() * bots.length)];
+      spawnParticles(pick.x, pick.y, '#a855f7', 22);
+      screenShake = 6;
+      bots.forEach(b => {
+        if (Math.hypot(b.x - pick.x, b.y - pick.y) < 95) {
+          damageBot(b, player.dmg * (0.9 + meteorLvl * 0.35), true, 14);
+        }
+      });
+    }
+  }
+
+  // 3) Avcı Siber Mayın & Ok Yağmuru
+  const mineLvl = getUpgLvl('h_mine');
+  if (mineLvl > 0) {
+    player.mineTimer -= dt;
+    if (player.mineTimer <= 0) {
+      player.mineTimer = Math.max(1.1, 3.0 - mineLvl * 0.3);
+      mines.push({ x: player.x, y: player.y, dmg: player.dmg * (1.2 + mineLvl * 0.4), life: 12 });
+    }
+  }
+
+  // 4) Tembel Savaşçı Aurası, Lazer & Can Yenileme
+  const auraLvl = getUpgLvl('l_aura');
+  if (auraLvl > 0) {
+    const r = 95 + auraLvl * 24;
+    bots.forEach(b => {
+      if (Math.hypot(b.x - player.x, b.y - player.y) <= r) {
+        damageBot(b, player.dmg * (0.5 + auraLvl * 0.35) * dt * 3, false, 1);
+      }
+    });
+  }
+
+  const laserLvl = getUpgLvl('l_laser');
+  if (laserLvl > 0) {
+    const lx = player.x + Math.cos(player.orbitAngle * 1.5) * 190;
+    const ly = player.y + Math.sin(player.orbitAngle * 1.5) * 190;
+    bots.forEach(b => {
+      const d = Math.hypot(b.x - lx, b.y - ly);
+      if (d < 35) damageBot(b, player.dmg * (0.8 + laserLvl * 0.4) * dt * 4, false, 2);
+    });
+  }
+
+  if (getUpgLvl('l_regen') > 0) {
+    player.hp = Math.min(player.maxHp, player.hp + getUpgLvl('l_regen') * 2.5 * dt);
+  }
+
+  // Mermiler
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+
+    for (const b of bots) {
+      if (b.hp <= 0) continue;
+      if (Math.hypot(b.x - p.x, b.y - p.y) < b.r + p.r) {
+        damageBot(b, p.dmg, p.isCrit, 8);
+        if (p.slow) b.slowTimer = 2.5;
+        if (p.poison > 0) { b.poisonTimer = 3; b.poisonDmg = p.dmg * 0.25 * p.poison; }
+
+        // Büyücü Zincir Yıldırım
+        if (p.chain > 0) {
+          const next = bots.find(o => o !== b && o.hp > 0 && Math.hypot(o.x - b.x, o.y - b.y) < 130);
+          if (next) damageBot(next, p.dmg * 0.65, false, 4);
+        }
+
+        // Silahşör Seken Mermi
+        if (p.ricochet > 0) {
+          p.ricochet--;
+          const next = bots.find(o => o !== b && o.hp > 0 && Math.hypot(o.x - b.x, o.y - b.y) < 180);
+          if (next) {
+            const a = Math.atan2(next.y - p.y, next.x - p.x);
+            const sp = Math.hypot(p.vx, p.vy);
+            p.vx = Math.cos(a) * sp;
+            p.vy = Math.sin(a) * sp;
+            continue;
+          }
+        }
+
+        p.pierce--;
+        if (p.pierce <= 0) { p.life = 0; break; }
+      }
+    }
+
+    if (p.life <= 0) projectiles.splice(i, 1);
+  }
+
+  // Mayınlar
+  for (let i = mines.length - 1; i >= 0; i--) {
+    const m = mines[i];
+    m.life -= dt;
+    const triggered = bots.some(b => Math.hypot(b.x - m.x, b.y - m.y) < b.r + 18);
+    if (triggered) {
+      spawnParticles(m.x, m.y, '#10b981', 18);
+      screenShake = 5;
+      bots.forEach(b => {
+        if (Math.hypot(b.x - m.x, b.y - m.y) < 95) damageBot(b, m.dmg, true, 16);
+      });
+      mines.splice(i, 1);
+    } else if (m.life <= 0) {
+      mines.splice(i, 1);
+    }
+  }
+
+  // Bot Hareketi & Çarpışma
+  for (let i = bots.length - 1; i >= 0; i--) {
+    const b = bots[i];
+    if (b.hp <= 0) { bots.splice(i, 1); continue; }
+
+    if (b.hitFlash > 0) b.hitFlash -= dt;
+    if (b.slowTimer > 0) b.slowTimer -= dt;
+    if (b.poisonTimer > 0) {
+      b.poisonTimer -= dt;
+      b.hp -= b.poisonDmg * dt;
+      if (b.hp <= 0) { kills++; xpGems.push({ x: b.x, y: b.y, val: b.xp }); bots.splice(i, 1); continue; }
+    }
+
+    const sp = b.slowTimer > 0 ? b.speed * 0.45 : b.speed;
+    b.angle = Math.atan2(player.y - b.y, player.x - b.x);
+    b.x += Math.cos(b.angle) * sp * dt;
+    b.y += Math.sin(b.angle) * sp * dt;
+
+    // Oyuncuya temas hasarı
+    if (Math.hypot(b.x - player.x, b.y - player.y) < b.r + 14) {
+      if (player.invuln <= 0) {
+        player.hp -= b.dmg;
+        player.invuln = 0.45;
+        screenShake = 9;
+        AudioEngine.play('hit');
+        addFloatText(player.x, player.y - 24, `-${b.dmg}`, '#f43f5e', 16);
+
+        if (getUpgLvl('l_thorns') > 0) {
+          damageBot(b, player.dmg * getUpgLvl('l_thorns'), false, 22);
+        }
+
+        if (player.hp <= 0) {
+          endGame();
+          return;
+        }
+      }
+    }
+  }
+
+  // XP Kristalleri
+  const magnetRange = 95 + getUpgLvl('m_magnet') * 45;
+  for (let i = xpGems.length - 1; i >= 0; i--) {
+    const g = xpGems[i];
+    const d = Math.hypot(g.x - player.x, g.y - player.y);
+    if (d < magnetRange) {
+      const a = Math.atan2(player.y - g.y, player.x - g.x);
+      g.x += Math.cos(a) * 340 * dt;
+      g.y += Math.sin(a) * 340 * dt;
+    }
+    if (d < 20) {
+      AudioEngine.play('xp');
+      player.xp += g.val * (1 + getUpgLvl('l_gold') * 0.25);
+      xpGems.splice(i, 1);
+      if (player.xp >= player.nextXp) {
+        player.xp -= player.nextXp;
+        player.level++;
+        player.nextXp = Math.round(player.nextXp * 1.28);
+        triggerLevelUp();
+        return;
+      }
+    }
+  }
+
+  // Efektler
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = floatTexts.length - 1; i >= 0; i--) {
+    const f = floatTexts[i];
+    f.y -= 28 * dt;
+    f.life -= dt;
+    if (f.life <= 0) floatTexts.splice(i, 1);
+  }
+  for (let i = slashWaves.length - 1; i >= 0; i--) {
+    slashWaves[i].life -= dt;
+    if (slashWaves[i].life <= 0) slashWaves.splice(i, 1);
+  }
+
+  updateHud();
+}
+
+function render() {
+  ctx.fillStyle = '#080b14';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!player || gameState === 'menu') return;
+
+  ctx.save();
+  const sx = (Math.random() - 0.5) * screenShake;
+  const sy = (Math.random() - 0.5) * screenShake;
+  ctx.translate(W / 2 - player.x + sx, H / 2 - player.y + sy);
+
+  // Siber Arena Zemin Izgarası
+  const grid = 64;
+  const startX = Math.floor((player.x - W / 2) / grid) * grid;
+  const startY = Math.floor((player.y - H / 2) / grid) * grid;
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+  ctx.lineWidth = 1;
+  for (let x = startX; x < player.x + W / 2 + grid; x += grid) {
+    ctx.beginPath(); ctx.moveTo(x, player.y - H / 2); ctx.lineTo(x, player.y + H / 2); ctx.stroke();
+  }
+  for (let y = startY; y < player.y + H / 2 + grid; y += grid) {
+    ctx.beginPath(); ctx.moveTo(player.x - W / 2, y); ctx.lineTo(player.x + W / 2, y); ctx.stroke();
+  }
+
+  // Kahraman Menzil Halkası
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+  ctx.setLineDash([8, 6]);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.range, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Tembellik Aurası
+  if (getUpgLvl('l_aura') > 0) {
+    const r = 95 + getUpgLvl('l_aura') * 24;
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+    ctx.beginPath(); ctx.arc(player.x, player.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Mayınlar
+  mines.forEach(m => {
+    ctx.fillStyle = '#064e3b';
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(m.x, m.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f43f5e';
+    ctx.beginPath(); ctx.arc(m.x, m.y, 3, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // XP Kristalleri (Elmas şekilli)
+  xpGems.forEach(g => {
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-4, -4, 8, 8);
+    ctx.restore();
+  });
+
+  // Alan Vuruş Dalgaları
+  slashWaves.forEach(w => {
+    ctx.strokeStyle = w.color || 'rgba(56, 189, 248, 0.65)';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.range * 0.85, w.angle - w.arc, w.angle + w.arc);
+    ctx.stroke();
+  });
+
+  // Mini Bot Düşmanlar
+  bots.forEach(b => drawBotModel(ctx, b));
+
+  // Kahraman Çizimi
+  if (player.hp > 0) {
+    drawHeroModel(ctx, player.hero.id, player.x, player.y, player.angle, player.walkPhase, player.attackAnim, SaveData.skinTint);
+  }
+
+  // Uçan Savaş Botu & Ninja Yıldızları
+  if (getUpgLvl('w_drone') > 0) {
+    const dx = player.x + Math.cos(player.orbitAngle * 1.4) * 65;
+    const dy = player.y + Math.sin(player.orbitAngle * 1.4) * 65;
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(dx - 7, dy - 7, 14, 14);
+  }
+  const shurikenLvl = getUpgLvl('w_shuriken');
+  for (let i = 0; i < shurikenLvl; i++) {
+    const a = player.orbitAngle + (i * Math.PI * 2) / shurikenLvl;
+    const sx = player.x + Math.cos(a) * player.range;
+    const sy = player.y + Math.sin(a) * player.range;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(player.orbitAngle * 5);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-8, -2, 16, 4);
+    ctx.fillRect(-2, -8, 4, 16);
+    ctx.restore();
+  }
+
+  // Tembel Lazeri
+  if (getUpgLvl('l_laser') > 0) {
+    const lx = player.x + Math.cos(player.orbitAngle * 1.5) * 190;
+    const ly = player.y + Math.sin(player.orbitAngle * 1.5) * 190;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(lx, ly); ctx.stroke();
+  }
+
+  // Mermiler / Katanalar / Oklar
+  projectiles.forEach(p => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(Math.atan2(p.vy, p.vx));
+    ctx.fillStyle = p.color;
+    if (p.kind === 'katana' || p.kind === 'arrow' || p.kind === 'bullet') {
+      ctx.fillRect(-10, -2.5, 20, 5);
+    } else {
+      ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  // Partiküller & Hasar Yazıları
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life * 2);
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  });
+  ctx.globalAlpha = 1;
+
+  floatTexts.forEach(f => {
+    ctx.font = `800 ${f.size}px sans-serif`;
+    ctx.fillStyle = f.color;
+    ctx.textAlign = 'center';
+    ctx.fillText(f.text, f.x, f.y);
+  });
+
+  ctx.restore();
+
+  // Mobil Sanal Joystick Çizimi
+  if (joystick.active) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, 44, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.beginPath(); ctx.arc(joystick.curX, joystick.curY, 20, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+openMenu();
+animateMenuPreviews();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
