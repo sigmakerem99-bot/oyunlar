@@ -1,336 +1,226 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Oyun Kutuları</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>DesaGames - Ücretsiz Online Oyunlar | Free Online Games</title>
+<meta name="description" content="DesaGames: indirmeden, ücretsiz oyna. Aksiyon, arcade, bulmaca, yarış ve spor oyunları. Play free online games instantly.">
+<meta property="og:title" content="DesaGames - Ücretsiz Online Oyunlar">
+<meta property="og:description" content="Tarayıcıda hemen oyna. Play free games instantly.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#15123a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎮%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 
-        body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background: #090d16;
-            color: #f8fafc;
-            min-height: 100vh;
-            padding: 28px 20px 60px;
-        }
+<!-- ADSENSE: onaydan sonra yorumu kaldır, ca-pub-XXXXXXXX yerine kendi kodunu yaz
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXX" crossorigin="anonymous"></script>
+<script>window.adsbygoogle=window.adsbygoogle||[];var adBreak=adConfig=function(o){adsbygoogle.push(o);}</script>
+-->
 
-        .top {
-            max-width: 1200px;
-            margin: 0 auto 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .title {
-            font-size: 26px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-        }
-
-        .search {
-            background: #131b2e;
-            border: 1.5px solid #26334d;
-            color: #fff;
-            padding: 10px 16px;
-            border-radius: 12px;
-            font-size: 15px;
-            outline: none;
-            width: 240px;
-        }
-
-        .search:focus {
-            border-color: #38bdf8;
-        }
-
-        .grid {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-            gap: 18px;
-        }
-
-        .box {
-            background: #131b2e;
-            border: 2px solid #222f49;
-            border-radius: 20px;
-            aspect-ratio: 1 / 1;
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            align-items: flex-end;
-            padding: 14px;
-            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .box:hover {
-            transform: translateY(-5px) scale(1.02);
-            border-color: #38bdf8;
-            box-shadow: 0 14px 28px rgba(56, 189, 248, 0.22);
-        }
-
-        .box-icon {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 68px;
-        }
-
-        .box-thumb {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center;
-            z-index: 1;
-            display: none;
-        }
-
-        .box-thumb.ready {
-            display: block;
-        }
-
-        .box-name {
-            position: relative;
-            z-index: 2;
-            width: 100%;
-            background: linear-gradient(to top, rgba(9, 13, 22, 0.94), rgba(9, 13, 22, 0.74));
-            padding: 8px 12px;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 700;
-            backdrop-filter: blur(4px);
-        }
-
-        #stage {
-            display: none;
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            background: #000;
-            z-index: 9999;
-        }
-
-        #stage.open {
-            display: block;
-        }
-
-        .controls {
-            position: fixed;
-            top: 12px;
-            right: 12px;
-            z-index: 10000;
-            display: flex;
-            gap: 8px;
-        }
-
-        .ctrl-btn {
-            border: none;
-            padding: 8px 14px;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            color: #fff;
-            background: rgba(15, 23, 42, 0.88);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-        }
-
-        .ctrl-btn.exit {
-            background: #e11d48;
-            border: none;
-        }
-
-        #frame {
-            width: 100%;
-            height: 100%;
-            border: none;
-            display: block;
-            background: #000;
-        }
-
-        /* Gizli otomatik görüntü yakalama alanı */
-        #capture-host {
-            position: fixed;
-            left: -9999px;
-            top: -9999px;
-            width: 950px;
-            height: 520px;
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        @media (max-width: 520px) {
-            .grid {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 12px;
-            }
-            .search {
-                width: 100%;
-            }
-        }
-    </style>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+input{user-select:text;-webkit-user-select:text}
+:root{--bg:#15123a;--panel:#211d55;--line:#34307a;--muted:#b9b4f0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Fredoka',system-ui,-apple-system,'Segoe UI',sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#3a2a8f66,transparent),var(--bg);color:#fff;min-height:100vh;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid #fde047;outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0}
+.logo{font-size:clamp(24px,5vw,32px);font-weight:700;letter-spacing:-.5px;margin-right:auto;white-space:nowrap}
+.logo span:nth-child(1){color:#ff6b6b}.logo span:nth-child(2){color:#ffd93d}.logo span:nth-child(3){color:#6bcb77}.logo span:nth-child(4){color:#4d96ff}.logo span:nth-child(5){color:#c77dff}
+#ara{background:var(--panel);border:2px solid var(--line);color:#fff;padding:10px 18px;min-height:44px;border-radius:99px;font:inherit;font-size:16px;width:260px;outline:none}
+#ara:focus{border-color:#ffd93d}
+#dil{background:#ffd93d;color:#15123a;font-weight:700;padding:10px 16px;min-height:44px;min-width:52px;border-radius:99px}
+.hero{background:linear-gradient(135deg,var(--a),var(--b));border-radius:28px;padding:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:6px 0 20px;min-height:200px;overflow:hidden}
+.hero[hidden]{display:none}
+.hero h1{font-size:clamp(28px,5vw,48px);line-height:1.05;text-shadow:0 3px 0 #0003}
+.hero p{margin:8px 0 18px;max-width:46ch;font-size:17px}
+.etiket{display:inline-block;background:#0004;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:10px}
+.btn{display:inline-block;background:#fff;color:#15123a;font-weight:700;font-size:18px;padding:12px 28px;min-height:44px;border-radius:99px;box-shadow:0 5px 0 #0003;transition:transform .12s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0003}
+.btn.alt{background:#0004;color:#fff;box-shadow:none;margin-left:8px;font-size:16px}
+.hero-ikon{font-size:clamp(90px,18vw,170px);filter:drop-shadow(0 8px 0 #0003);animation:zip 2.6s ease-in-out infinite}
+@keyframes zip{50%{transform:translateY(-12px) rotate(4deg)}}
+.kats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.kats::-webkit-scrollbar{display:none}
+.kat{background:var(--panel);border:2px solid var(--line);padding:8px 16px;min-height:44px;border-radius:99px;font-weight:600;white-space:nowrap;color:var(--muted);transition:transform .12s}
+.kat:hover{transform:translateY(-2px);color:#fff}
+.kat.on{background:linear-gradient(135deg,var(--a),var(--b));border-color:transparent;color:#fff;text-shadow:0 1px 0 #0003}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:16px}
+.card{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden;background:linear-gradient(135deg,var(--a),var(--b));display:block;width:100%;text-align:left;box-shadow:0 6px 0 #0004;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.card:hover{transform:translateY(-6px) scale(1.04) rotate(-1deg)}
+.card:active{transform:scale(.96)}
+.ikon{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;filter:drop-shadow(0 4px 0 #0003)}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ct{position:absolute;top:10px;left:10px;background:#0006;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px}
+.ad{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 11px;background:linear-gradient(transparent,#000a);font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bos{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px}
+footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
+#player{display:none;position:fixed;inset:0;background:#000;z-index:99999}
+#player.on{display:block}
+#oyun{width:100%;height:100%;border:0;display:block;background:#000}
+.pbar{position:fixed;top:calc(12px + env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;z-index:100000}
+.pbar button{background:#15123acc;border:1px solid #fff4;padding:9px 16px;min-height:44px;border-radius:99px;font-weight:600;backdrop-filter:blur(6px)}
+.pbar .x{background:#ef4444;border:0}
+@media(min-width:1400px){.grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}}
+@media(max-width:600px){#ara{width:100%;order:3}.grid{grid-template-columns:repeat(2,1fr);gap:12px}.hero{padding:20px;flex-direction:column-reverse;text-align:center;align-items:center}.hero-ikon{font-size:80px}.ikon{font-size:54px}}
+@media(max-height:480px) and (orientation:landscape){.hero{min-height:0;padding:14px}.hero p{display:none}.hero-ikon{font-size:70px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-label="DesaGames"><span>D</span><span>e</span><span>s</span><span>a</span><span>G</span>ames</div>
+    <input id="ara" type="search" autocomplete="off">
+    <button id="dil" type="button" aria-label="Language"></button>
+  </header>
+  <section class="hero" id="hero"></section>
+  <nav class="kats" id="kats"></nav>
+  <main class="grid" id="grid"></main>
+  <footer id="alt"></footer>
+</div>
 
-    <div class="top">
-        <div class="title">🎮 OYUN KUTULARI</div>
-        <input type="text" id="search" class="search" placeholder="Oyun ara...">
-    </div>
+<div id="player">
+  <div class="pbar"><button id="tam" type="button"></button><button id="cik" class="x" type="button"></button></div>
+  <iframe id="oyun" allow="autoplay; fullscreen; gamepad" title="game"></iframe>
+</div>
 
-    <div class="grid" id="grid"></div>
+<script>
+const KATEGORILER = ["Tümü", "Aksiyon", "Arcade", "Bulmaca", "Yarış", "Spor", "2 Kişilik"];
 
-    <div id="stage">
-        <div class="controls">
-            <button class="ctrl-btn" onclick="tamEkran()">⛶ Tam Ekran</button>
-            <button class="ctrl-btn exit" onclick="kapat()">✕ Çıkış</button>
-        </div>
-        <iframe id="frame" allow="autoplay; fullscreen"></iframe>
-    </div>
+// =========================================================================
+// BURADAN İSTEDİĞİN KADAR OYUN EKLE (alt satırı kopyala-yapıştır):
+// { ad: "6. Oyun", dosya: "oyun6.html", kapak: "oyun6.png", kategori: "Aksiyon", ikon: "🔥" },
+// =========================================================================
+const oyunlar = [
+    { ad: "1. Oyun", dosya: "oyun1.html", kapak: "oyun1.png", kategori: "Aksiyon", ikon: "🏹" },
+    { ad: "2. Oyun", dosya: "oyun2.html", kapak: "oyun2.png", kategori: "Arcade",  ikon: "⚡" },
+    { ad: "3. Oyun", dosya: "oyun3.html", kapak: "oyun3.png", kategori: "Bulmaca", ikon: "🧩" },
+    { ad: "4. Oyun", dosya: "oyun4.html", kapak: "oyun4.png", kategori: "Yarış",   ikon: "🏎️" },
+    { ad: "5. Oyun", dosya: "satranç.html", kapak: "oyun5.png", kategori: "Spor",    ikon: "⚽" },
+    { ad: "7. Oyun", dosya: "oyun7.html", kapak: "oyun5.png", kategori: "Spor",    ikon: "⚽" }
+];
 
-    <div id="capture-host"></div>
+// İngilizce kategori adları (yeni kategori eklersen buraya da ekle, eklemezsen aynı kalır)
+const KAT_EN = {"Tümü":"All","Aksiyon":"Action","Arcade":"Arcade","Bulmaca":"Puzzle","Yarış":"Racing","Spor":"Sports","2 Kişilik":"2 Players"};
+// Kategori renkleri (sırayla KATEGORILER'e uygulanır)
+const RENK = [["#6366f1","#a78bfa"],["#ff4d4d","#ff9a3c"],["#8b5cf6","#e040fb"],["#10b981","#6ee7b7"],["#f59e0b","#fde047"],["#0ea5e9","#67e8f9"],["#ec4899","#fb923c"]];
+const T = {
+  tr:{ara:"Oyun ara...",oyna:"Oyna",rast:"Rastgele oyun",tam:"⛶ Tam ekran",cik:"✕ Çıkış",bos:"Oyun bulunamadı",acik:"Ücretsiz oyna, indirmeye gerek yok!",alt:"Ücretsiz online oyunlar",btn:"EN"},
+  en:{ara:"Search games...",oyna:"Play",rast:"Random game",tam:"⛶ Fullscreen",cik:"✕ Exit",bos:"No games found",acik:"Play free, no download needed!",alt:"Free online games",btn:"TR"}
+};
 
-    <script>
-        const oyunlar = [
-            { id: "oyun1", ad: "1. Oyun", dosya: "oyun1.html", ikon: "🏹", renk: "linear-gradient(135deg, #2563eb, #7c3aed)" },
-            { id: "oyun2", ad: "2. Oyun", dosya: "oyun2.html", ikon: "⚡", renk: "linear-gradient(135deg, #0ea5e9, #2563eb)" },
-            { id: "oyun3", ad: "3. Oyun", dosya: "oyun3.html", ikon: "🧩", renk: "linear-gradient(135deg, #10b981, #0d9488)" },
-            { id: "oyun4", ad: "4. Oyun", dosya: "oyun4.html", ikon: "👾", renk: "linear-gradient(135deg, #f59e0b, #ea580c)" },
-            { id: "oyun5", ad: "5. Oyun", dosya: "oyun5.html", ikon: "🚀", renk: "linear-gradient(135deg, #ec4899, #8b5cf6)" }
-        ];
+let dil = (navigator.language||"").toLowerCase().startsWith("tr") ? "tr" : "en";
+try { dil = localStorage.getItem("dil") || dil; } catch(e) {}
+let aktif = "Tümü", one = null, zaman;
 
-        const yakalananKapaklar = {};
-        const grid = document.getElementById("grid");
-        const search = document.getElementById("search");
-        const stage = document.getElementById("stage");
-        const frame = document.getElementById("frame");
-        const captureHost = document.getElementById("capture-host");
+const $ = i => document.getElementById(i);
+const el = (t,c,x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const renk = k => { const c = RENK[Math.max(0, KATEGORILER.indexOf(k)) % RENK.length]; return "--a:"+c[0]+";--b:"+c[1]; };
+const kadi = k => dil === "en" ? (KAT_EN[k] || k) : k;
+const rast = () => oyunlar[Math.floor(Math.random()*oyunlar.length)];
 
-        function listele() {
-            const aranan = search.value.trim().toLowerCase();
-            grid.innerHTML = "";
+function metinler() {
+  const t = T[dil];
+  document.documentElement.lang = dil;
+  $("ara").placeholder = t.ara; $("ara").setAttribute("aria-label", t.ara);
+  $("dil").textContent = t.btn; $("tam").textContent = t.tam; $("cik").textContent = t.cik;
+  $("alt").textContent = "© " + new Date().getFullYear() + " DesaGames · " + t.alt;
+}
 
-            oyunlar
-                .filter(o => o.ad.toLowerCase().includes(aranan))
-                .forEach(o => {
-                    const kart = document.createElement("div");
-                    kart.className = "box";
-                    kart.onclick = () => ac(o.dosya);
+function kategoriler() {
+  const n = $("kats"); n.replaceChildren();
+  KATEGORILER.forEach(k => {
+    const b = el("button", "kat" + (k === aktif ? " on" : ""), kadi(k));
+    b.type = "button"; b.dataset.k = k; b.style.cssText = renk(k); n.append(b);
+  });
+}
 
-                    const hazirResim = yakalananKapaklar[o.id];
-                    kart.innerHTML = `
-                        <div class="box-icon" style="background:${o.renk}">${o.ikon}</div>
-                        <img class="box-thumb ${hazirResim ? "ready" : ""}" id="thumb-${o.id}" src="${hazirResim || ""}" alt="${o.ad}">
-                        <div class="box-name">${o.ad}</div>
-                    `;
-                    grid.appendChild(kart);
-                });
-        }
+function hero() {
+  const h = $("hero"), t = T[dil];
+  if (!one) one = rast();
+  h.hidden = !one; if (!one) return;
+  h.style.cssText = renk(one.kategori);
+  const sol = el("div"), b1 = el("button","btn",t.oyna), b2 = el("button","btn alt","🎲 "+t.rast);
+  b1.type = b2.type = "button";
+  b1.onclick = () => gir(one); b2.onclick = () => gir(rast());
+  sol.append(el("span","etiket",kadi(one.kategori)), el("h1",null,one.ad), el("p",null,t.acik), b1, b2);
+  const ik = el("div","hero-ikon",one.ikon || "🎮"); ik.setAttribute("aria-hidden","true");
+  h.replaceChildren(sol, ik);
+}
 
-        function tekOyunGoruntusuYakala(oyun) {
-            return new Promise(resolve => {
-                if (yakalananKapaklar[oyun.id]) {
-                    resolve(yakalananKapaklar[oyun.id]);
-                    return;
-                }
+function liste() {
+  const q = $("ara").value.trim().toLowerCase(), f = document.createDocumentFragment();
+  oyunlar.forEach((o, i) => {
+    if (aktif !== "Tümü" && o.kategori !== aktif) return;
+    if (q && !(o.ad+" "+o.kategori+" "+kadi(o.kategori)).toLowerCase().includes(q)) return;
+    const c = el("button","card"); c.type = "button"; c.dataset.i = i;
+    c.style.cssText = renk(o.kategori); c.setAttribute("aria-label", o.ad);
+    c.append(el("div","ikon",o.ikon || "🎮"));
+    if (o.kapak) {
+      const im = new Image(); im.loading = "lazy"; im.decoding = "async"; im.alt = "";
+      im.onerror = () => im.remove(); im.src = o.kapak; c.append(im);
+    }
+    c.append(el("div","ct",kadi(o.kategori)), el("div","ad",o.ad));
+    f.append(c);
+  });
+  $("grid").replaceChildren(f.childNodes.length ? f : el("div","bos",T[dil].bos));
+}
 
-                const probe = document.createElement("iframe");
-                probe.width = "950";
-                probe.height = "520";
-                probe.style.border = "none";
+function tamEkran() {
+  const p = $("player");
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    try { const r = p.requestFullscreen || p.webkitRequestFullscreen; if (r) { const s = r.call(p); if (s && s.catch) s.catch(()=>{}); } } catch(e) {}
+  }
+}
 
-                let tamamlandi = false;
-                const bitir = (veriUrl) => {
-                    if (tamamlandi) return;
-                    tamamlandi = true;
-                    clearTimeout(zamanAsimi);
-                    probe.remove();
+function gir(o) {
+  if (!o || !o.dosya) return;
+  let basladi = false, bitti = false;
+  const basla = () => {
+    if (bitti) return; bitti = true;
+    document.body.style.overflow = "hidden";
+    $("player").classList.add("on");
+    $("oyun").src = o.dosya;
+    try { history.pushState({oyun:1}, ""); } catch(e) {}
+    tamEkran();
+  };
+  if (typeof adBreak === "function") {
+    adBreak({ type:"start", name:"oyun-baslat", beforeAd:()=>{ basladi = true; }, adBreakDone: basla });
+    setTimeout(() => { if (!basladi) basla(); }, 1500);
+  } else basla();
+}
 
-                    if (veriUrl) {
-                        yakalananKapaklar[oyun.id] = veriUrl;
-                        const img = document.getElementById(`thumb-${oyun.id}`);
-                        if (img) {
-                            img.src = veriUrl;
-                            img.classList.add("ready");
-                        }
-                    }
-                    resolve(veriUrl || null);
-                };
+function kapat() {
+  $("player").classList.remove("on");
+  document.body.style.overflow = "";
+  $("oyun").src = "about:blank";
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+  else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+}
+function cik() { if (history.state && history.state.oyun) history.back(); else kapat(); }
 
-                probe.onload = () => {
-                    setTimeout(() => {
-                        try {
-                            const doc = probe.contentDocument || probe.contentWindow.document;
-                            const canvas = doc.querySelector("canvas");
-                            if (canvas && canvas.width > 0 && canvas.height > 0) {
-                                const url = canvas.toDataURL("image/jpeg", 0.75);
-                                bitir(url);
-                                return;
-                            }
-                        } catch (e) {
-                            // Erişim engeli veya boş canvas olursa sessizce yedek ikona düşer
-                        }
-                        bitir(null);
-                    }, 450);
-                };
+$("grid").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) gir(oyunlar[c.dataset.i]); });
+$("kats").addEventListener("click", e => {
+  const b = e.target.closest(".kat"); if (!b) return;
+  const on = $("kats").querySelector(".on"); if (on) on.classList.remove("on");
+  b.classList.add("on"); aktif = b.dataset.k; liste();
+});
+$("ara").addEventListener("input", () => { clearTimeout(zaman); zaman = setTimeout(liste, 120); });
+$("dil").onclick = () => {
+  dil = dil === "tr" ? "en" : "tr";
+  try { localStorage.setItem("dil", dil); } catch(e) {}
+  metinler(); kategoriler(); hero(); liste();
+};
+$("tam").onclick = tamEkran; $("cik").onclick = cik;
+addEventListener("popstate", () => { if ($("player").classList.contains("on")) kapat(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && $("player").classList.contains("on")) cik(); });
 
-                probe.onerror = () => bitir(null);
-
-                const zamanAsimi = setTimeout(() => bitir(null), 2000);
-                captureHost.appendChild(probe);
-                probe.src = oyun.dosya;
-            });
-        }
-
-        async function tumGoruntuleriYakala() {
-            for (const oyun of oyunlar) {
-                await tekOyunGoruntusuYakala(oyun);
-            }
-        }
-
-        function ac(dosya) {
-            stage.classList.add("open");
-            frame.src = dosya;
-
-            if (stage.requestFullscreen) {
-                stage.requestFullscreen().catch(() => {});
-            } else if (stage.webkitRequestFullscreen) {
-                stage.webkitRequestFullscreen();
-            }
-        }
-
-        function tamEkran() {
-            if (stage.requestFullscreen) {
-                stage.requestFullscreen().catch(() => {});
-            } else if (stage.webkitRequestFullscreen) {
-                stage.webkitRequestFullscreen();
-            }
-        }
-
-        function kapat() {
-            if (document.fullscreenElement && document.exitFullscreen) {
-                document.exitFullscreen().catch(() => {});
-            }
-            frame.src = "";
-            stage.classList.remove("open");
-        }
-
-        search.addEventListener("input", listele);
-        listele();
-        tumGoruntuleriYakala();
-    </script>
+metinler(); kategoriler(); hero(); liste();
+</script>
 </body>
 </html>
