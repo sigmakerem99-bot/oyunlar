@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flappy Bird Klasik</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: #161625;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            overflow: hidden;
+            color: #fff;
+        }
+
+        /* Ana Oyun Çerçevesi */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            height: 84vh;
+            max-height: 680px;
+            min-height: 460px;
+            border: 4px solid #2b2b2b;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 0 4px #f39c12;
+            overflow: hidden;
+            background-color: #70c5ce;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* Üst Bilgi Çubuğu (Altın Göstergesi) */
+        #top-hud {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 15;
+            background: rgba(0, 0, 0, 0.65);
+            border: 2px solid #f1c40f;
+            border-radius: 20px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 1rem;
+            color: #f1c40f;
+            text-shadow: 1px 1px 0 #000;
+            pointer-events: none;
+        }
+
+        /* Canlı Skor Göstergesi */
+        #live-score {
+            position: absolute;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3rem;
+            color: #ffffff;
+            text-shadow: 
+                3px 3px 0 #000,
+                -2px -2px 0 #000,
+                2px -2px 0 #000,
+                -2px 2px 0 #000,
+                0px 4px 0 #000;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Arayüz Katmanları (Başlangıç, Kaybetme, Mağaza) */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 25;
+        }
+
+        /* Başlangıç Ekranı */
+        #start-screen {
+            background: rgba(0, 0, 0, 0.28);
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        .game-title {
+            font-size: 2.6rem;
+            letter-spacing: 2px;
+            color: #f1c40f;
+            text-shadow: 
+                4px 4px 0 #d35400,
+                -2px -2px 0 #000,
+                2px -2px 0 #000,
+                -2px 2px 0 #000,
+                2px 2px 0 #000;
+            margin-bottom: 24px;
+            line-height: 1.2;
+            animation: floatTitle 2s ease-in-out infinite;
+        }
+
+        .start-prompt {
+            background: rgba(0, 0, 0, 0.78);
+            border: 3px solid #fff;
+            border-radius: 12px;
+            padding: 14px 20px;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #fff;
+            box-shadow: 0 6px 0 #000;
+            margin-bottom: 18px;
+            animation: pulseText 1.2s infinite alternate;
+        }
+
+        /* Kaybetme (Oyun Bitti) Ekranı */
+        #game-over-screen {
+            background: rgba(0, 0, 0, 0.65);
+            display: none;
+            z-index: 35;
+            pointer-events: auto;
+        }
+
+        .gameover-title {
+            font-size: 2.3rem;
+            color: #ff4757;
+            text-shadow: 
+                3px 3px 0 #000,
+                -2px -2px 0 #000,
+                2px -2px 0 #000,
+                -2px 2px 0 #000;
+            margin-bottom: 18px;
+            letter-spacing: 1px;
+        }
+
+        /* Skor Tablosu Kartı */
+        .scoreboard {
+            background: #ded895;
+            border: 4px solid #543847;
+            border-radius: 12px;
+            padding: 16px 20px;
+            width: 90%;
+            max-width: 310px;
+            box-shadow: inset 0 0 0 4px #e9e4a9, 0 8px 0 rgba(0, 0, 0, 0.55);
+            margin-bottom: 20px;
+            color: #543847;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 9px 0;
+            font-size: 1rem;
+            border-bottom: 2px dashed rgba(84, 56, 71, 0.25);
+            padding-bottom: 4px;
+        }
+
+        .score-row:last-of-type {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .score-value {
+            font-size: 1.2rem;
+            color: #d35400;
+        }
+
+        .coin-value {
+            font-size: 1.15rem;
+            color: #b7791f;
+        }
+
+        .new-record-badge {
+            display: none;
+            background: #e74c3c;
+            color: #fff;
+            font-size: 0.85rem;
+            padding: 5px 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            animation: pulseText 0.6s infinite alternate;
+        }
+
+        /* Buton Grupları */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 85%;
+            max-width: 280px;
+        }
+
+        .arcade-btn {
+            pointer-events: auto;
+            background: linear-gradient(to bottom, #2ecc71, #27ae60);
+            border: 3px solid #fff;
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #fff;
+            text-shadow: 2px 2px 0 #1e8449;
+            box-shadow: 0 5px 0 #145a32, 0 8px 15px rgba(0,0,0,0.4);
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s, opacity 0.2s;
+            width: 100%;
+        }
+
+        .arcade-btn:hover {
+            background: linear-gradient(to bottom, #34d979, #2ecc71);
+        }
+
+        .arcade-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #145a32;
+        }
+
+        .arcade-btn.disabled-cooldown {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .shop-btn {
+            background: linear-gradient(to bottom, #f39c12, #d68910);
+            text-shadow: 2px 2px 0 #9c640c;
+            box-shadow: 0 5px 0 #7e5109, 0 8px 15px rgba(0,0,0,0.4);
+        }
+
+        .shop-btn:hover {
+            background: linear-gradient(to bottom, #f5b041, #f39c12);
+        }
+
+        .shop-btn:active {
+            box-shadow: 0 1px 0 #7e5109;
+        }
+
+        /* Market Ekranı */
+        #shop-screen {
+            background: rgba(20, 20, 35, 0.96);
+            display: none;
+            z-index: 45;
+            pointer-events: auto;
+            justify-content: space-between;
+            padding: 16px;
+        }
+
+        .shop-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #f39c12;
+            padding-bottom: 8px;
+        }
+
+        .shop-title {
+            font-size: 1.35rem;
+            color: #f1c40f;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .shop-coins {
+            background: #2c3e50;
+            border: 2px solid #f1c40f;
+            border-radius: 12px;
+            padding: 5px 10px;
+            color: #f1c40f;
+            font-size: 0.95rem;
+        }
+
+        /* Market Sekmeleri */
+        .shop-tabs {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 9px 6px;
+            background: #2c3e50;
+            border: 2px solid #7f8c8d;
+            border-radius: 8px;
+            color: #bdc3c7;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .tab-btn.active {
+            background: #f39c12;
+            border-color: #fff;
+            color: #fff;
+            text-shadow: 1px 1px 0 #9c640c;
+        }
+
+        .hats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            width: 100%;
+            height: 62%;
+            overflow-y: auto;
+            padding: 6px 2px;
+        }
+
+        .powers-list {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            height: 62%;
+            overflow-y: auto;
+            padding: 6px 2px;
+        }
+
+        .hat-card {
+            background: #2c3e50;
+            border: 3px solid #7f8c8d;
+            border-radius: 10px;
+            padding: 10px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            transition: transform 0.15s;
+        }
+
+        .hat-card.equipped {
+            border-color: #2ecc71;
+            background: #1e3d2f;
+        }
+
+        .power-card {
+            background: #2c3e50;
+            border: 3px solid #3498db;
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-align: left;
+        }
+
+        .power-info {
+            flex: 1;
+        }
+
+        .power-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+
+        .power-name {
+            font-size: 0.92rem;
+            color: #f1c40f;
+        }
+
+        .power-stock {
+            background: #16a085;
+            color: #fff;
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        .power-desc {
+            font-size: 0.76rem;
+            color: #ecf0f1;
+            line-height: 1.3;
+            font-weight: normal;
+        }
+
+        .power-buy-btn {
+            width: 84px;
+            flex-shrink: 0;
+            padding: 9px 6px;
+            border: 2px solid #fff;
+            border-radius: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 0.82rem;
+            cursor: pointer;
+            color: #fff;
+            background: #e67e22;
+        }
+
+        .power-buy-btn:disabled {
+            background: #555;
+            border-color: #777;
+            color: #aaa;
+            cursor: not-allowed;
+        }
+
+        /* Oyun İçi Yetenek Çubuğu (HUD) */
+        #ability-hud {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: none;
+            gap: 10px;
+            width: 92%;
+            max-width: 360px;
+            justify-content: center;
+        }
+
+        .ability-slot {
+            position: relative;
+            flex: 1;
+            background: rgba(22, 22, 37, 0.88);
+            border: 2px solid #f1c40f;
+            border-radius: 10px;
+            padding: 6px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.6);
+            transition: transform 0.08s, border-color 0.2s, opacity 0.2s;
+        }
+
+        .ability-slot:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+        }
+
+        .ability-slot:disabled {
+            opacity: 0.45;
+            border-color: #7f8c8d;
+            cursor: not-allowed;
+        }
+
+        .ability-slot.active-effect {
+            border-color: #00f2fe;
+            background: rgba(0, 168, 255, 0.35);
+            box-shadow: 0 0 12px #00f2fe;
+        }
+
+        .ability-key {
+            position: absolute;
+            top: 3px;
+            left: 5px;
+            font-size: 0.68rem;
+            color: #bdc3c7;
+        }
+
+        .ability-count {
+            position: absolute;
+            top: 3px;
+            right: 5px;
+            background: #e74c3c;
+            color: #fff;
+            font-size: 0.7rem;
+            padding: 1px 5px;
+            border-radius: 6px;
+        }
+
+        .ability-icon {
+            font-size: 1.35rem;
+            margin-top: 4px;
+        }
+
+        .ability-label {
+            font-size: 0.7rem;
+            margin-top: 2px;
+            color: #f1c40f;
+            white-space: nowrap;
+        }
+
+        .hat-icon {
+            font-size: 1.8rem;
+            line-height: 1;
+        }
+
+        .hat-name {
+            font-size: 0.85rem;
+            color: #ecf0f1;
+            text-align: center;
+        }
+
+        .hat-action-btn {
+            width: 100%;
+            padding: 7px 6px;
+            border: 2px solid #fff;
+            border-radius: 6px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 0.82rem;
+            cursor: pointer;
+            color: #fff;
+        }
+
+        .btn-buy {
+            background: #e67e22;
+        }
+
+        .btn-buy:disabled {
+            background: #555;
+            border-color: #777;
+            color: #aaa;
+            cursor: not-allowed;
+        }
+
+        .btn-equip {
+            background: #3498db;
+        }
+
+        .btn-equipped {
+            background: #27ae60;
+            cursor: default;
+        }
+
+        .close-shop-btn {
+            background: linear-gradient(to bottom, #e74c3c, #c0392b);
+            text-shadow: 2px 2px 0 #78281f;
+            box-shadow: 0 5px 0 #641e16;
+            padding: 12px;
+            font-size: 1rem;
+        }
+
+        /* Alt Kontrol Çubuğu (Ses Aç/Kapa) */
+        .controls-bar {
+            margin-top: 12px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .sound-btn {
+            background: #34495e;
+            border: 2px solid #7f8c8d;
+            border-radius: 8px;
+            color: #ecf0f1;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 0.9rem;
+            padding: 8px 16px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #2c3e50;
+        }
+
+        .sound-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #2c3e50;
+        }
+
+        @keyframes floatTitle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes pulseText {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.04); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-wrapper">
+        <!-- Oyun Kanvası -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Üst Altın Göstergesi -->
+        <div id="top-hud">
+            <span>🪙</span>
+            <span id="hud-coins">50</span>
+        </div>
+
+        <!-- Canlı Skor -->
+        <div id="live-score">0</div>
+
+        <!-- Başlangıç Ekranı -->
+        <div id="start-screen" class="ui-layer">
+            <h1 class="game-title">FLAPPY<br>BIRD</h1>
+            <div class="start-prompt">
+                Başlamak için Tıkla<br>veya Boşluk Tuşuna Bas
+            </div>
+            <div class="btn-group">
+                <button id="open-shop-start" class="arcade-btn shop-btn">🛒 MARKET</button>
+            </div>
+        </div>
+
+        <!-- Kaybetme (Oyun Bitti) Ekranı -->
+        <div id="game-over-screen" class="ui-layer">
+            <h2 class="gameover-title">OYUN BİTTİ!</h2>
+            <div class="scoreboard">
+                <div id="medal-container" style="text-align: center; margin-bottom: 8px; font-size: 2rem;"></div>
+                <div class="score-row">
+                    <span>SKOR</span>
+                    <span id="final-score" class="score-value">0</span>
+                </div>
+                <div class="score-row">
+                    <span>EN İYİ</span>
+                    <span id="best-score" class="score-value">0</span>
+                </div>
+                <div class="score-row">
+                    <span>KAZANILAN ALTIN</span>
+                    <span id="earned-coins" class="coin-value">+0 🪙</span>
+                </div>
+                <div class="score-row">
+                    <span>TOPLAM ALTIN</span>
+                    <span id="total-coins-over" class="coin-value">50 🪙</span>
+                </div>
+                <div id="new-record" class="new-record-badge">★ YENİ REKOR! ★</div>
+            </div>
+            <div class="btn-group">
+                <button id="restart-btn" class="arcade-btn">TEKRAR OYNA</button>
+                <button id="open-shop-over" class="arcade-btn shop-btn">🛒 MARKET</button>
+            </div>
+        </div>
+
+        <!-- Oyun İçi Yetenek Butonları -->
+        <div id="ability-hud">
+            <button id="btn-power-shield" class="ability-slot" title="1 Tuşu: 1 Sn Kalkan">
+                <span class="ability-key">[1]</span>
+                <span id="count-shield" class="ability-count">x3</span>
+                <span class="ability-icon">🛡️</span>
+                <span class="ability-label">Kalkan (1s)</span>
+            </button>
+            <button id="btn-power-skip" class="ability-slot" title="2 Tuşu: Boru Atlama (+1 Skor)">
+                <span class="ability-key">[2]</span>
+                <span id="count-skip" class="ability-count">x3</span>
+                <span class="ability-icon">⚡</span>
+                <span class="ability-label">Boru Atla</span>
+            </button>
+            <button id="btn-power-mini" class="ability-slot" title="3 Tuşu: 5 Sn Minik Olma">
+                <span class="ability-key">[3]</span>
+                <span id="count-mini" class="ability-count">x3</span>
+                <span class="ability-icon">🍄</span>
+                <span class="ability-label">Minik Ol</span>
+            </button>
+        </div>
+
+        <!-- Market Ekranı -->
+        <div id="shop-screen" class="ui-layer">
+            <div class="shop-header">
+                <span class="shop-title">🛒 MARKET</span>
+                <span class="shop-coins"><span id="shop-coins-val">50</span> 🪙</span>
+            </div>
+            <div class="shop-tabs">
+                <button id="tab-hats" class="tab-btn active">🎩 ŞAPKALAR</button>
+                <button id="tab-powers" class="tab-btn">⚡ ÖZELLİKLER</button>
+            </div>
+            <div id="hats-grid" class="hats-grid"></div>
+            <div id="powers-list" class="powers-list"></div>
+            <button id="close-shop-btn" class="arcade-btn close-shop-btn">GERİ DÖN</button>
+        </div>
+    </div>
+
+    <!-- Dış Ses Kontrol Butonu -->
+    <div class="controls-bar">
+        <button id="sound-toggle" class="sound-btn">SES: AÇIK 🔊</button>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. KALICI KAYIT SİSTEMİ (LocalStorage AKTİF)
+        // ==========================================
+        let totalCoins = parseInt(localStorage.getItem('fb_totalCoins')) || 50;
+        let ownedHats = JSON.parse(localStorage.getItem('fb_ownedHats')) || ['none'];
+        let equippedHat = localStorage.getItem('fb_equippedHat') || 'none';
+        let powerInventory = JSON.parse(localStorage.getItem('fb_powerInventory')) || { shield: 3, skip: 3, mini: 3 };
+        let activeShopTab = 'hats';
+        let highScore = parseInt(localStorage.getItem('fb_highScore')) || 0;
+
+        function saveShopData() {
+            localStorage.setItem('fb_totalCoins', totalCoins);
+            localStorage.setItem('fb_ownedHats', JSON.stringify(ownedHats));
+            localStorage.setItem('fb_equippedHat', equippedHat);
+            localStorage.setItem('fb_powerInventory', JSON.stringify(powerInventory));
+            localStorage.setItem('fb_highScore', highScore);
+            updateCoinDisplays();
+            updateAbilityHUD();
+        }
+
+        function updateCoinDisplays() {
+            document.getElementById('hud-coins').textContent = totalCoins;
+            document.getElementById('shop-coins-val').textContent = totalCoins;
+            document.getElementById('total-coins-over').textContent = totalCoins + ' 🪙';
+        }
+
+        // ==========================================
+        // 2. HARİCİ KÜTÜPHANESİZ WEB AUDIO SES MOTORU
+        // ==========================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) audioCtx = new AudioContext();
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'flap') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(340, now);
+                    osc.frequency.exponentialRampToValueAtTime(600, now + 0.08);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'score') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, now);
+                    osc.frequency.setValueAtTime(1318.51, now + 0.07);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'coin') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1318.51, now);
+                    osc.frequency.setValueAtTime(2093.00, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'hit') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(45, now + 0.25);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                } else if (type === 'buy') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(783.99, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'powerup') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.18);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                }
+            } catch (err) {}
+        }
+
+        const soundToggleBtn = document.getElementById('sound-toggle');
+        soundToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            soundEnabled = !soundEnabled;
+            soundToggleBtn.textContent = soundEnabled ? "SES: AÇIK 🔊" : "SES: KAPALI 🔇";
+            soundToggleBtn.blur();
+        });
+
+        // ==========================================
+        // 3. ŞAPKA & ÖZELLİK KATALOĞU
+        // ==========================================
+        const HATS = [
+            { id: 'none', name: 'Şapkasız', price: 0, icon: '🐤' },
+            { id: 'cap', name: 'Kırmızı Beyzbol', price: 5, icon: '🧢' },
+            { id: 'tophat', name: 'Silindir Şapka', price: 15, icon: '🎩' },
+            { id: 'cowboy', name: 'Kovboy Şapkası', price: 25, icon: '🤠' },
+            { id: 'wizard', name: 'Büyücü Şapkası', price: 40, icon: '🧙' },
+            { id: 'crown', name: 'Altın Kral Tacı', price: 60, icon: '👑' },
+            { id: 'ninja', name: 'Ninja Bandanası', price: 80, icon: '🥷' }
+        ];
+
+        const POWERS = [
+            { id: 'shield', name: 'Kalkan (1 Sn)', price: 10, icon: '🛡️', desc: '1 saniye boyunca borulardan hasar almadan geçmeni sağlar.' },
+            { id: 'skip', name: 'Boru Atlama', price: 15, icon: '⚡', desc: 'Önündeki boruyu anında atlar ve +1 Skor kazandırır.' },
+            { id: 'mini', name: 'Minik Olma', price: 12, icon: '🍄', desc: '5 saniye boyunca kuşu küçültür, aralıklardan kolayca geçersin.' }
+        ];
+
+        // ==========================================
+        // 4. OYUN DEĞİŞKENLERİ VE DOM REFERANSLARI
+        // ==========================================
+        const wrapper = document.getElementById('game-wrapper');
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const liveScoreEl = document.getElementById('live-score');
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const shopScreen = document.getElementById('shop-screen');
+        const abilityHud = document.getElementById('ability-hud');
+
+        const finalScoreEl = document.getElementById('final-score');
+        const bestScoreEl = document.getElementById('best-score');
+        const earnedCoinsEl = document.getElementById('earned-coins');
+        const newRecordEl = document.getElementById('new-record');
+        const restartBtn = document.getElementById('restart-btn');
+
+        let gameState = 'START';
+        let score = 0;
+        let sessionCoins = 0;
+        let frames = 0;
+        let lastFrameTime = performance.now();
+        let gameOverTimestamp = 0;
+        let previousScreenBeforeShop = 'START';
+        let currentThemeIndex = 0;
+        const THEMES = ['OVA', 'SEHIR', 'KIS', 'ORMAN', 'COL'];
+
+        let shieldTimer = 0;
+        let miniTimer = 0;
+        let floatingTexts = [];
+
+        function resizeCanvas() {
+            canvas.width = wrapper.clientWidth;
+            canvas.height = wrapper.clientHeight;
+            ground.y = canvas.height - ground.height;
+            if (gameState === 'START') {
+                bird.y = canvas.height / 2 - 20;
+            }
+        }
+
+        // ==========================================
+        // 5. OYUN NESNELERİ
+        // ==========================================
+        const ground = {
+            height: 85,
+            y: 0,
+            x: 0,
+            speed: 2.8,
+            draw() {
+                ctx.fillStyle = '#ded895';
+                ctx.fillRect(0, this.y, canvas.width, this.height);
+
+                ctx.fillStyle = '#73bf2e';
+                ctx.fillRect(0, this.y, canvas.width, 16);
+
+                ctx.fillStyle = '#558c22';
+                ctx.fillRect(0, this.y + 16, canvas.width, 4);
+
+                ctx.fillStyle = '#2b2b2b';
+                ctx.fillRect(0, this.y, canvas.width, 3);
+
+                ctx.fillStyle = '#9ce659';
+                const stripeWidth = 24;
+                for (let i = this.x; i < canvas.width + stripeWidth; i += stripeWidth) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, this.y + 3);
+                    ctx.lineTo(i + 12, this.y + 3);
+                    ctx.lineTo(i + 4, this.y + 16);
+                    ctx.lineTo(i - 8, this.y + 16);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            },
+            update() {
+                if (gameState === 'PLAYING' || gameState === 'START') {
+                    this.x = (this.x - this.speed) % 24;
+                }
+            }
+        };
+
+        const background = {
+            clouds: [
+                { x: 50, y: 80, scale: 1 },
+                { x: 220, y: 140, scale: 0.8 },
+                { x: 360, y: 60, scale: 1.2 }
+            ],
+            snowflakes: Array.from({ length: 35 }, () => ({
+                x: Math.random() * 420,
+                y: Math.random() * 600,
+                r: 1.5 + Math.random() * 2.5,
+                speed: 0.8 + Math.random() * 1.2
+            })),
+            stars: Array.from({ length: 28 }, (_, i) => ({
+                x: (i * 37) % 410,
+                y: 25 + ((i * 53) % 220),
+                size: (i % 2) + 1.5
+            })),
+            draw() {
+                const theme = THEMES[currentThemeIndex];
+                if (theme === 'OVA') {
+                    ctx.fillStyle = '#70c5ce';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                    this.clouds.forEach(c => {
+                        ctx.beginPath();
+                        ctx.arc(c.x, c.y, 20 * c.scale, 0, Math.PI * 2);
+                        ctx.arc(c.x + 18 * c.scale, c.y - 8 * c.scale, 24 * c.scale, 0, Math.PI * 2);
+                        ctx.arc(c.x + 38 * c.scale, c.y, 18 * c.scale, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    ctx.fillStyle = '#9be396';
+                    for (let x = -20; x < canvas.width + 80; x += 90) {
+                        ctx.beginPath();
+                        ctx.arc(x, ground.y, 55, Math.PI, 0);
+                        ctx.fill();
+                    }
+                } else if (theme === 'SEHIR') {
+                    ctx.fillStyle = '#1b263b';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = '#f8f9fa';
+                    this.stars.forEach(s => ctx.fillRect(s.x, s.y, s.size, s.size));
+                    ctx.fillStyle = '#f1c40f';
+                    ctx.beginPath();
+                    ctx.arc(canvas.width - 65, 70, 22, 0, Math.PI * 2);
+                    ctx.fill();
+                    for (let x = 0; x < canvas.width + 60; x += 48) {
+                        const h = 65 + ((x * 13) % 85);
+                        ctx.fillStyle = '#2b3a55';
+                        ctx.fillRect(x, ground.y - h, 42, h);
+                        ctx.fillStyle = '#f9ca24';
+                        for (let wy = ground.y - h + 10; wy < ground.y - 12; wy += 16) {
+                            ctx.fillRect(x + 8, wy, 7, 9);
+                        }
+                    }
+                } else if (theme === 'KIS') {
+                    ctx.fillStyle = '#a8dadc';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                    this.snowflakes.forEach(sf => {
+                        ctx.beginPath();
+                        ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                } else if (theme === 'ORMAN') {
+                    ctx.fillStyle = '#4f772d';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = '#31572c';
+                    for (let x = 10; x < canvas.width + 40; x += 55) {
+                        ctx.fillRect(x, 0, 18, ground.y);
+                    }
+                } else if (theme === 'COL') {
+                    ctx.fillStyle = '#e76f51';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = '#f4a261';
+                    ctx.beginPath();
+                    ctx.arc(canvas.width / 2, ground.y - 60, 68, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            },
+            update() {
+                if (gameState !== 'GAMEOVER') {
+                    this.clouds.forEach(c => {
+                        c.x -= 0.4;
+                        if (c.x + 60 < 0) c.x = canvas.width + 40;
+                    });
+                    this.snowflakes.forEach(sf => {
+                        sf.y += sf.speed;
+                        if (sf.y > canvas.height) { sf.y = -10; sf.x = Math.random() * canvas.width; }
+                    });
+                }
+            }
+        };
+
+        function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+            const closestX = Math.max(rx, Math.min(cx, rx + rw));
+            const closestY = Math.max(ry, Math.min(cy, ry + rh));
+            const dx = cx - closestX;
+            const dy = cy - closestY;
+            return (dx * dx + dy * dy) < (cr * cr);
+        }
+
+        const bird = {
+            x: 85,
+            y: 250,
+            baseRadius: 15,
+            radius: 15,
+            scale: 1,
+            velocity: 0,
+            gravity: 0.42,
+            jumpStrength: -7.2,
+            rotation: 0,
+            wingTimer: 0,
+            reset() {
+                this.x = Math.min(95, canvas.width * 0.25);
+                this.y = canvas.height / 2 - 20;
+                this.velocity = 0;
+                this.rotation = 0;
+                this.scale = 1;
+                this.radius = this.baseRadius;
+                shieldTimer = 0;
+                miniTimer = 0;
+            },
+            flap() {
+                this.velocity = this.jumpStrength;
+                playSound('flap');
+            },
+            update(dt) {
+                if (gameState === 'START') {
+                    this.y = (canvas.height / 2 - 20) + Math.sin(frames * 0.08) * 7;
+                    this.wingTimer++;
+                    return;
+                }
+
+                if (gameState === 'PLAYING') {
+                    if (shieldTimer > 0) {
+                        shieldTimer = Math.max(0, shieldTimer - dt);
+                        if (shieldTimer === 0) updateAbilityHUD();
+                    }
+                    if (miniTimer > 0) {
+                        miniTimer = Math.max(0, miniTimer - dt);
+                        if (miniTimer === 0) {
+                            this.scale = 1;
+                            this.radius = this.baseRadius;
+                            updateAbilityHUD();
+                        }
+                    }
+
+                    this.velocity += this.gravity;
+                    this.y += this.velocity;
+                    this.wingTimer++;
+
+                    if (this.velocity < 0) {
+                        this.rotation = -0.42;
+                    } else {
+                        this.rotation = Math.min(Math.PI / 2, this.rotation + 0.045);
+                    }
+
+                    if (this.y - this.radius < 0) {
+                        this.y = this.radius;
+                        this.velocity = 0;
+                    }
+
+                    if (this.y + this.radius >= ground.y) {
+                        this.y = ground.y - this.radius;
+                        triggerGameOver();
+                    }
+                }
+            },
+            drawHat() {
+                if (equippedHat === 'none') return;
+                ctx.save();
+                ctx.translate(0, -13);
+                if (equippedHat === 'cap') {
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.beginPath();
+                    ctx.arc(0, 2, 11, Math.PI, 0);
+                    ctx.fill();
+                    ctx.fillRect(2, -1, 14, 4);
+                } else if (equippedHat === 'tophat') {
+                    ctx.fillStyle = '#1e272e';
+                    ctx.fillRect(-13, 0, 26, 4);
+                    ctx.fillRect(-9, -15, 18, 15);
+                } else if (equippedHat === 'cowboy') {
+                    ctx.fillStyle = '#8d5524';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 1, 17, 4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillRect(-8, -9, 16, 10);
+                } else if (equippedHat === 'wizard') {
+                    ctx.fillStyle = '#6c5ce7';
+                    ctx.beginPath();
+                    ctx.moveTo(-14, 2);
+                    ctx.lineTo(0, -20);
+                    ctx.lineTo(14, 2);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (equippedHat === 'crown') {
+                    ctx.fillStyle = '#f1c40f';
+                    ctx.beginPath();
+                    ctx.moveTo(-10, 2);
+                    ctx.lineTo(-10, -9);
+                    ctx.lineTo(0, -11);
+                    ctx.lineTo(10, -9);
+                    ctx.lineTo(10, 2);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (equippedHat === 'ninja') {
+                    ctx.fillStyle = '#2d3436';
+                    ctx.fillRect(-13, 3, 26, 6);
+                }
+                ctx.restore();
+            },
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.scale(this.scale, this.scale);
+
+                if (shieldTimer > 0) {
+                    ctx.strokeStyle = '#00f2fe';
+                    ctx.fillStyle = 'rgba(0, 242, 254, 0.25)';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.baseRadius + 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                // Kuş Gövdesi
+                ctx.fillStyle = '#f1c40f';
+                ctx.strokeStyle = '#2b2b2b';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 17, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Karın Kısmı
+                ctx.fillStyle = '#fef5d4';
+                ctx.beginPath();
+                ctx.ellipse(2, 5, 11, 7, 0, 0, Math.PI);
+                ctx.fill();
+
+                // Kesintisiz Klasik Kanat Çizimi (Zıplarken de durmadan çırpmaya devam eder)
+                ctx.fillStyle = '#f39c12';
+                ctx.strokeStyle = '#2b2b2b';
+                ctx.lineWidth = 2;
+                
+                let wingOffsetY = 3;
+                const wingPhase = Math.floor(this.wingTimer / 5) % 3;
+                if (wingPhase === 0) wingOffsetY = -2;
+                else if (wingPhase === 1) wingOffsetY = 3;
+                else wingOffsetY = 7;
+
+                ctx.beginPath();
+                ctx.ellipse(-3, wingOffsetY, 7, 4.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Göz
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(7, -4, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(9, -4, 2.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Gaga
+                ctx.fillStyle = '#e67e22';
+                ctx.beginPath();
+                ctx.moveTo(12, 0);
+                ctx.lineTo(23, 3);
+                ctx.lineTo(12, 7);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                this.drawHat();
+                ctx.restore();
+            }
+        };
+
+        const pipes = {
+            items: [],
+            width: 58,
+            gap: 132,
+            spawnInterval: 95,
+            reset() { this.items = []; },
+            spawn() {
+                const minTop = 55;
+                const maxTop = ground.y - this.gap - 55;
+                const topHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
+                
+                let collectible = null;
+                const rand = Math.random();
+                if (rand < 0.25) {
+                    collectible = { type: 'coin', collected: false, xOffset: 20, yOffset: topHeight + (this.gap / 2) };
+                } else if (rand < 0.32) {
+                    collectible = { type: 'diamond', collected: false, xOffset: 20, yOffset: topHeight + (this.gap / 2) };
+                }
+
+                this.items.push({
+                    x: canvas.width + 10,
+                    top: topHeight,
+                    passed: false,
+                    moving: score >= 10 && Math.random() < 0.45,
+                    moveDir: 1,
+                    collectible: collectible
+                });
+            },
+            update() {
+                if (gameState !== 'PLAYING') return;
+
+                if (frames % this.spawnInterval === 0) this.spawn();
+
+                for (let i = this.items.length - 1; i >= 0; i--) {
+                    const p = this.items[i];
+                    p.x -= ground.speed;
+
+                    if (p.moving) {
+                        p.top += 0.8 * p.moveDir;
+                        if (p.top < 45 || p.top > ground.y - this.gap - 45) p.moveDir *= -1;
+                    }
+
+                    if (p.collectible && !p.collectible.passed && !p.collectible.collected) {
+                        const itemX = p.x + p.collectible.xOffset;
+                        const itemY = p.collectible.yOffset;
+                        const dist = Math.hypot(bird.x - itemX, bird.y - itemY);
+                        if (dist < bird.radius + 14) {
+                            p.collectible.collected = true;
+                            playSound('coin');
+                            if (p.collectible.type === 'diamond') {
+                                totalCoins += 5;
+                                sessionCoins += 5;
+                                spawnFloatingText('💎 +5 ELMAS!', itemX, itemY - 15, '#00f2fe');
+                            } else {
+                                totalCoins += 1;
+                                sessionCoins += 1;
+                                spawnFloatingText('🪙 +1 ALTIN', itemX, itemY - 15, '#f1c40f');
+                            }
+                            updateCoinDisplays();
+                        }
+                    }
+
+                    if (!p.passed && p.x + this.width < bird.x) {
+                        p.passed = true;
+                        score++;
+                        sessionCoins++;
+                        totalCoins++;
+                        liveScoreEl.textContent = score;
+                        updateCoinDisplays();
+                        playSound('score');
+
+                        const pipeCenterY = p.top + (this.gap / 2);
+                        if (Math.abs(bird.y - pipeCenterY) < 18) {
+                            sessionCoins += 2;
+                            totalCoins += 2;
+                            updateCoinDisplays();
+                            spawnFloatingText('🔥 TAM İSABET! +2 🪙', bird.x, bird.y - 32, '#ff4757');
+                        }
+                    }
+
+                    if (shieldTimer <= 0) {
+                        const hitTop = circleRectCollide(bird.x, bird.y, bird.radius - 2, p.x, 0, this.width, p.top);
+                        const bottomY = p.top + this.gap;
+                        const hitBottom = circleRectCollide(bird.x, bird.y, bird.radius - 2, p.x, bottomY, this.width, ground.y - bottomY);
+
+                        if (hitTop || hitBottom) {
+                            triggerGameOver();
+                            return;
+                        }
+                    }
+
+                    if (p.x + this.width < -20) this.items.splice(i, 1);
+                }
+            },
+            draw() {
+                this.items.forEach(p => {
+                    const bottomY = p.top + this.gap;
+                    const bottomHeight = ground.y - bottomY;
+
+                    this.drawPipeSegment(p.x, 0, this.width, p.top, true);
+                    this.drawPipeSegment(p.x, bottomY, this.width, bottomHeight, false);
+
+                    if (p.collectible && !p.collectible.collected) {
+                        const cx = p.x + p.collectible.xOffset;
+                        const cy = p.collectible.yOffset;
+                        ctx.save();
+                        ctx.font = '20px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(p.collectible.type === 'diamond' ? '💎' : '🪙', cx, cy + Math.sin(frames * 0.15) * 4);
+                        ctx.restore();
+                    }
+                });
+            },
+            drawPipeSegment(x, y, w, h, isTop) {
+                if (h <= 0) return;
+                ctx.fillStyle = '#73bf2e';
+                ctx.strokeStyle = '#2b2b2b';
+                ctx.lineWidth = 2.5;
+                ctx.fillRect(x, y, w, h);
+                ctx.strokeRect(x, y, w, h);
+
+                ctx.fillStyle = '#9ce659';
+                ctx.fillRect(x + 6, y + 2, 8, Math.max(0, h - 4));
+
+                const capH = 22;
+                const capY = isTop ? y + h - capH : y;
+                ctx.fillStyle = '#73bf2e';
+                ctx.fillRect(x - 4, capY, w + 8, capH);
+                ctx.strokeRect(x - 4, capY, w + 8, capH);
+
+                ctx.fillStyle = '#9ce659';
+                ctx.fillRect(x + 2, capY + 2, 8, capH - 4);
+            }
+        };
+
+        function spawnFloatingText(text, x, y, color) {
+            floatingTexts.push({ text, x, y, color: color || '#f1c40f', alpha: 1, vy: -1.4 });
+        }
+
+        function updateAndDrawFloatingTexts() {
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy;
+                ft.alpha -= 0.02;
+                if (ft.alpha <= 0) {
+                    floatingTexts.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = ft.alpha;
+                ctx.font = 'bold 16px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+        }
+
+        function updateAbilityHUD() {
+            const shieldCount = powerInventory.shield || 0;
+            const skipCount = powerInventory.skip || 0;
+            const miniCount = powerInventory.mini || 0;
+
+            document.getElementById('count-shield').textContent = 'x' + shieldCount;
+            document.getElementById('count-skip').textContent = 'x' + skipCount;
+            document.getElementById('count-mini').textContent = 'x' + miniCount;
+
+            const btnShield = document.getElementById('btn-power-shield');
+            const btnSkip = document.getElementById('btn-power-skip');
+            const btnMini = document.getElementById('btn-power-mini');
+
+            btnShield.disabled = shieldCount <= 0;
+            btnSkip.disabled = skipCount <= 0;
+            btnMini.disabled = miniCount <= 0;
+
+            btnShield.classList.toggle('active-effect', shieldTimer > 0);
+            btnMini.classList.toggle('active-effect', miniTimer > 0);
+        }
+
+        function useAbility(type) {
+            if (gameState !== 'PLAYING') return;
+            if (!powerInventory[type] || powerInventory[type] <= 0) return;
+
+            if (type === 'shield') {
+                powerInventory.shield--;
+                shieldTimer = 1.0;
+                playSound('powerup');
+                spawnFloatingText('🛡️ KALKAN (1s)!', bird.x + 20, bird.y - 25, '#00f2fe');
+            } else if (type === 'skip') {
+                powerInventory.skip--;
+                playSound('powerup');
+                const nextPipe = pipes.items.find(p => !p.passed && (p.x + pipes.width) >= bird.x - 10);
+                if (nextPipe) {
+                    bird.y = nextPipe.top + (pipes.gap / 2);
+                    bird.velocity = -2.5;
+                    nextPipe.x = bird.x - pipes.width - 8;
+                    nextPipe.passed = true;
+                } else {
+                    bird.velocity = -5.5;
+                }
+                score++;
+                sessionCoins++;
+                totalCoins++;
+                liveScoreEl.textContent = score;
+                shieldTimer = Math.max(shieldTimer, 0.45);
+                spawnFloatingText('⚡ +1 SKOR!', bird.x + 25, bird.y - 25, '#2ecc71');
+            } else if (type === 'mini') {
+                powerInventory.mini--;
+                miniTimer = 5.0;
+                bird.scale = 0.5;
+                bird.radius = bird.baseRadius * 0.5;
+                playSound('powerup');
+                spawnFloatingText('🍄 MİNİK MOD (5s)!', bird.x + 25, bird.y - 25, '#ff9ff3');
+            }
+
+            saveShopData();
+        }
+
+        function startGame() {
+            if (shopScreen.style.display === 'flex') return;
+
+            gameState = 'PLAYING';
+            score = 0;
+            sessionCoins = 0;
+            frames = 0;
+
+            liveScoreEl.textContent = '0';
+            liveScoreEl.style.display = 'block';
+            abilityHud.style.display = 'flex';
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            newRecordEl.style.display = 'none';
+
+            bird.reset();
+            pipes.reset();
+            updateAbilityHUD();
+            bird.flap();
+        }
+
+        function triggerGameOver() {
+            if (gameState === 'GAMEOVER') return;
+
+            gameState = 'GAMEOVER';
+            gameOverTimestamp = Date.now();
+            shieldTimer = 0;
+            miniTimer = 0;
+
+            playSound('hit');
+            wrapper.style.transform = 'translateX(6px)';
+            setTimeout(() => { wrapper.style.transform = 'translateX(-6px)'; }, 50);
+            setTimeout(() => { wrapper.style.transform = 'translateX(0)'; }, 100);
+
+            let isNewRecord = false;
+            if (score > highScore) {
+                highScore = score;
+                isNewRecord = true;
+            }
+
+            currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
+
+            let medalEmoji = '';
+            if (score >= 50) medalEmoji = '💎 PLATİN MADALYA';
+            else if (score >= 30) medalEmoji = '🥇 ALTIN MADALYA';
+            else if (score >= 15) medalEmoji = '🥈 GÜMÜŞ MADALYA';
+            else if (score >= 5) medalEmoji = '🥉 BRONZ MADALYA';
+            document.getElementById('medal-container').textContent = medalEmoji;
+
+            finalScoreEl.textContent = score;
+            bestScoreEl.textContent = highScore;
+            earnedCoinsEl.textContent = '+' + sessionCoins + ' 🪙';
+            saveShopData();
+            newRecordEl.style.display = isNewRecord ? 'inline-block' : 'none';
+
+            liveScoreEl.style.display = 'none';
+            abilityHud.style.display = 'none';
+            gameOverScreen.style.display = 'flex';
+
+            restartBtn.classList.add('disabled-cooldown');
+            setTimeout(() => { restartBtn.classList.remove('disabled-cooldown'); }, 350);
+        }
+
+        // ==========================================
+        // 6. MARKET RENDER & ETKİLEŞİMLER
+        // ==========================================
+        function switchMarketTab(tab) {
+            activeShopTab = tab;
+            const tabHatsBtn = document.getElementById('tab-hats');
+            const tabPowersBtn = document.getElementById('tab-powers');
+            const hatsGrid = document.getElementById('hats-grid');
+            const powersList = document.getElementById('powers-list');
+
+            if (tab === 'hats') {
+                tabHatsBtn.classList.add('active');
+                tabPowersBtn.classList.remove('active');
+                hatsGrid.style.display = 'grid';
+                powersList.style.display = 'none';
+                renderHatsTab();
+            } else {
+                tabPowersBtn.classList.add('active');
+                tabHatsBtn.classList.remove('active');
+                hatsGrid.style.display = 'none';
+                powersList.style.display = 'flex';
+                renderPowersTab();
+            }
+        }
+
+        function renderHatsTab() {
+            const grid = document.getElementById('hats-grid');
+            grid.innerHTML = '';
+            HATS.forEach(hat => {
+                const isOwned = ownedHats.includes(hat.id);
+                const isEquipped = equippedHat === hat.id;
+                const card = document.createElement('div');
+                card.className = 'hat-card' + (isEquipped ? ' equipped' : '');
+                card.innerHTML = `<div class="hat-icon">${hat.icon}</div><div class="hat-name">${hat.name}</div>`;
+                const btn = document.createElement('button');
+                btn.className = 'hat-action-btn';
+                if (isEquipped) {
+                    btn.classList.add('btn-equipped');
+                    btn.textContent = 'KUŞANILDI ✓';
+                } else if (isOwned) {
+                    btn.classList.add('btn-equip');
+                    btn.textContent = 'KUŞAN';
+                    btn.onclick = (e) => {
+                        e.stopPropagation();
+                        equippedHat = hat.id;
+                        saveShopData();
+                        playSound('flap');
+                        renderHatsTab();
+                    };
+                } else {
+                    btn.classList.add('btn-buy');
+                    btn.textContent = hat.price + ' 🪙 AL';
+                    btn.disabled = totalCoins < hat.price;
+                    btn.onclick = (e) => {
+                        e.stopPropagation();
+                        if (totalCoins >= hat.price) {
+                            totalCoins -= hat.price;
+                            ownedHats.push(hat.id);
+                            equippedHat = hat.id;
+                            saveShopData();
+                            playSound('buy');
+                            renderHatsTab();
+                        }
+                    };
+                }
+                card.appendChild(btn);
+                grid.appendChild(card);
+            });
+        }
+
+        function renderPowersTab() {
+            const list = document.getElementById('powers-list');
+            list.innerHTML = '';
+            POWERS.forEach(power => {
+                const currentStock = powerInventory[power.id] || 0;
+                const card = document.createElement('div');
+                card.className = 'power-card';
+                card.innerHTML = `
+                    <div class="power-info">
+                        <div class="power-header"><span>${power.icon}</span><span class="power-name">${power.name}</span><span class="power-stock">Stok: ${currentStock}</span></div>
+                        <div class="power-desc">${power.desc}</div>
+                    </div>`;
+                const buyBtn = document.createElement('button');
+                buyBtn.className = 'power-buy-btn';
+                buyBtn.textContent = power.price + ' 🪙 AL';
+                buyBtn.disabled = totalCoins < power.price;
+                buyBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    if (totalCoins >= power.price) {
+                        totalCoins -= power.price;
+                        powerInventory[power.id] = (powerInventory[power.id] || 0) + 1;
+                        saveShopData();
+                        playSound('buy');
+                        renderPowersTab();
+                    }
+                };
+                card.appendChild(buyBtn);
+                list.appendChild(card);
+            });
+        }
+
+        function openShop(fromScreen) {
+            previousScreenBeforeShop = fromScreen;
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            updateCoinDisplays();
+            switchMarketTab(activeShopTab);
+            shopScreen.style.display = 'flex';
+        }
+
+        function closeShop() {
+            shopScreen.style.display = 'none';
+            if (previousScreenBeforeShop === 'GAMEOVER') {
+                gameOverScreen.style.display = 'flex';
+            } else {
+                startScreen.style.display = 'flex';
+            }
+        }
+
+        function handlePlayAction(e) {
+            if (shopScreen.style.display === 'flex') return;
+            if (gameState === 'START') startGame();
+            else if (gameState === 'PLAYING') bird.flap();
+            else if (gameState === 'GAMEOVER' && e && e.type === 'keydown' && Date.now() - gameOverTimestamp > 350) {
+                startGame();
+            }
+        }
+
+        canvas.addEventListener('mousedown', (e) => { e.preventDefault(); handlePlayAction(e); });
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handlePlayAction(e); }, { passive: false });
+
+        startScreen.addEventListener('click', (e) => {
+            if (e.target.tagName !== 'BUTTON') startGame();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                e.preventDefault();
+                handlePlayAction(e);
+            } else if (gameState === 'PLAYING') {
+                if (e.key === '1') useAbility('shield');
+                if (e.key === '2') useAbility('skip');
+                if (e.key === '3') useAbility('mini');
+            }
+        });
+
+        ['shield', 'skip', 'mini'].forEach(type => {
+            const btn = document.getElementById('btn-power-' + type);
+            btn.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); useAbility(type); });
+            btn.addEventListener('touchstart', (e) => { e.stopPropagation(); e.preventDefault(); useAbility(type); }, { passive: false });
+        });
+
+        document.getElementById('tab-hats').addEventListener('click', (e) => { e.stopPropagation(); switchMarketTab('hats'); });
+        document.getElementById('tab-powers').addEventListener('click', (e) => { e.stopPropagation(); switchMarketTab('powers'); });
+        restartBtn.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() - gameOverTimestamp > 350) startGame(); });
+        document.getElementById('open-shop-start').addEventListener('click', (e) => { e.stopPropagation(); openShop('START'); });
+        document.getElementById('open-shop-over').addEventListener('click', (e) => { e.stopPropagation(); openShop('GAMEOVER'); });
+        document.getElementById('close-shop-btn').addEventListener('click', (e) => { e.stopPropagation(); closeShop(); });
+
+        function gameLoop(now) {
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000 || 0.016);
+            lastFrameTime = now;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            background.update();
+            pipes.update();
+            ground.update();
+            bird.update(dt);
+
+            background.draw();
+            pipes.draw();
+            ground.draw();
+            bird.draw();
+            updateAndDrawFloatingTexts();
+
+            frames++;
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            bestScoreEl.textContent = highScore;
+            updateCoinDisplays();
+            updateAbilityHUD();
+            resizeCanvas();
+            bird.reset();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
