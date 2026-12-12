@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Büyülü Maden 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: #060913;
+            color: #f8fafc;
+            overflow: hidden;
+            touch-action: none;
+        }
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(51, 65, 85, 0.88);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+        }
+        .arcade-btn {
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+        }
+        .arcade-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+        }
+        .arcade-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        #threeContainer {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        #threeContainer canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between p-1.5 sm:p-2.5 gap-1.5 sm:gap-2">
+
+    <!-- ÜST HUD: CAN, DERİNLİK, REKOR, ALTIN & MADENLER, MÜZİK & DÜKKAN -->
+    <header class="w-full max-w-6xl mx-auto glass-panel rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+        <!-- Sol: Can Barı & Derinlik -->
+        <div class="flex items-center gap-2.5 flex-1 min-w-[215px] max-w-md">
+            <div class="flex-1">
+                <div class="flex justify-between text-[11px] font-extrabold mb-0.5">
+                    <span class="text-rose-400">❤️ CAN</span>
+                    <span id="hpText" class="text-slate-200">100/100</span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-950 rounded-full p-0.5 border border-slate-700 overflow-hidden">
+                    <div id="hpBar" class="h-full rounded-full bg-gradient-to-r from-rose-500 to-emerald-400 transition-all duration-150" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="bg-slate-950/90 border border-slate-700 rounded-xl px-2.5 py-1 text-center shrink-0">
+                <div class="text-[9px] uppercase text-slate-400 font-bold">Derinlik</div>
+                <div id="depthText" class="font-display text-sm sm:text-base font-bold text-cyan-300">0 m</div>
+            </div>
+
+            <div class="hidden sm:block bg-slate-950/90 border border-slate-700 rounded-xl px-2.5 py-1 text-center shrink-0">
+                <div class="text-[9px] uppercase text-slate-400 font-bold">Rekor</div>
+                <div id="bestDepthText" class="font-display text-xs sm:text-sm font-bold text-amber-300">0 m</div>
+            </div>
+        </div>
+
+        <!-- Orta: Altın ve Maden Sayacı -->
+        <div class="flex items-center gap-1.5 sm:gap-2 text-xs font-display font-bold">
+            <div class="flex items-center gap-1 bg-amber-950/90 border border-amber-500/50 px-2 py-1 rounded-xl text-amber-300" title="Altın">
+                <span>🪙</span><span id="hudGold">0</span>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-800/90 border border-slate-600/60 px-2 py-1 rounded-xl text-slate-200" title="Kömür">
+                <span>⚫</span><span id="hudCoal">0</span>
+            </div>
+            <div class="flex items-center gap-1 bg-yellow-950/80 border border-yellow-500/40 px-2 py-1 rounded-xl text-yellow-200" title="Altın Cevheri">
+                <span>🟡</span><span id="hudGoldOre">0</span>
+            </div>
+            <div class="flex items-center gap-1 bg-emerald-950/80 border border-emerald-500/40 px-2 py-1 rounded-xl text-emerald-300" title="Zümrüt">
+                <span>💚</span><span id="hudEmerald">0</span>
+            </div>
+            <div class="flex items-center gap-1 bg-cyan-950/80 border border-cyan-500/40 px-2 py-1 rounded-xl text-cyan-300" title="Elmas">
+                <span>💎</span><span id="hudDiamond">0</span>
+            </div>
+        </div>
+
+        <!-- Sağ: Müzik, Dükkan, Kamp Dönüş ve Ses -->
+        <div class="flex items-center gap-1.5">
+            <button id="musicBtn" class="arcade-btn bg-indigo-900/90 hover:bg-indigo-800 text-indigo-200 font-display font-bold text-xs px-2.5 py-1.5 rounded-xl border border-indigo-500/60 flex items-center gap-1" title="Arka Plan Müziğini Aç/Kapat">
+                <span id="musicIcon">🎵</span>
+                <span class="hidden sm:inline" id="musicLabel">Müzik Açık</span>
+            </button>
+            <button id="openShopBtn" class="arcade-btn bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl border border-amber-200 flex items-center gap-1">
+                <span>⛺</span><span>Dükkan</span>
+            </button>
+            <button id="returnCampBtn" class="arcade-btn bg-slate-800 hover:bg-slate-700 text-emerald-300 font-display font-bold text-xs px-2.5 py-1.5 rounded-xl border border-slate-600" title="Yüzey Kampına Dön (Can Yeniler)">
+                <span>🏕️ Kamp</span>
+            </button>
+            <button id="soundBtn" class="arcade-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl border border-slate-600 text-xs" title="Efekt Seslerini Aç/Kapat">
+                <span id="soundIcon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ANA 3D KUŞBAKIŞI OYUN SAHNESİ -->
+    <main id="gameViewport" class="relative w-full max-w-6xl mx-auto flex-1 rounded-3xl overflow-hidden border-2 border-slate-700/90 shadow-2xl bg-slate-950">
+        <div id="threeContainer"></div>
+
+        <!-- Uçan Hasar / Kazanç Yazıları -->
+        <div id="floatingLabelsLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
+
+        <!-- Sol Üst Ekipman Rozeti -->
+        <div class="absolute top-3 left-3 bg-slate-950/75 border border-slate-700/80 px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-300 pointer-events-none flex flex-wrap gap-2.5 z-10">
+            <span id="hudPickaxeName" class="text-amber-300">⛏️ Tahta Kazma</span>
+            <span id="hudSwordName" class="text-cyan-300">⚔️ Paslı Kılıç</span>
+            <span id="hudArmorName" class="text-emerald-300">🛡️ Deri Zırh</span>
+        </div>
+
+        <!-- Sağ Üst Kontrol İpucu -->
+        <div class="hidden md:flex absolute top-3 right-3 bg-slate-950/75 border border-slate-700/80 px-3 py-1.5 rounded-xl text-[11px] text-slate-300 gap-3 pointer-events-none z-10">
+            <span><strong class="text-cyan-300">WASD / Oklar:</strong> Hareket</span>
+            <span><strong class="text-amber-300">Boşluk / F:</strong> Çift Elli Kazma Vuruşu</span>
+            <span><strong class="text-rose-400">E:</strong> Kılıç Savur</span>
+        </div>
+
+        <!-- EKRAN ÜSTÜ DOKUNMATİK KONTROLLER -->
+        <div id="touchControls" class="absolute inset-x-0 bottom-3 px-3 sm:px-6 flex items-end justify-between pointer-events-none z-10">
+            <!-- Sol Yön D-Pad -->
+            <div class="pointer-events-auto grid grid-cols-3 gap-1.5 w-36 h-36 sm:w-40 sm:h-40">
+                <div></div>
+                <button id="btnUp" class="arcade-btn rounded-2xl bg-slate-800/85 border-2 border-slate-500/70 text-white font-black text-lg flex items-center justify-center">▲</button>
+                <div></div>
+                <button id="btnLeft" class="arcade-btn rounded-2xl bg-slate-800/85 border-2 border-slate-500/70 text-white font-black text-lg flex items-center justify-center">◀</button>
+                <button id="btnDown" class="arcade-btn rounded-2xl bg-slate-800/85 border-2 border-slate-500/70 text-white font-black text-lg flex items-center justify-center">▼</button>
+                <button id="btnRight" class="arcade-btn rounded-2xl bg-slate-800/85 border-2 border-slate-500/70 text-white font-black text-lg flex items-center justify-center">▶</button>
+            </div>
+
+            <!-- Sağ Aksiyon Butonları (Kaz/Vur & Kılıç) -->
+            <div class="pointer-events-auto flex items-end gap-2.5">
+                <button id="btnSlash" class="arcade-btn w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 border-2 border-rose-300 text-white font-display font-bold text-xs flex flex-col items-center justify-center shadow-xl">
+                    <span class="text-xl">⚔️</span>
+                    <span>Kılıç</span>
+                </button>
+                <button id="btnMine" class="arcade-btn w-20 h-20 sm:w-22 sm:h-22 rounded-3xl bg-gradient-to-b from-amber-400 to-orange-600 border-2 border-amber-200 text-slate-950 font-display font-bold text-xs flex flex-col items-center justify-center shadow-xl">
+                    <span class="text-2xl">⛏️</span>
+                    <span>KAZ / VUR</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- BAŞLANGIÇ / YENİLGİ OVERLAY EKRANI -->
+        <div id="overlayScreen" class="absolute inset-0 bg-slate-950/78 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-20">
+            <div id="overlayTag" class="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-500/25 text-indigo-300 border border-indigo-400/40 mb-2">
+                3D KUŞBAKIŞI MADEN & ZİNDAN MACERASI
+            </div>
+            <h1 id="overlayTitle" class="font-display text-3xl sm:text-5xl font-bold text-white mb-2 drop-shadow">
+                Büyülü Maden 3D
+            </h1>
+            <p id="overlayDesc" class="text-xs sm:text-sm text-slate-300 max-w-md mb-5">
+                Kuşbakışı 3D madende çift elle kavradığın kazmanla parlayan cevher bloklarını kır, 3D zindan canavarlarını alt et ve dükkan'da kazma, kılıç ve zırhını güçlendir!
+            </p>
+
+            <div id="deathSummary" class="hidden mb-5 bg-slate-900/95 border border-rose-500/40 rounded-2xl px-6 py-3 flex items-center gap-5">
+                <div>
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Ulaşılan Derinlik</div>
+                    <div id="deathDepthVal" class="font-display text-xl font-bold text-cyan-300">0 m</div>
+                </div>
+                <div class="w-px h-8 bg-slate-700"></div>
+                <div>
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Kasa Altını</div>
+                    <div id="deathGoldVal" class="font-display text-xl font-bold text-amber-300">0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="startPlayBtn" class="arcade-btn bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 font-display font-bold text-base sm:text-lg px-7 py-3 rounded-2xl border border-emerald-200">
+                    ⛏️ 3D Madene Gir
+                </button>
+                <button id="overlayShopBtn" class="arcade-btn bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-bold text-base sm:text-lg px-6 py-3 rounded-2xl border border-amber-200">
+                    ⛺ Kamp Dükkanı
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- KAMP DÜKKANI MODALI -->
+    <div id="shopModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-2.5 sm:p-4">
+        <div class="glass-panel w-full max-w-4xl max-h-[92vh] rounded-3xl flex flex-col overflow-hidden border-2 border-amber-400/40">
+            <div class="px-4 py-3 sm:px-6 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-display text-lg sm:text-2xl font-bold text-amber-300">⛺ Yüzey Kampı Dükkanı</h2>
+                    <p class="text-xs text-slate-400">3D Kazma, Kılıç ve Zırh/Can seviyelerini artır veya madenlerini altına çevir!</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1 bg-amber-950 border border-amber-500/50 px-3 py-1.5 rounded-xl font-display font-bold text-amber-300 text-sm">
+                        <span>🪙</span><span id="shopGoldVal">0</span>
+                    </div>
+                    <button id="closeShopBtn" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 text-white font-bold flex items-center justify-center">✕</button>
+                </div>
+            </div>
+
+            <div class="px-4 pt-2.5 sm:px-6 bg-slate-900/60 border-b border-slate-800 flex flex-wrap gap-2">
+                <button id="tabPickaxe" class="px-4 py-2 rounded-t-xl font-display font-bold text-xs sm:text-sm bg-slate-800 text-amber-300 border-t-2 border-x-2 border-amber-400">
+                    ⛏️ Kazmalar
+                </button>
+                <button id="tabSword" class="px-4 py-2 rounded-t-xl font-display font-bold text-xs sm:text-sm bg-slate-950/60 text-slate-400 hover:text-slate-200">
+                    ⚔️ Kılıçlar
+                </button>
+                <button id="tabArmor" class="px-4 py-2 rounded-t-xl font-display font-bold text-xs sm:text-sm bg-slate-950/60 text-slate-400 hover:text-slate-200">
+                    🛡️ Zırh & Can
+                </button>
+                <button id="tabSmelt" class="px-4 py-2 rounded-t-xl font-display font-bold text-xs sm:text-sm bg-slate-950/60 text-slate-400 hover:text-slate-200">
+                    🔥 Maden Sat
+                </button>
+            </div>
+
+            <div id="shopBody" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1 bg-slate-950/40"></div>
+
+            <div class="px-4 py-2.5 sm:px-6 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                <span>Tüm madenler, altınlar ve rekorun tarayıcıda otomatik saklanır.</span>
+                <button id="resetSaveBtn" class="text-rose-400 hover:text-rose-300 underline font-bold">İlerlemeyi Sıfırla</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * BÜYÜLÜ MADEN 3D (THREE.JS + WEB AUDIO API)
+         * Yüksek kuşbakışı 3D kamera, çift elli ergonomik kazma tutuşu ve savurma yayı,
+         * kılıç vuruş yayı, 3D yaratıklar, cevher blokları, kamp dükkanı ve prosedürel müzik.
+         */
+
+        // ==================== 1. EKİPMAN & BLOK KATALOGLARI ====================
+        const PICKAXES = [
+            { id: 0, name: 'Tahta Kazma', power: 22, speed: 0.32, color: 0x92400e, head: 0xd97706, price: 0, oreReq: {} },
+            { id: 1, name: 'Taş Kazma', power: 38, speed: 0.27, color: 0x78350f, head: 0x94a3b8, price: 90, oreReq: { coal: 4 } },
+            { id: 2, name: 'Altın Uçlu Kazma', power: 62, speed: 0.23, color: 0x92400e, head: 0xfacc15, price: 240, oreReq: { coal: 8, goldOre: 4 } },
+            { id: 3, name: 'Zümrüt Kazma', power: 96, speed: 0.19, color: 0x065f46, head: 0x10b981, price: 520, oreReq: { goldOre: 8, emerald: 4 } },
+            { id: 4, name: 'Büyülü Elmas Kazma', power: 150, speed: 0.15, color: 0x312e81, head: 0x22d3ee, price: 1050, oreReq: { emerald: 8, diamond: 4 } }
+        ];
+
+        const SWORDS = [
+            { id: 0, name: 'Paslı Kılıç', dmg: 20, cd: 0.40, reach: 2.35, color: 0x94a3b8, price: 0 },
+            { id: 1, name: 'Demir Kılıç', dmg: 35, cd: 0.35, reach: 2.55, color: 0xe2e8f0, price: 110 },
+            { id: 2, name: 'Altın Kılıç', dmg: 56, cd: 0.30, reach: 2.75, color: 0xfacc15, price: 280 },
+            { id: 3, name: 'Zümrüt Kılıç', dmg: 85, cd: 0.26, reach: 2.95, color: 0x34d399, price: 580 },
+            { id: 4, name: 'Büyülü Kristal Kılıç', dmg: 132, cd: 0.21, reach: 3.25, color: 0xe879f9, price: 1150 }
+        ];
+
+        const ARMORS = [
+            { id: 0, name: 'Deri Zırh', maxHp: 100, def: 0.0, color: 0x92400e, price: 0 },
+            { id: 1, name: 'Kömür Örgülü Zırh', maxHp: 140, def: 0.12, color: 0x475569, price: 100 },
+            { id: 2, name: 'Altın Zırh', maxHp: 195, def: 0.24, color: 0xeab308, price: 260 },
+            { id: 3, name: 'Zümrüt Muhafız Zırhı', maxHp: 265, def: 0.36, color: 0x10b981, price: 550 },
+            { id: 4, name: 'Büyülü Kaşif Zırhı', maxHp: 360, def: 0.50, color: 0x8b5cf6, price: 1100 }
+        ];
+
+        const BLOCK_META = {
+            grass:   { name: 'Çimen',  hp: 30,  color: 0x22c55e, emissive: 0x052e16, emIntensity: 0.12, drop: null, gold: 2 },
+            dirt:    { name: 'Toprak', hp: 35,  color: 0x7c3f1d, emissive: 0x1c0d04, emIntensity: 0.05, drop: null, gold: 2 },
+            stone:   { name: 'Taş',    hp: 75,  color: 0x475569, emissive: 0x0f172a, emIntensity: 0.05, drop: null, gold: 4 },
+            coal:    { name: 'Kömür',  hp: 95,  color: 0x1e293b, emissive: 0x334155, emIntensity: 0.22, drop: 'coal', gold: 6 },
+            goldOre: { name: 'Altın',  hp: 135, color: 0xeab308, emissive: 0xca8a04, emIntensity: 0.45, drop: 'goldOre', gold: 12 },
+            emerald: { name: 'Zümrüt', hp: 190, color: 0x10b981, emissive: 0x059669, emIntensity: 0.55, drop: 'emerald', gold: 22 },
+            diamond: { name: 'Elmas',  hp: 270, color: 0x22d3ee, emissive: 0x06b6d4, emIntensity: 0.68, drop: 'diamond', gold: 40 },
+            bedrock: { name: 'Ana Kaya',hp: 999999, color: 0x0f172a, emissive: 0x000000, emIntensity: 0, drop: null, gold: 0 }
+        };
+
+        // ==================== 2. KAYIT SİSTEMİ ====================
+        const SAVE_KEY = 'buyulu_maden_3d_v1';
+        let playerData = {
+            gold: 25,
+            ores: { coal: 0, goldOre: 0, emerald: 0, diamond: 0 },
+            pickaxeId: 0,
+            swordId: 0,
+            armorId: 0,
+            bestDepth: 0,
+            musicEnabled: true
+        };
+
+        function loadSave() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    playerData = {
+                        ...playerData,
+                        ...parsed,
+                        ores: { ...playerData.ores, ...(parsed.ores || {}) }
+                    };
+                }
+            } catch (e) {}
+        }
+
+        function saveGame() {
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify(playerData));
+            } catch (e) {}
+        }
+
+        // ==================== 3. WEB AUDIO: BÜYÜLÜ ARKA PLAN MÜZİĞİ & SESLER ====================
+        let audioCtx = null;
+        let soundOn = true;
+        let musicTimerId = null;
+        let musicStep = 0;
+
+        const MELODY_NOTES = [
+            293.66, 349.23, 440.00, 523.25,
+            587.33, 523.25, 440.00, 392.00,
+            349.23, 440.00, 523.25, 659.25,
+            587.33, 440.00, 349.23, 293.66
+        ];
+        const BASS_NOTES = [
+            146.83, 146.83, 146.83, 146.83,
+            130.81, 130.81, 130.81, 130.81,
+            116.54, 116.54, 116.54, 116.54,
+            130.81, 130.81, 146.83, 146.83
+        ];
+
+        function ensureAudio() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                return audioCtx;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function playMusicTick() {
+            if (!playerData.musicEnabled || !audioCtx || audioCtx.state !== 'running') return;
+            const now = audioCtx.currentTime;
+            const idx = musicStep % MELODY_NOTES.length;
+
+            const leadOsc = audioCtx.createOscillator();
+            const leadGain = audioCtx.createGain();
+            leadOsc.type = 'sine';
+            leadOsc.frequency.setValueAtTime(MELODY_NOTES[idx], now);
+            leadGain.gain.setValueAtTime(0.001, now);
+            leadGain.gain.linearRampToValueAtTime(0.032, now + 0.03);
+            leadGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+            leadOsc.connect(leadGain);
+            leadGain.connect(audioCtx.destination);
+            leadOsc.start(now);
+            leadOsc.stop(now + 0.44);
+
+            if (musicStep % 2 === 0) {
+                const bassOsc = audioCtx.createOscillator();
+                const bassGain = audioCtx.createGain();
+                bassOsc.type = 'triangle';
+                bassOsc.frequency.setValueAtTime(BASS_NOTES[idx], now);
+                bassGain.gain.setValueAtTime(0.028, now);
+                bassGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.72);
+                bassOsc.connect(bassGain);
+                bassGain.connect(audioCtx.destination);
+                bassOsc.start(now);
+                bassOsc.stop(now + 0.75);
+            }
+
+            musicStep++;
+        }
+
+        function startMusicLoop() {
+            if (musicTimerId) clearInterval(musicTimerId);
+            musicTimerId = setInterval(playMusicTick, 340);
+            updateMusicButtonUI();
+        }
+
+        function toggleMusic() {
+            const ctxRef = ensureAudio();
+            if (ctxRef && ctxRef.state === 'suspended') ctxRef.resume();
+            playerData.musicEnabled = !playerData.musicEnabled;
+            saveGame();
+            updateMusicButtonUI();
+            if (playerData.musicEnabled) {
+                playMusicTick();
+            }
+        }
+
+        function updateMusicButtonUI() {
+            const label = document.getElementById('musicLabel');
+            const icon = document.getElementById('musicIcon');
+            const btn = document.getElementById('musicBtn');
+            if (playerData.musicEnabled) {
+                icon.textContent = '🎵';
+                if (label) label.textContent = 'Müzik Açık';
+                btn.classList.remove('opacity-60');
+            } else {
+                icon.textContent = '🔇';
+                if (label) label.textContent = 'Müzik Kapalı';
+                btn.classList.add('opacity-60');
+            }
+        }
+
+        function playSfx(type) {
+            if (!soundOn) return;
+            const ctxRef = ensureAudio();
+            if (!ctxRef) return;
+            try {
+                const now = ctxRef.currentTime;
+                const osc = ctxRef.createOscillator();
+                const gain = ctxRef.createGain();
+                osc.connect(gain);
+                gain.connect(ctxRef.destination);
+
+                if (type === 'mine') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(210, now);
+                    osc.frequency.exponentialRampToValueAtTime(90, now + 0.09);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.start(now); osc.stop(now + 0.09);
+                } else if (type === 'break') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(270, now);
+                    osc.frequency.exponentialRampToValueAtTime(68, now + 0.16);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                    osc.start(now); osc.stop(now + 0.16);
+                } else if (type === 'ore') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, now);
+                    osc.frequency.setValueAtTime(1318.51, now + 0.06);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (type === 'slash') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(135, now + 0.12);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.start(now); osc.stop(now + 0.12);
+                } else if (type === 'hurt') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(155, now);
+                    osc.frequency.exponentialRampToValueAtTime(52, now + 0.18);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.start(now); osc.stop(now + 0.18);
+                } else if (type === 'buy') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(783.99, now + 0.07);
+                    osc.frequency.setValueAtTime(1046.5, now + 0.14);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now); osc.stop(now + 0.25);
+                }
+            } catch (e) {}
+        }
+
+        // ==================== 4. THREE.JS 3D SAHNE & KUŞBAKIŞI KAMERA ====================
+        const COLS = 22;
+        const ROWS = 84;
+        const SURFACE_ROW = 4;
+        const CELL_SIZE = 2.0;
+
+        const containerEl = document.getElementById('threeContainer');
+        const viewportEl = document.getElementById('gameViewport');
+        const labelsLayer = document.getElementById('floatingLabelsLayer');
+
+        let scene, camera, renderer;
+        let dirLight, explorerLight, ambientLight;
+        let worldGroup, blocksGroup, monstersGroup, particlesGroup;
+        let targetHighlightMesh = null;
+
+        let grid = [];
+        let monsters = [];
+        let particles3D = [];
+        let popups2D = [];
+
+        let player = null;
+        let gameActive = false;
+        let screenShake = 0;
+
+        function colToWorldX(c) {
+            return (c - COLS * 0.5 + 0.5) * CELL_SIZE;
+        }
+        function rowToWorldZ(r) {
+            return (r - SURFACE_ROW) * CELL_SIZE;
+        }
+        function worldXToCol(x) {
+            return Math.floor((x + COLS * 0.5 * CELL_SIZE) / CELL_SIZE);
+        }
+        function worldZToRow(z) {
+            return Math.floor((z + CELL_SIZE * 0.5) / CELL_SIZE) + SURFACE_ROW;
+        }
+
+        function initThreeScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x070c18);
+            scene.fog = new THREE.FogExp2(0x070c18, 0.014);
+
+            const rect = viewportEl.getBoundingClientRect();
+            const aspect = Math.max(0.5, rect.width / Math.max(1, rect.height));
+            camera = new THREE.PerspectiveCamera(46, aspect, 0.5, 160);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(rect.width, rect.height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+
+            containerEl.innerHTML = '';
+            containerEl.appendChild(renderer.domElement);
+
+            ambientLight = new THREE.AmbientLight(0x8ba3c7, 0.72);
+            scene.add(ambientLight);
+
+            dirLight = new THREE.DirectionalLight(0xfff4d6, 1.05);
+            dirLight.position.set(16, 36, 18);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 5;
+            dirLight.shadow.camera.far = 95;
+            const d = 24;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+            scene.add(dirLight.target);
+
+            explorerLight = new THREE.PointLight(0xffd166, 1.8, 15, 1.4);
+            explorerLight.position.set(0, 3.2, 0);
+            scene.add(explorerLight);
+
+            worldGroup = new THREE.Group();
+            blocksGroup = new THREE.Group();
+            monstersGroup = new THREE.Group();
+            particlesGroup = new THREE.Group();
+            scene.add(worldGroup, blocksGroup, monstersGroup, particlesGroup);
+
+            const hlGeo = new THREE.BoxGeometry(CELL_SIZE * 1.04, CELL_SIZE * 1.04, CELL_SIZE * 1.04);
+            const hlEdges = new THREE.EdgesGeometry(hlGeo);
+            targetHighlightMesh = new THREE.LineSegments(
+                hlEdges,
+                new THREE.LineBasicMaterial({ color: 0xfacc15, linewidth: 2 })
+            );
+            targetHighlightMesh.visible = false;
+            scene.add(targetHighlightMesh);
+        }
+
+        function resizeThreeScene() {
+            if (!renderer || !camera) return;
+            const rect = viewportEl.getBoundingClientRect();
+            camera.aspect = Math.max(0.5, rect.width / Math.max(1, rect.height));
+            camera.updateProjectionMatrix();
+            renderer.setSize(rect.width, rect.height);
+        }
+
+        // ==================== 5. 3D KARAKTER & ÇİFT ELLİ ERGONOMİK KAZMA TUTUŞU ====================
+        function buildExplorer3D() {
+            const group = new THREE.Group();
+            const armorDef = ARMORS[playerData.armorId] || ARMORS[0];
+            const pickDef = PICKAXES[playerData.pickaxeId] || PICKAXES[0];
+            const swordDef = SWORDS[playerData.swordId] || SWORDS[0];
+
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.48 });
+            const gloveMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 });
+            const armorMat = new THREE.MeshStandardMaterial({ color: armorDef.color, roughness: 0.42, metalness: 0.28 });
+
+            // Zemin gölge halkası
+            const shadowDisc = new THREE.Mesh(
+                new THREE.CircleGeometry(0.9, 24),
+                new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.36 })
+            );
+            shadowDisc.rotation.x = -Math.PI / 2;
+            shadowDisc.position.y = 0.04;
+            group.add(shadowDisc);
+
+            // Bacaklar (Kuşbakışı yürüyüş animasyonlu)
+            const legGeo = new THREE.CylinderGeometry(0.14, 0.13, 0.48, 10);
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+            const leftLeg = new THREE.Mesh(legGeo, legMat);
+            leftLeg.position.set(-0.22, 0.24, 0);
+            leftLeg.castShadow = true;
+            const rightLeg = new THREE.Mesh(legGeo, legMat);
+            rightLeg.position.set(0.22, 0.24, 0);
+            rightLeg.castShadow = true;
+            group.add(leftLeg, rightLeg);
+
+            // Gövde / Zırh
+            const bodyMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.46, 0.54, 0.92, 16),
+                armorMat
+            );
+            bodyMesh.position.y = 0.78;
+            bodyMesh.castShadow = true;
+            group.add(bodyMesh);
+
+            // Pelerin
+            const capeMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.78, 0.12, 0.68),
+                new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.7, side: THREE.DoubleSide })
+            );
+            capeMesh.position.set(0, 1.12, -0.44);
+            capeMesh.rotation.x = -0.25;
+            capeMesh.castShadow = true;
+            group.add(capeMesh);
+
+            // Kafa + Kask + Madenci Feneri
+            const headGroup = new THREE.Group();
+            headGroup.position.set(0, 1.48, 0.05);
+
+            const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.41, 16, 16), skinMat);
+            headMesh.castShadow = true;
+            headGroup.add(headMesh);
+
+            const helmetMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.45, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.45 })
+            );
+            helmetMesh.position.y = 0.05;
+            helmetMesh.castShadow = true;
+            headGroup.add(helmetMesh);
+
+            const lampMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.22, 0.16, 0.16),
+                new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef08a, emissiveIntensity: 1.5 })
+            );
+            lampMesh.position.set(0, 0.16, 0.41);
+            headGroup.add(lampMesh);
+
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), eyeMat);
+            eyeL.position.set(-0.15, -0.02, 0.38);
+            const eyeR = eyeL.clone();
+            eyeR.position.x = 0.15;
+            headGroup.add(eyeL, eyeR);
+
+            group.add(headGroup);
+
+            // ÇİFT ELLİ KAZMA TUTUŞ GRUBU (Omuz/Göğüs Hizası Pivotu)
+            // Sap, iki elin hizasında (alt/orta tutuşta sağ el, üst/boğaz hizasında sol el) öne doğru uzanır;
+            // kazma başı sap ucunda ileri-dışa dönük olarak blokları tam önden parçalar.
+            const twoHandGroup = new THREE.Group();
+            twoHandGroup.position.set(0.04, 1.02, 0.22);
+
+            // Ahşap Sap (uzunluk: 1.45, orta ekseni Z boyunca ileri uzanır)
+            const shaftGroup = new THREE.Group();
+            shaftGroup.position.set(0.18, -0.06, 0.25);
+
+            const shaftMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.052, 0.062, 1.46, 10),
+                new THREE.MeshStandardMaterial({ color: pickDef.color, roughness: 0.68 })
+            );
+            shaftMesh.rotation.x = Math.PI * 0.44;
+            shaftMesh.position.set(0, 0.08, 0.56);
+            shaftMesh.castShadow = true;
+            shaftGroup.add(shaftMesh);
+
+            // Kazma Başı (Sapın ön ucunda simetrik/ergonomik iki uçlu kazma başı: sivri kazma ucu + düz keski ucu)
+            const headAssembly = new THREE.Group();
+            headAssembly.position.set(0, 0.16, 1.24);
+
+            // Merkez baş bloğu
+            const centerHub = new THREE.Mesh(
+                new THREE.BoxGeometry(0.22, 0.22, 0.24),
+                new THREE.MeshStandardMaterial({ color: pickDef.head, metalness: 0.65, roughness: 0.25 })
+            );
+            centerHub.castShadow = true;
+            headAssembly.add(centerHub);
+
+            // Sol sivri kazma ucu (konik uç)
+            const leftPickTip = new THREE.Mesh(
+                new THREE.ConeGeometry(0.11, 0.56, 8),
+                new THREE.MeshStandardMaterial({ color: pickDef.head, metalness: 0.72, roughness: 0.2 })
+            );
+            leftPickTip.rotation.z = Math.PI * 0.5;
+            leftPickTip.position.set(-0.34, 0, 0);
+            leftPickTip.castShadow = true;
+            headAssembly.add(leftPickTip);
+
+            // Sağ düz keski/kazma ucu
+            const rightPickTip = new THREE.Mesh(
+                new THREE.BoxGeometry(0.46, 0.12, 0.18),
+                new THREE.MeshStandardMaterial({ color: pickDef.head, metalness: 0.68, roughness: 0.25 })
+            );
+            rightPickTip.position.set(0.30, 0, 0);
+            rightPickTip.castShadow = true;
+            headAssembly.add(rightPickTip);
+
+            shaftGroup.add(headAssembly);
+            twoHandGroup.add(shaftGroup);
+
+            // Sağ Kol + Sağ El (Sapın alt/orta tutuş noktasında)
+            const rightArmGroup = new THREE.Group();
+            rightArmGroup.position.set(0.48, 0.12, -0.08);
+            const rightUpperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.58, 10), armorMat);
+            rightUpperArm.rotation.x = Math.PI * 0.36;
+            rightUpperArm.position.set(-0.12, -0.05, 0.24);
+            rightUpperArm.castShadow = true;
+            const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), gloveMat);
+            rightHand.position.set(-0.30, -0.14, 0.48);
+            rightHand.castShadow = true;
+            rightArmGroup.add(rightUpperArm, rightHand);
+            twoHandGroup.add(rightArmGroup);
+
+            // Sol Kol + Sol El (Sapın üst/ön destek noktasında, başın hemen gerisinde)
+            const leftArmGroup = new THREE.Group();
+            leftArmGroup.position.set(-0.48, 0.12, -0.06);
+            const leftUpperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.76, 10), armorMat);
+            leftUpperArm.rotation.x = Math.PI * 0.45;
+            leftUpperArm.rotation.y = -0.28;
+            leftUpperArm.position.set(0.32, 0.02, 0.46);
+            leftUpperArm.castShadow = true;
+            const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), gloveMat);
+            leftHand.position.set(0.66, 0.06, 0.96);
+            leftHand.castShadow = true;
+            leftArmGroup.add(leftUpperArm, leftHand);
+            twoHandGroup.add(leftArmGroup);
+
+            // Kazma Savurma İzi (Swing Arc Trail)
+            const arcGeo = new THREE.RingGeometry(1.15, 1.85, 24, 1, -0.65, 1.3);
+            const arcMat = new THREE.MeshBasicMaterial({
+                color: pickDef.head,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.0
+            });
+            const swingArcMesh = new THREE.Mesh(arcGeo, arcMat);
+            swingArcMesh.rotation.x = -Math.PI * 0.5;
+            swingArcMesh.position.set(0.1, 0.45, 1.15);
+            twoHandGroup.add(swingArcMesh);
+
+            group.add(twoHandGroup);
+
+            // Kılıç Grubu (E / Kılıç tuşu ile savrulan kılıç)
+            const swordPivot = new THREE.Group();
+            swordPivot.position.set(0.55, 0.96, 0.25);
+            swordPivot.visible = false;
+
+            const hiltMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.06, 0.35, 8),
+                new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 })
+            );
+            hiltMesh.rotation.x = Math.PI * 0.5;
+            hiltMesh.position.z = 0.15;
+
+            const bladeMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.16, 0.06, 1.25),
+                new THREE.MeshStandardMaterial({
+                    color: swordDef.color,
+                    emissive: swordDef.color,
+                    emissiveIntensity: 0.45,
+                    metalness: 0.75,
+                    roughness: 0.2
+                })
+            );
+            bladeMesh.position.set(0, 0.02, 0.85);
+            bladeMesh.castShadow = true;
+            swordPivot.add(hiltMesh, bladeMesh);
+            group.add(swordPivot);
+
+            return {
+                group,
+                leftLeg,
+                rightLeg,
+                bodyMesh,
+                capeMesh,
+                headGroup,
+                twoHandGroup,
+                shaftGroup,
+                swingArcMesh,
+                swordPivot
+            };
+        }
+
+        // ==================== 6. 3D CANAVAR MODELLERİ ====================
+        function buildMonster3D(kind) {
+            const group = new THREE.Group();
+
+            if (kind === 'slime') {
+                const slimeMat = new THREE.MeshStandardMaterial({
+                    color: 0xef4444,
+                    emissive: 0x7f1d1d,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.2,
+                    metalness: 0.1
+                });
+                const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 12), slimeMat);
+                body.scale.set(1.1, 0.82, 1.1);
+                body.position.y = 0.52;
+                body.castShadow = true;
+                group.add(body);
+
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+                const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), eyeMat);
+                e1.position.set(-0.22, 0.62, 0.56);
+                const e2 = e1.clone();
+                e2.position.x = 0.22;
+                group.add(e1, e2);
+
+                return { group, mainMesh: body, kind };
+            }
+
+            if (kind === 'crystal') {
+                const crysMat = new THREE.MeshStandardMaterial({
+                    color: 0x06b6d4,
+                    emissive: 0x0891b2,
+                    emissiveIntensity: 0.55,
+                    roughness: 0.15,
+                    metalness: 0.5
+                });
+                const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), crysMat);
+                core.position.y = 0.9;
+                core.castShadow = true;
+                group.add(core);
+
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.92, 0.08, 8, 20),
+                    new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x6b21a8, emissiveIntensity: 0.4 })
+                );
+                ring.rotation.x = Math.PI * 0.42;
+                ring.position.y = 0.75;
+                group.add(ring);
+
+                return { group, mainMesh: core, ringMesh: ring, kind };
+            }
+
+            const golemMat = new THREE.MeshStandardMaterial({
+                color: 0x6d28d9,
+                emissive: 0x3b0764,
+                emissiveIntensity: 0.3,
+                roughness: 0.5,
+                metalness: 0.4
+            });
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.25, 0.95), golemMat);
+            torso.position.y = 0.82;
+            torso.castShadow = true;
+            group.add(torso);
+
+            const skull = new THREE.Mesh(
+                new THREE.BoxGeometry(0.78, 0.72, 0.78),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+            );
+            skull.position.y = 1.72;
+            skull.castShadow = true;
+            group.add(skull);
+
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+            const gl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.1), eyeMat);
+            gl.position.set(-0.2, 1.75, 0.39);
+            const gr = gl.clone();
+            gr.position.x = 0.2;
+            group.add(gl, gr);
+
+            return { group, mainMesh: torso, skullMesh: skull, kind };
+        }
+
+        // ==================== 7. 3D DÜNYA OLUŞTURMA ====================
+        function clearGroupChildren(grp) {
+            while (grp.children.length > 0) {
+                grp.remove(grp.children[0]);
+            }
+        }
+
+        function createBlockMesh(type, c, r) {
+            const meta = BLOCK_META[type] || BLOCK_META.dirt;
+            const geo = new THREE.BoxGeometry(CELL_SIZE * 0.98, CELL_SIZE * 0.98, CELL_SIZE * 0.98);
+            const mat = new THREE.MeshStandardMaterial({
+                color: meta.color,
+                emissive: meta.emissive,
+                emissiveIntensity: meta.emIntensity,
+                roughness: meta.drop ? 0.28 : 0.72,
+                metalness: meta.drop ? 0.45 : 0.1
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(colToWorldX(c), CELL_SIZE * 0.5, rowToWorldZ(r));
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        function buildWorld3D() {
+            clearGroupChildren(worldGroup);
+            clearGroupChildren(blocksGroup);
+            clearGroupChildren(monstersGroup);
+            clearGroupChildren(particlesGroup);
+
+            grid = [];
+            monsters = [];
+            particles3D = [];
+            popups2D = [];
+
+            const floorW = (COLS + 8) * CELL_SIZE;
+            const floorD = (ROWS + 12) * CELL_SIZE;
+            const floorMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(floorW, floorD),
+                new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.9 })
+            );
+            floorMesh.rotation.x = -Math.PI / 2;
+            floorMesh.position.set(0, -0.05, (ROWS * 0.5 - SURFACE_ROW) * CELL_SIZE);
+            floorMesh.receiveShadow = true;
+            worldGroup.add(floorMesh);
+
+            const campX = colToWorldX(Math.floor(COLS / 2));
+            const campZ = rowToWorldZ(SURFACE_ROW - 2);
+
+            const tentMesh = new THREE.Mesh(
+                new THREE.ConeGeometry(1.75, 2.1, 4),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 })
+            );
+            tentMesh.position.set(campX - 2.6, 1.05, campZ);
+            tentMesh.rotation.y = Math.PI * 0.25;
+            tentMesh.castShadow = true;
+            worldGroup.add(tentMesh);
+
+            const fireMesh = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.55, 0),
+                new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xfb923c, emissiveIntensity: 1.6 })
+            );
+            fireMesh.position.set(campX + 1.4, 0.65, campZ + 0.6);
+            worldGroup.add(fireMesh);
+
+            for (let r = 0; r < ROWS; r++) {
+                const rowArr = [];
+                for (let c = 0; c < COLS; c++) {
+                    if (c === 0 || c === COLS - 1 || r === ROWS - 1) {
+                        const meta = BLOCK_META.bedrock;
+                        const mesh = createBlockMesh('bedrock', c, r);
+                        blocksGroup.add(mesh);
+                        rowArr.push({ type: 'bedrock', hp: meta.hp, maxHp: meta.hp, mesh });
+                        continue;
+                    }
+                    if (r < SURFACE_ROW) {
+                        rowArr.push({ type: 'air', hp: 0, maxHp: 0, mesh: null });
+                        continue;
+                    }
+                    if (r === SURFACE_ROW) {
+                        const meta = BLOCK_META.grass;
+                        const mesh = createBlockMesh('grass', c, r);
+                        blocksGroup.add(mesh);
+                        rowArr.push({ type: 'grass', hp: meta.hp, maxHp: meta.hp, mesh });
+                        continue;
+                    }
+
+                    const depthLvl = r - SURFACE_ROW;
+                    const roll = Math.random();
+                    let bType = 'dirt';
+                    if (depthLvl > 4) bType = 'stone';
+                    if (roll < 0.14) bType = 'coal';
+                    if (depthLvl >= 3 && roll < 0.24) bType = 'goldOre';
+                    if (depthLvl >= 11 && roll < 0.32) bType = 'emerald';
+                    if (depthLvl >= 22 && roll < 0.39) bType = 'diamond';
+
+                    if (depthLvl >= 6 && Math.random() < 0.055) {
+                        bType = 'air';
+                    }
+
+                    if (bType === 'air') {
+                        rowArr.push({ type: 'air', hp: 0, maxHp: 0, mesh: null });
+                    } else {
+                        const meta = BLOCK_META[bType];
+                        const mesh = createBlockMesh(bType, c, r);
+                        blocksGroup.add(mesh);
+                        rowArr.push({ type: bType, hp: meta.hp, maxHp: meta.hp, mesh });
+                    }
+                }
+                grid.push(rowArr);
+            }
+
+            for (let r = SURFACE_ROW + 5; r < ROWS - 3; r += 3) {
+                const count = 1 + Math.floor(Math.random() * 2);
+                for (let i = 0; i < count; i++) {
+                    const c = 2 + Math.floor(Math.random() * (COLS - 4));
+                    if (grid[r][c].mesh) {
+                        blocksGroup.remove(grid[r][c].mesh);
+                    }
+                    grid[r][c] = { type: 'air', hp: 0, maxHp: 0, mesh: null };
+
+                    const depthFactor = 1 + (r - SURFACE_ROW) * 0.085;
+                    let kind = 'slime';
+                    if (r > SURFACE_ROW + 34) kind = 'golem';
+                    else if (r > SURFACE_ROW + 14 && Math.random() < 0.45) kind = 'crystal';
+
+                    const model3D = buildMonster3D(kind);
+                    const wx = colToWorldX(c);
+                    const wz = rowToWorldZ(r);
+                    model3D.group.position.set(wx, 0, wz);
+                    monstersGroup.add(model3D.group);
+
+                    const baseHp = kind === 'golem' ? 98 : kind === 'crystal' ? 68 : 42;
+                    const baseDmg = kind === 'golem' ? 18 : kind === 'crystal' ? 13 : 9;
+                    const baseGold = kind === 'golem' ? 36 : kind === 'crystal' ? 24 : 14;
+                    const baseSpd = kind === 'golem' ? 2.6 : kind === 'crystal' ? 3.5 : 4.2;
+
+                    monsters.push({
+                        x: wx,
+                        z: wz,
+                        vx: 0,
+                        vz: 0,
+                        radius: kind === 'golem' ? 0.95 : 0.75,
+                        hp: Math.round(baseHp * depthFactor),
+                        maxHp: Math.round(baseHp * depthFactor),
+                        dmg: Math.round(baseDmg * depthFactor),
+                        speed: baseSpd,
+                        goldReward: Math.round(baseGold * depthFactor),
+                        kind,
+                        model3D,
+                        hitFlash: 0,
+                        attackCd: 0
+                    });
+                }
+            }
+        }
+
+        function spawnExplorer() {
+            if (player && player.rig && player.rig.group) {
+                scene.remove(player.rig.group);
+            }
+            const armor = ARMORS[playerData.armorId] || ARMORS[0];
+            const rig = buildExplorer3D();
+            const startX = colToWorldX(Math.floor(COLS / 2));
+            const startZ = rowToWorldZ(SURFACE_ROW - 2);
+            rig.group.position.set(startX, 0, startZ);
+            scene.add(rig.group);
+
+            player = {
+                x: startX,
+                z: startZ,
+                vx: 0,
+                vz: 0,
+                yaw: 0,
+                radius: 0.65,
+                hp: armor.maxHp,
+                maxHp: armor.maxHp,
+                speed: 8.6,
+                mineTimer: 0,
+                mineDuration: 0.32,
+                slashTimer: 0,
+                slashCd: 0,
+                invulnTimer: 0,
+                walkPhase: 0,
+                rig
+            };
+        }
+
+        // ==================== 8. 3D PARÇACIKLAR & UÇAN YAZILAR ====================
+        function spawnParticles3D(wx, wy, wz, colorHex, count = 10) {
+            const geo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(wx, wy, wz);
+                particlesGroup.add(m);
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 2.5 + Math.random() * 6.5;
+                particles3D.push({
+                    mesh: m,
+                    vx: Math.cos(ang) * spd,
+                    vy: 2.5 + Math.random() * 4.5,
+                    vz: Math.sin(ang) * spd,
+                    life: 0.45 + Math.random() * 0.25
+                });
+            }
+        }
+
+        function addFloatingPopup(wx, wz, text, color = '#facc15') {
+            popups2D.push({
+                worldX: wx,
+                worldZ: wz,
+                text,
+                color,
+                life: 1.05
+            });
+        }
+
+        function renderFloatingPopups() {
+            if (!camera || !renderer) return;
+            const rect = renderer.domElement.getBoundingClientRect();
+            labelsLayer.innerHTML = '';
+
+            for (const p of popups2D) {
+                const liftY = 2.2 + (1.05 - p.life) * 2.2;
+                const vec = new THREE.Vector3(p.worldX, liftY, p.worldZ);
+                vec.project(camera);
+
+                if (vec.z > 1) continue;
+                const sx = (vec.x * 0.5 + 0.5) * rect.width;
+                const sy = (-vec.y * 0.5 + 0.5) * rect.height;
+
+                const el = document.createElement('div');
+                el.className = 'font-display font-bold text-xs sm:text-sm whitespace-nowrap';
+                el.style.position = 'absolute';
+                el.style.left = `${sx}px`;
+                el.style.top = `${sy}px`;
+                el.style.transform = 'translate(-50%, -50%)';
+                el.style.color = p.color;
+                el.style.opacity = String(Math.min(1, p.life * 1.4));
+                el.style.textShadow = '0 2px 6px rgba(0,0,0,0.95)';
+                el.textContent = p.text;
+                labelsLayer.appendChild(el);
+            }
+        }
+
+        // ==================== 9. KAZMA, KILIÇ VE ÇARPIŞMA MANTIĞI ====================
+        function getTargetCell() {
+            if (!player) return null;
+            const tx = player.x + Math.sin(player.yaw) * (CELL_SIZE * 0.92);
+            const tz = player.z + Math.cos(player.yaw) * (CELL_SIZE * 0.92);
+            const col = worldXToCol(tx);
+            const row = worldZToRow(tz);
+            if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return null;
+            return { row, col };
+        }
+
+        function performMineOrHit() {
+            if (!gameActive || !player || player.mineTimer > 0) return;
+            const pick = PICKAXES[playerData.pickaxeId] || PICKAXES[0];
+            const sword = SWORDS[playerData.swordId] || SWORDS[0];
+            player.mineDuration = pick.speed;
+            player.mineTimer = pick.speed;
+            player.rig.twoHandGroup.visible = true;
+            player.rig.swordPivot.visible = false;
+
+            let hitMonster = false;
+            for (let i = monsters.length - 1; i >= 0; i--) {
+                const m = monsters[i];
+                const dist = Math.hypot(m.x - player.x, m.z - player.z);
+                if (dist <= sword.reach + m.radius) {
+                    const dmg = Math.max(pick.power, sword.dmg);
+                    m.hp -= dmg;
+                    m.hitFlash = 0.22;
+                    const ang = Math.atan2(m.x - player.x, m.z - player.z);
+                    m.vx += Math.sin(ang) * 7.5;
+                    m.vz += Math.cos(ang) * 7.5;
+                    hitMonster = true;
+                    playSfx('slash');
+                    spawnParticles3D(m.x, 0.9, m.z, 0xfb7185, 8);
+                    addFloatingPopup(m.x, m.z, `-${dmg}`, '#fb7185');
+
+                    if (m.hp <= 0) {
+                        playerData.gold += m.goldReward;
+                        saveGame();
+                        playSfx('ore');
+                        spawnParticles3D(m.x, 1.0, m.z, 0xfacc15, 16);
+                        addFloatingPopup(m.x, m.z, `+${m.goldReward} Altın!`, '#facc15');
+                        monstersGroup.remove(m.model3D.group);
+                        monsters.splice(i, 1);
+                        updateHud();
+                    }
+                }
+            }
+            if (hitMonster) return;
+
+            const target = getTargetCell();
+            if (!target) return;
+            const cell = grid[target.row][target.col];
+            if (!cell || cell.type === 'air' || cell.type === 'bedrock') return;
+
+            cell.hp -= pick.power;
+            const bx = colToWorldX(target.col);
+            const bz = rowToWorldZ(target.row);
+
+            if (cell.hp <= 0) {
+                const meta = BLOCK_META[cell.type] || BLOCK_META.dirt;
+                playSfx('break');
+                spawnParticles3D(bx, 1.0, bz, meta.color, 12);
+                screenShake = 0.14;
+
+                if (cell.mesh) {
+                    blocksGroup.remove(cell.mesh);
+                }
+
+                if (meta.drop) {
+                    playerData.ores[meta.drop] = (playerData.ores[meta.drop] || 0) + 1;
+                    playSfx('ore');
+                    addFloatingPopup(bx, bz, `+1 ${meta.name}`, '#38bdf8');
+                }
+                if (meta.gold > 0) {
+                    playerData.gold += meta.gold;
+                    addFloatingPopup(bx, bz, `+${meta.gold}🪙`, '#fde047');
+                }
+
+                cell.type = 'air';
+                cell.hp = 0;
+                cell.mesh = null;
+                saveGame();
+                updateHud();
+            } else {
+                playSfx('mine');
+                spawnParticles3D(bx, 1.1, bz, 0xcbd5e1, 4);
+                if (cell.mesh) {
+                    const ratio = 0.72 + 0.28 * (cell.hp / cell.maxHp);
+                    cell.mesh.scale.set(ratio, ratio, ratio);
+                }
+            }
+        }
+
+        function performSwordSlash() {
+            if (!gameActive || !player || player.slashCd > 0) return;
+            const sword = SWORDS[playerData.swordId] || SWORDS[0];
+            player.slashTimer = 0.22;
+            player.slashCd = sword.cd;
+            player.rig.twoHandGroup.visible = false;
+            player.rig.swordPivot.visible = true;
+            playSfx('slash');
+
+            for (let i = monsters.length - 1; i >= 0; i--) {
+                const m = monsters[i];
+                const dist = Math.hypot(m.x - player.x, m.z - player.z);
+                if (dist <= sword.reach + m.radius) {
+                    m.hp -= sword.dmg;
+                    m.hitFlash = 0.22;
+                    const ang = Math.atan2(m.x - player.x, m.z - player.z);
+                    m.vx += Math.sin(ang) * 9.0;
+                    m.vz += Math.cos(ang) * 9.0;
+                    spawnParticles3D(m.x, 1.0, m.z, sword.color, 10);
+                    addFloatingPopup(m.x, m.z, `-${sword.dmg}`, '#fde047');
+
+                    if (m.hp <= 0) {
+                        playerData.gold += m.goldReward;
+                        saveGame();
+                        playSfx('ore');
+                        addFloatingPopup(m.x, m.z, `+${m.goldReward} Altın!`, '#facc15');
+                        monstersGroup.remove(m.model3D.group);
+                        monsters.splice(i, 1);
+                        updateHud();
+                    }
+                }
+            }
+        }
+
+        function isBlockedAt(wx, wz) {
+            const col = worldXToCol(wx);
+            const row = worldZToRow(wz);
+            if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return true;
+            return grid[row][col].type !== 'air';
+        }
+
+        function canMoveTo(nx, nz, rad) {
+            const pts = [
+                [nx - rad, nz - rad],
+                [nx + rad, nz - rad],
+                [nx - rad, nz + rad],
+                [nx + rad, nz + rad]
+            ];
+            return !pts.some(([px, pz]) => isBlockedAt(px, pz));
+        }
+
+        // ==================== 10. ANA OYUN DÖNGÜSÜ ====================
+        const keys = {};
+        const touchDir = { up: false, down: false, left: false, right: false };
+
+        function updateSimulation(dt, elapsed) {
+            if (gameActive && player) {
+                if (player.mineTimer > 0) player.mineTimer = Math.max(0, player.mineTimer - dt);
+                if (player.slashTimer > 0) player.slashTimer = Math.max(0, player.slashTimer - dt);
+                if (player.slashCd > 0) player.slashCd = Math.max(0, player.slashCd - dt);
+                if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+
+                let ix = 0;
+                let iz = 0;
+                if (keys['ArrowLeft'] || keys['KeyA'] || touchDir.left) ix -= 1;
+                if (keys['ArrowRight'] || keys['KeyD'] || touchDir.right) ix += 1;
+                if (keys['ArrowUp'] || keys['KeyW'] || touchDir.up) iz -= 1;
+                if (keys['ArrowDown'] || keys['KeyS'] || touchDir.down) iz += 1;
+
+                const moving = ix !== 0 || iz !== 0;
+                if (moving) {
+                    const len = Math.hypot(ix, iz);
+                    ix /= len;
+                    iz /= len;
+                    player.yaw = Math.atan2(ix, iz);
+                    player.walkPhase += dt * 12;
+                }
+
+                const nx = player.x + ix * player.speed * dt;
+                const nz = player.z + iz * player.speed * dt;
+                if (canMoveTo(nx, player.z, player.radius * 0.72)) player.x = nx;
+                if (canMoveTo(player.x, nz, player.radius * 0.72)) player.z = nz;
+
+                if (keys['Space'] || keys['KeyF']) {
+                    performMineOrHit();
+                }
+
+                // Karakter gövde & bacak animasyonları
+                player.rig.group.position.set(player.x, moving ? Math.abs(Math.sin(player.walkPhase)) * 0.14 : 0, player.z);
+                player.rig.group.rotation.y = player.yaw;
+                player.rig.capeMesh.rotation.x = -0.25 - (moving ? Math.sin(player.walkPhase) * 0.18 : 0.04);
+
+                const stride = moving ? Math.sin(player.walkPhase) * 0.55 : 0;
+                player.rig.leftLeg.rotation.x = stride;
+                player.rig.rightLeg.rotation.x = -stride;
+
+                // Çift elli kazma savurma yayı animasyonu (yukarı/geriden öne-aşağı keskin darbe)
+                if (player.mineTimer > 0) {
+                    const progress = 1 - player.mineTimer / Math.max(0.05, player.mineDuration);
+                    const chopCurve = Math.sin(progress * Math.PI);
+                    // Yukarı kaldırıp öne vurma eğimi
+                    player.rig.twoHandGroup.rotation.x = -0.55 + chopCurve * 1.15 - (1 - progress) * 0.35;
+                    player.rig.twoHandGroup.rotation.y = (0.5 - progress) * 0.55;
+                    player.rig.twoHandGroup.position.z = 0.22 + chopCurve * 0.36;
+                    player.rig.swingArcMesh.material.opacity = chopCurve * 0.65;
+                    player.rig.swingArcMesh.rotation.z = (progress - 0.5) * 0.9;
+                } else {
+                    // Hazır çift elli tutuş pozisyonu
+                    player.rig.twoHandGroup.rotation.x = -0.14 + Math.sin(elapsed * 3) * 0.03;
+                    player.rig.twoHandGroup.rotation.y = 0;
+                    player.rig.twoHandGroup.position.z = 0.22;
+                    player.rig.swingArcMesh.material.opacity = 0;
+                    if (player.slashTimer <= 0) {
+                        player.rig.twoHandGroup.visible = true;
+                        player.rig.swordPivot.visible = false;
+                    }
+                }
+
+                // Kılıç savurma animasyonu
+                if (player.slashTimer > 0) {
+                    const sProg = 1 - player.slashTimer / 0.22;
+                    player.rig.swordPivot.rotation.y = -0.9 + sProg * 2.1;
+                    player.rig.swordPivot.rotation.x = Math.sin(sProg * Math.PI) * 0.35;
+                } else if (player.mineTimer <= 0) {
+                    player.rig.swordPivot.visible = false;
+                    player.rig.twoHandGroup.visible = true;
+                }
+
+                const target = getTargetCell();
+                if (target && grid[target.row][target.col].type !== 'air' && grid[target.row][target.col].type !== 'bedrock') {
+                    targetHighlightMesh.visible = true;
+                    targetHighlightMesh.position.set(colToWorldX(target.col), CELL_SIZE * 0.5, rowToWorldZ(target.row));
+                } else {
+                    targetHighlightMesh.visible = false;
+                }
+
+                const curRow = worldZToRow(player.z);
+                const depthMeters = Math.max(0, (curRow - SURFACE_ROW) * 2);
+                if (depthMeters > playerData.bestDepth) {
+                    playerData.bestDepth = depthMeters;
+                    saveGame();
+                }
+
+                if (curRow < SURFACE_ROW && player.hp < player.maxHp) {
+                    player.hp = Math.min(player.maxHp, player.hp + 24 * dt);
+                }
+
+                const armor = ARMORS[playerData.armorId] || ARMORS[0];
+                for (const m of monsters) {
+                    if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
+                    if (m.attackCd > 0) m.attackCd = Math.max(0, m.attackCd - dt);
+
+                    m.x += m.vx * dt;
+                    m.z += m.vz * dt;
+                    m.vx *= 0.84;
+                    m.vz *= 0.84;
+
+                    const dx = player.x - m.x;
+                    const dz = player.z - m.z;
+                    const dist = Math.hypot(dx, dz);
+
+                    if (dist < 13.5 && dist > 0.1) {
+                        const mx = m.x + (dx / dist) * m.speed * dt;
+                        const mz = m.z + (dz / dist) * m.speed * dt;
+                        if (canMoveTo(mx, m.z, m.radius * 0.7)) m.x = mx;
+                        if (canMoveTo(m.x, mz, m.radius * 0.7)) m.z = mz;
+                        m.model3D.group.rotation.y = Math.atan2(dx, dz);
+
+                        if (dist <= m.radius + player.radius + 0.35 && m.attackCd <= 0 && player.invulnTimer <= 0) {
+                            const taken = Math.max(2, Math.round(m.dmg * (1 - armor.def)));
+                            player.hp = Math.max(0, player.hp - taken);
+                            player.invulnTimer = 0.65;
+                            m.attackCd = 1.05;
+                            screenShake = 0.24;
+                            playSfx('hurt');
+                            spawnParticles3D(player.x, 1.0, player.z, 0xef4444, 10);
+                            addFloatingPopup(player.x, player.z, `-${taken}`, '#f87171');
+
+                            if (player.hp <= 0) {
+                                gameActive = false;
+                                saveGame();
+                                document.getElementById('overlayTag').textContent = 'ZİNDANDA YENİLDİN';
+                                document.getElementById('overlayTitle').textContent = `${depthMeters}m Derinliğe İndin!`;
+                                document.getElementById('overlayDesc').textContent = 'Madenlerin ve altınların kasanda güvende! Dükkan\'dan kazma, kılıç veya zırh geliştirip tekrar in.';
+                                document.getElementById('deathSummary').classList.remove('hidden');
+                                document.getElementById('deathDepthVal').textContent = `${depthMeters} m`;
+                                document.getElementById('deathGoldVal').textContent = `${playerData.gold}`;
+                                document.getElementById('startPlayBtn').textContent = '🔄 3D Madene Tekrar Gir';
+                                document.getElementById('overlayScreen').classList.remove('hidden');
+                                break;
+                            }
+                        }
+                    }
+
+                    const hop = Math.abs(Math.sin(elapsed * 6 + m.x));
+                    m.model3D.group.position.set(m.x, m.kind === 'slime' ? hop * 0.28 : 0, m.z);
+                    if (m.model3D.ringMesh) {
+                        m.model3D.ringMesh.rotation.z = elapsed * 2.2;
+                    }
+                }
+
+                updateHud(depthMeters);
+            }
+
+            for (let i = particles3D.length - 1; i >= 0; i--) {
+                const p = particles3D[i];
+                p.vy -= 14 * dt;
+                p.mesh.position.x += p.vx * dt;
+                p.mesh.position.y += p.vy * dt;
+                p.mesh.position.z += p.vz * dt;
+                p.life -= dt;
+                if (p.life <= 0) {
+                    particlesGroup.remove(p.mesh);
+                    particles3D.splice(i, 1);
+                }
+            }
+
+            for (let i = popups2D.length - 1; i >= 0; i--) {
+                popups2D[i].life -= dt;
+                if (popups2D[i].life <= 0) popups2D.splice(i, 1);
+            }
+
+            if (player && camera) {
+                const depthRatio = Math.min(1, Math.max(0, (player.z - rowToWorldZ(SURFACE_ROW)) / (ROWS * CELL_SIZE)));
+                if (ambientLight) {
+                    ambientLight.intensity = 0.72 - depthRatio * 0.25;
+                }
+                if (explorerLight) {
+                    explorerLight.position.set(player.x, 3.4, player.z);
+                    explorerLight.intensity = 1.8 + depthRatio * 1.2;
+                }
+
+                const desiredCamX = player.x;
+                const desiredCamY = 17.5;
+                const desiredCamZ = player.z + 9.2;
+
+                camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 7);
+                camera.position.y += (desiredCamY - camera.position.y) * Math.min(1, dt * 7);
+                camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, dt * 7);
+
+                let shakeX = 0;
+                let shakeY = 0;
+                if (screenShake > 0) {
+                    shakeX = (Math.random() - 0.5) * screenShake;
+                    shakeY = (Math.random() - 0.5) * screenShake;
+                    screenShake *= 0.85;
+                    if (screenShake < 0.02) screenShake = 0;
+                }
+
+                camera.lookAt(player.x + shakeX, 0.5 + shakeY, player.z + 1.2);
+
+                if (dirLight) {
+                    dirLight.position.set(player.x + 12, 28, player.z + 10);
+                    dirLight.target.position.set(player.x, 0, player.z);
+                    dirLight.target.updateMatrixWorld();
+                }
+            }
+
+            renderFloatingPopups();
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        let lastLoopTime = performance.now();
+        let startClock = performance.now();
+
+        function mainLoop(now) {
+            const dt = Math.min(0.04, (now - lastLoopTime) / 1000);
+            lastLoopTime = now;
+            updateSimulation(dt, (now - startClock) / 1000);
+            requestAnimationFrame(mainLoop);
+        }
+
+        // ==================== 11. HUD & KAMP DÜKKANI ====================
+        function updateHud(depthMeters = 0) {
+            document.getElementById('hudGold').textContent = playerData.gold.toLocaleString('tr-TR');
+            document.getElementById('hudCoal').textContent = playerData.ores.coal || 0;
+            document.getElementById('hudGoldOre').textContent = playerData.ores.goldOre || 0;
+            document.getElementById('hudEmerald').textContent = playerData.ores.emerald || 0;
+            document.getElementById('hudDiamond').textContent = playerData.ores.diamond || 0;
+            document.getElementById('depthText').textContent = `${depthMeters} m`;
+            document.getElementById('bestDepthText').textContent = `${playerData.bestDepth} m`;
+            document.getElementById('shopGoldVal').textContent = playerData.gold.toLocaleString('tr-TR');
+
+            const pick = PICKAXES[playerData.pickaxeId] || PICKAXES[0];
+            const sword = SWORDS[playerData.swordId] || SWORDS[0];
+            const armor = ARMORS[playerData.armorId] || ARMORS[0];
+            document.getElementById('hudPickaxeName').textContent = `⛏️ ${pick.name}`;
+            document.getElementById('hudSwordName').textContent = `⚔️ ${sword.name}`;
+            document.getElementById('hudArmorName').textContent = `🛡️ ${armor.name}`;
+
+            if (player) {
+                document.getElementById('hpText').textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
+                document.getElementById('hpBar').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+            }
+        }
+
+        let activeTab = 'pickaxe';
+        let resetArmed = false;
+
+        function hasOreReq(req = {}) {
+            for (const [k, v] of Object.entries(req)) {
+                if ((playerData.ores[k] || 0) < v) return false;
+            }
+            return true;
+        }
+
+        function payOreReq(req = {}) {
+            for (const [k, v] of Object.entries(req)) {
+                playerData.ores[k] -= v;
+            }
+        }
+
+        function formatReqText(price, req = {}) {
+            const parts = [`${price} Altın`];
+            const labels = { coal: 'Kömür', goldOre: 'Altın Cevheri', emerald: 'Zümrüt', diamond: 'Elmas' };
+            for (const [k, v] of Object.entries(req)) {
+                if (v > 0) parts.push(`${v} ${labels[k]}`);
+            }
+            return parts.join(' + ');
+        }
+
+        function refreshExplorerAppearance() {
+            if (!player) return;
+            const prevX = player.x;
+            const prevZ = player.z;
+            const prevYaw = player.yaw;
+            const prevHp = player.hp;
+            const armor = ARMORS[playerData.armorId] || ARMORS[0];
+            spawnExplorer();
+            player.x = prevX;
+            player.z = prevZ;
+            player.yaw = prevYaw;
+            player.maxHp = armor.maxHp;
+            player.hp = Math.min(armor.maxHp, prevHp);
+            player.rig.group.position.set(player.x, 0, player.z);
+            player.rig.group.rotation.y = player.yaw;
+        }
+
+        function renderShop() {
+            const body = document.getElementById('shopBody');
+            body.innerHTML = '';
+            updateHud();
+
+            const tabMap = {
+                pickaxe: document.getElementById('tabPickaxe'),
+                sword: document.getElementById('tabSword'),
+                armor: document.getElementById('tabArmor'),
+                smelt: document.getElementById('tabSmelt')
+            };
+            Object.entries(tabMap).forEach(([key, el]) => {
+                el.className = key === activeTab
+                    ? 'px-4 py-2 rounded-t-xl font-display font-bold text-xs sm:text-sm bg-slate-800 text-amber-300 border-t-2 border-x-2 border-amber-400'
+                    : 'px-4 py-2 rounded-t-xl font-display font-bold text-xs sm:text-sm bg-slate-950/60 text-slate-400 hover:text-slate-200';
+            });
+
+            if (activeTab === 'pickaxe') {
+                PICKAXES.forEach(item => {
+                    const owned = playerData.pickaxeId >= item.id;
+                    const canBuy = !owned && playerData.gold >= item.price && hasOreReq(item.oreReq);
+                    const card = document.createElement('div');
+                    card.className = 'rounded-2xl p-3.5 bg-slate-900 border-2 border-slate-700 flex flex-col justify-between gap-2.5';
+                    card.innerHTML = `
+                        <div>
+                            <div class="font-display font-bold text-base text-amber-300">${item.name}</div>
+                            <div class="text-xs text-slate-300 mt-0.5">Kazma Gücü: <strong>${item.power}</strong> • Hız: <strong>${(1 / item.speed).toFixed(1)}/sn</strong></div>
+                        </div>
+                        <button data-buy-pick="${item.id}" ${owned || !canBuy ? 'disabled' : ''} class="arcade-btn w-full py-2 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-slate-950 font-display font-bold text-xs">
+                            ${owned ? '✓ Kuşanıldı' : formatReqText(item.price, item.oreReq)}
+                        </button>
+                    `;
+                    body.appendChild(card);
+                });
+                body.querySelectorAll('[data-buy-pick]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const item = PICKAXES[Number(btn.dataset.buyPick)];
+                        if (item && playerData.gold >= item.price && hasOreReq(item.oreReq)) {
+                            playerData.gold -= item.price;
+                            payOreReq(item.oreReq);
+                            playerData.pickaxeId = item.id;
+                            playSfx('buy');
+                            saveGame();
+                            refreshExplorerAppearance();
+                            renderShop();
+                        }
+                    });
+                });
+            } else if (activeTab === 'sword') {
+                SWORDS.forEach(item => {
+                    const owned = playerData.swordId >= item.id;
+                    const canBuy = !owned && playerData.gold >= item.price;
+                    const card = document.createElement('div');
+                    card.className = 'rounded-2xl p-3.5 bg-slate-900 border-2 border-slate-700 flex flex-col justify-between gap-2.5';
+                    card.innerHTML = `
+                        <div>
+                            <div class="font-display font-bold text-base text-cyan-300">${item.name}</div>
+                            <div class="text-xs text-slate-300 mt-0.5">Kılıç Hasarı: <strong>${item.dmg}</strong> • Menzil: <strong>${item.reach.toFixed(1)}m</strong></div>
+                        </div>
+                        <button data-buy-sword="${item.id}" ${owned || !canBuy ? 'disabled' : ''} class="arcade-btn w-full py-2 rounded-xl bg-gradient-to-b from-cyan-400 to-blue-600 text-slate-950 font-display font-bold text-xs">
+                            ${owned ? '✓ Kuşanıldı' : `${item.price} Altın`}
+                        </button>
+                    `;
+                    body.appendChild(card);
+                });
+                body.querySelectorAll('[data-buy-sword]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const item = SWORDS[Number(btn.dataset.buySword)];
+                        if (item && playerData.gold >= item.price) {
+                            playerData.gold -= item.price;
+                            playerData.swordId = item.id;
+                            playSfx('buy');
+                            saveGame();
+                            refreshExplorerAppearance();
+                            renderShop();
+                        }
+                    });
+                });
+            } else if (activeTab === 'armor') {
+                ARMORS.forEach(item => {
+                    const owned = playerData.armorId >= item.id;
+                    const canBuy = !owned && playerData.gold >= item.price;
+                    const card = document.createElement('div');
+                    card.className = 'rounded-2xl p-3.5 bg-slate-900 border-2 border-slate-700 flex flex-col justify-between gap-2.5';
+                    card.innerHTML = `
+                        <div>
+                            <div class="font-display font-bold text-base text-emerald-300">${item.name}</div>
+                            <div class="text-xs text-slate-300 mt-0.5">Maks. Can: <strong>${item.maxHp}</strong> • Hasar Azaltma: <strong>%${Math.round(item.def * 100)}</strong></div>
+                        </div>
+                        <button data-buy-armor="${item.id}" ${owned || !canBuy ? 'disabled' : ''} class="arcade-btn w-full py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-slate-950 font-display font-bold text-xs">
+                            ${owned ? '✓ Kuşanıldı' : `${item.price} Altın`}
+                        </button>
+                    `;
+                    body.appendChild(card);
+                });
+                body.querySelectorAll('[data-buy-armor]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const item = ARMORS[Number(btn.dataset.buyArmor)];
+                        if (item && playerData.gold >= item.price) {
+                            playerData.gold -= item.price;
+                            playerData.armorId = item.id;
+                            playSfx('buy');
+                            saveGame();
+                            refreshExplorerAppearance();
+                            if (player) {
+                                player.maxHp = item.maxHp;
+                                player.hp = item.maxHp;
+                            }
+                            renderShop();
+                        }
+                    });
+                });
+            } else {
+                const sellList = [
+                    { key: 'coal', name: '⚫ Kömür Sat (1 Adet = 15 Altın)', rate: 15 },
+                    { key: 'goldOre', name: '🟡 Altın Cevheri Sat (1 Adet = 30 Altın)', rate: 30 },
+                    { key: 'emerald', name: '💚 Zümrüt Sat (1 Adet = 65 Altın)', rate: 65 },
+                    { key: 'diamond', name: '💎 Elmas Sat (1 Adet = 130 Altın)', rate: 130 }
+                ];
+                sellList.forEach(s => {
+                    const count = playerData.ores[s.key] || 0;
+                    const card = document.createElement('div');
+                    card.className = 'rounded-2xl p-3.5 bg-slate-900 border-2 border-slate-700 flex items-center justify-between gap-2';
+                    card.innerHTML = `
+                        <div>
+                            <div class="font-display font-bold text-sm text-white">${s.name}</div>
+                            <div class="text-xs text-slate-400">Elinde: <strong>${count}</strong> adet</div>
+                        </div>
+                        <button data-sell="${s.key}" ${count <= 0 ? 'disabled' : ''} class="arcade-btn px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-display font-bold text-xs">
+                            Tümünü Sat (+${count * s.rate})
+                        </button>
+                    `;
+                    body.appendChild(card);
+                });
+                body.querySelectorAll('[data-sell]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const key = btn.dataset.sell;
+                        const item = sellList.find(x => x.key === key);
+                        const count = playerData.ores[key] || 0;
+                        if (item && count > 0) {
+                            playerData.gold += count * item.rate;
+                            playerData.ores[key] = 0;
+                            playSfx('ore');
+                            saveGame();
+                            renderShop();
+                        }
+                    });
+                });
+            }
+        }
+
+        // ==================== 12. KONTROL VE BUTON BAĞLANTILARI ====================
+        function startGame3D() {
+            const ctxRef = ensureAudio();
+            if (ctxRef && ctxRef.state === 'suspended') ctxRef.resume();
+            if (playerData.musicEnabled) playMusicTick();
+
+            buildWorld3D();
+            spawnExplorer();
+            gameActive = true;
+            document.getElementById('overlayScreen').classList.add('hidden');
+            updateHud(0);
+        }
+
+        document.getElementById('startPlayBtn').addEventListener('click', startGame3D);
+        document.getElementById('musicBtn').addEventListener('click', toggleMusic);
+
+        document.getElementById('openShopBtn').addEventListener('click', () => {
+            renderShop();
+            document.getElementById('shopModal').classList.remove('hidden');
+        });
+        document.getElementById('overlayShopBtn').addEventListener('click', () => {
+            renderShop();
+            document.getElementById('shopModal').classList.remove('hidden');
+        });
+        document.getElementById('closeShopBtn').addEventListener('click', () => {
+            document.getElementById('shopModal').classList.add('hidden');
+        });
+
+        document.getElementById('returnCampBtn').addEventListener('click', () => {
+            if (!player) return;
+            const armor = ARMORS[playerData.armorId] || ARMORS[0];
+            player.x = colToWorldX(Math.floor(COLS / 2));
+            player.z = rowToWorldZ(SURFACE_ROW - 2);
+            player.maxHp = armor.maxHp;
+            player.hp = armor.maxHp;
+            playSfx('ore');
+            addFloatingPopup(player.x, player.z, 'Kampa Dönüldü • Can Yenilendi!', '#4ade80');
+            updateHud(0);
+        });
+
+        document.getElementById('tabPickaxe').addEventListener('click', () => { activeTab = 'pickaxe'; renderShop(); });
+        document.getElementById('tabSword').addEventListener('click', () => { activeTab = 'sword'; renderShop(); });
+        document.getElementById('tabArmor').addEventListener('click', () => { activeTab = 'armor'; renderShop(); });
+        document.getElementById('tabSmelt').addEventListener('click', () => { activeTab = 'smelt'; renderShop(); });
+
+        document.getElementById('soundBtn').addEventListener('click', () => {
+            soundOn = !soundOn;
+            document.getElementById('soundIcon').textContent = soundOn ? '🔊' : '🔇';
+        });
+
+        document.getElementById('resetSaveBtn').addEventListener('click', (e) => {
+            if (!resetArmed) {
+                resetArmed = true;
+                e.target.textContent = 'Emin misin? Tekrar Tıkla';
+                setTimeout(() => { resetArmed = false; e.target.textContent = 'İlerlemeyi Sıfırla'; }, 3000);
+            } else {
+                localStorage.removeItem(SAVE_KEY);
+                playerData = {
+                    gold: 25,
+                    ores: { coal: 0, goldOre: 0, emerald: 0, diamond: 0 },
+                    pickaxeId: 0,
+                    swordId: 0,
+                    armorId: 0,
+                    bestDepth: 0,
+                    musicEnabled: true
+                };
+                resetArmed = false;
+                e.target.textContent = 'İlerlemeyi Sıfırla';
+                updateMusicButtonUI();
+                refreshExplorerAppearance();
+                if (player) {
+                    player.maxHp = 100;
+                    player.hp = 100;
+                }
+                renderShop();
+            }
+        });
+
+        function bindTouchPad(id, dirKey) {
+            const el = document.getElementById(id);
+            const setVal = (v) => { touchDir[dirKey] = v; };
+            el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); setVal(true); });
+            el.addEventListener('pointerup', () => setVal(false));
+            el.addEventListener('pointercancel', () => setVal(false));
+        }
+        bindTouchPad('btnUp', 'up');
+        bindTouchPad('btnDown', 'down');
+        bindTouchPad('btnLeft', 'left');
+        bindTouchPad('btnRight', 'right');
+
+        document.getElementById('btnMine').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            performMineOrHit();
+        });
+        document.getElementById('btnSlash').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            performSwordSlash();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' || e.code === 'KeyF') {
+                e.preventDefault();
+                performMineOrHit();
+            } else if (e.code === 'KeyE') {
+                e.preventDefault();
+                performSwordSlash();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        window.addEventListener('resize', resizeThreeScene);
+        window.onload = () => {
+            loadSave();
+            initThreeScene();
+            buildWorld3D();
+            spawnExplorer();
+            startMusicLoop();
+            updateHud(0);
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
