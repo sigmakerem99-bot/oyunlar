@@ -37,6 +37,7 @@ button:disabled{opacity:.5;cursor:default}
 @keyframes sp{to{transform:rotate(360deg)}}
 @keyframes bn{50%{transform:translateY(-44px)}}
 @keyframes wv{25%{transform:translate(34px,-30vh)}50%{transform:translate(-34px,-60vh)}75%{transform:translate(34px,-90vh)}100%{transform:translate(0,-120vh)}}
+@keyframes spn{to{transform:rotate(360deg)}}
 .noak #bg::before{animation:none}
 body.oyunda #bg,body.dur #bg::before,body.dur #bg span{animation-play-state:paused}
 body.oyunda #bg{display:none}
@@ -101,7 +102,9 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
 .yan .ikon{font-size:38px}
 .orta{min-width:0;--fw:min(100%,calc((100vh - 130px)*1.7778));--fw:min(100%,calc((100dvh - 130px)*1.7778))}
 .fr{position:relative;aspect-ratio:16/9;width:var(--fw);margin:0 auto;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px #0008}
-.fr iframe{width:100%;height:100%;border:0;display:block;background:#000}
+.fr iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;display:block;background:#000}
+.fload{position:absolute;inset:0;z-index:2;background:#000;display:grid;place-items:center}
+.fload i{width:46px;height:46px;border:5px solid #ffffff33;border-top-color:#fff;border-radius:50%;animation:spn 1s linear infinite}
 .fr.fs,.fr:fullscreen{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;z-index:150000;margin:0}
 .fb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:var(--fw);margin:10px auto 0}
 .fb span{font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -172,12 +175,10 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
 .inp{width:100%;background:#0004;border:2px solid var(--line);color:#fff;padding:11px 14px;border-radius:14px;font:inherit;font-size:16px;margin-bottom:10px;outline:none}
 .inp:focus{border-color:#ffd93d}
 .hata{color:#fca5a5;font-size:14px;min-height:18px;margin:2px 0 4px}
-/* Giriş paneli (sağ taraf) */
 #gr2{position:fixed;right:16px;top:84px;width:min(330px,calc(100vw - 32px));z-index:5000;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 12px 34px #000a;text-align:center;max-height:calc(100vh - 100px);overflow:auto}
 #gr2 h3{font-size:18px;margin-bottom:4px}
 #gr2 p.alt{font-size:13px;color:var(--muted);margin-bottom:10px}
 #gr2 .btn,.box .gf .btn{width:100%;margin:6px 0 0;font-size:16px;padding:10px 16px}
-#gr2 .btn.alt,.box .gf .btn.alt{width:100%}
 .gf .row{display:flex;gap:8px}.gf .row .btn{flex:1}
 body.oyunda #gr2{display:none}
 .ts{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#15123a;font-weight:700;padding:12px 22px;border-radius:99px;z-index:400000;box-shadow:0 6px 20px #0006;max-width:90vw;text-align:center}
@@ -203,6 +204,16 @@ body.oyunda #gr2{display:none}
   .fb{margin-top:6px}.fb .btn{padding:6px 16px;min-height:36px}
   .sahne{height:50vh}.sahne.kk{height:44vh}
   #gr2{top:60px;max-height:calc(100vh - 70px)}
+}
+/* Telefon ve tablet: oyun penceresi ekranı kaplar */
+@media(hover:none) and (pointer:coarse){
+  .orta{--fw:100%}
+  .fr{aspect-ratio:auto;width:100%;height:calc(100vh - 112px);height:calc(100dvh - 112px);border-radius:12px}
+  .fb{width:100%}
+}
+@media(hover:none) and (pointer:coarse) and (max-height:520px){
+  .yan{display:none!important}.gmain{grid-template-columns:minmax(0,1fr)}
+  .fr{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -236,6 +247,7 @@ body.oyunda #gr2{display:none}
     <aside class="yan" id="sol"></aside>
     <div class="orta">
       <div class="fr" id="fr">
+        <div class="fload" id="fload" hidden><i></i></div>
         <iframe id="oyun" allow="autoplay; fullscreen; gamepad" title="game"></iframe>
         <div class="hd" id="hd"><button id="hb" type="button">☰</button><div id="hm" hidden><button id="hk" type="button"></button><button id="hc" class="x" type="button"></button></div></div>
       </div>
@@ -257,9 +269,8 @@ body.oyunda #gr2{display:none}
 [...document.body.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.remove(); });
 
 // =========================================================================
-// HESAP SİSTEMİ (Firebase): e-posta + şifre + Google. Değerler senin projenden eklendi.
-// Hata alırsan: Firebase konsolu > Proje ayarları > Genel > "Uygulamalarınız" bölümünden
-// bu dört değeri tekrar kopyalayıp yapıştır. Kapatmak istersen: const FIREBASE_AYAR = null;
+// HESAP SİSTEMİ (Firebase): e-posta + şifre + Google. Değerler senin yeni projenden.
+// Kapatmak istersen: const FIREBASE_AYAR = null;
 // =========================================================================
 const FIREBASE_AYAR = {
   apiKey: "AIzaSyDiKtga-pgicFd8Z3eQ_Hz1rTO8hSesx2Y",
@@ -267,8 +278,12 @@ const FIREBASE_AYAR = {
   projectId: "desagames-c86a0",
   appId: "1:899262172203:web:ae99103922bbd754bdee6e"
 };
+// Google girişi beyaz ekran verirse: Firebase > Authentication > Sign-in method > Google > "Web SDK configuration"
+// altındaki "Web client ID" değerini buraya yapıştır (örnek: "1234-abc.apps.googleusercontent.com").
+// Boş bırakırsan açılır pencereli klasik Google girişi kullanılır.
+const GOOGLE_CLIENT_ID = "899262172203-d2n8aueuf8ns1n098met3i71gl0kmu78.apps.googleusercontent.com";
 
-const KATEGORILER = ["Tümü", "Aksiyon", "Arcade", "Bulmaca", "Yarış", "Spor", "2 Kişilik"];
+const KATEGORILER = ["Tümü", "Aksiyon", "Arcade", "Bulmaca", "Yarış", "Spor", "2 Kişilik", "Eğlence", "Casual"];
 
 // =========================================================================
 // OYUN EKLEMEK İÇİN BİR SATIRI KOPYALA:
@@ -276,14 +291,16 @@ const KATEGORILER = ["Tümü", "Aksiyon", "Arcade", "Bulmaca", "Yarış", "Spor"
 //   gorev: [ { tr: "10 dakika oyna", en: "Play for 10 minutes", dk: 10, odul: 100 } ] },
 //
 // puan  : kristal fiyatı. 0 yazarsan ya da silersen ÜCRETSİZ olur ve kartta hiçbir rozet/tik görünmez.
-//         Rozet sadece fiyatı 1 ve üstü olan oyunlarda çıkar. Satın alınca ✓ olur, bir kere alınca hep açık kalır.
+//         Satın alınca ✓ olur, bir kere alınca hep açık kalır.
 // kapak : png/jpg dosya adı. Yüklenirse emoji görünmez, yüklenmezse emoji görünür.
 // gorev : istediğin kadar ekleyebilirsin. tr/en (istersen de/es/fr/ru/it/pt) = yazılar, dk = süre, odul = kristal.
 // eski  : (isteğe bağlı) Dosya adını değiştirirsen ESKİ adı yaz: eski: "oyun1.html" (satın alma ve süreler taşınır).
+// w, h  : (isteğe bağlı) Oyun sabit boyutluysa ve telefonda sığmıyorsa tasarım boyutunu yaz: w: 960, h: 540
+//         Yazmazsan site boyutu kendisi algılayıp ekrana sığdırır.
 // =========================================================================
 const oyunlar = [
   
-    { ad: "Kedi Balıkçı", dosya: "Kedi Balıkçı 2-1.html", kapak: "oyun1.png", kategori:"Eğlence", ikon: "", puan: 0,
+        { ad: "Kedi Balıkçı", dosya: "Kedi Balıkçı 2-1.html", kapak: "oyun1.png", kategori:"Eğlence", ikon: "", puan: 0,
       gorev: [ { tr: "10 dakika oyna", en: "Play for 10 minutes", dk: 10, odul: 100 },
                { tr: "30 dakika oyna", en: "Play for 30 minutes", dk: 30, odul: 350 } ] },
     { ad: "Magical King Blocks", dosya: "oyun2.html", kapak: "oyun2.png", kategori: "Bulmaca",  ikon: "", puan: 0,
@@ -298,7 +315,6 @@ const oyunlar = [
         gorev: [ { tr: "20 dakika oyna", en: "Play for 20 minutes", dk: 20, odul: 250 } ] },
     { ad: "Büyülü Maden", dosya: "Mini Arena-1.html", kapak: "oyun7.png", kategori: "Casual",    ikon: "", puan: 0,
         gorev: [ { tr: "20 dakika oyna", en: "Play for 20 minutes", dk: 20, odul: 250 } ] },
-  
 ];
 
 const KATL = {
@@ -333,8 +349,9 @@ const T = {
 };
 
 // ================= KAYIT =================
-// Veriler localStorage + IndexedDB'ye yazılır (hesap açıksa buluta da). Kodu güncelleyince kayıt SİLİNMEZ.
-const S0 = {p:0,son:"",zt:0,st:0,ca:0,t:{},k:{},sahip:{},fav:[],dolap:{},kar:{},say:{},sonT:{},bug:{d:"",s:0},site:0,gir:0,ilk:0,kz:0,hr:0,ad:"",bg:"#15123a",sym:"oyun",ans:"yuz",hiz:1,mik:14,ak:1,kart:"zip",sonoyn:[],hx:50,hy:3,ts:0};
+// Veriler localStorage + IndexedDB'ye yazılır; hesapla girildiyse buluta da. Kodu güncelleyince kayıt SİLİNMEZ.
+// rev: gerçek değişikliklerde artan sayaç. Bulut/cihaz çakışmasında hangisinin yeni olduğunu bu belirler.
+const S0 = {p:0,son:"",zt:0,st:0,ca:0,t:{},k:{},sahip:{},fav:[],dolap:{},kar:{},say:{},sonT:{},bug:{d:"",s:0},site:0,gir:0,ilk:0,kz:0,hr:0,ad:"",bg:"#15123a",sym:"oyun",ans:"yuz",hiz:1,mik:14,ak:1,kart:"zip",sonoyn:[],hx:50,hy:3,ts:0,uid:"",rev:0};
 const KAR0 = {cins:0,yuz:"mutlu",sac:"kisa",sakal:"yok",cil:"yok",gozluk:"yok",sapka:"yok",ust:"tisort",ceket:"yok",alt:"kot",ayak:"spor",arka:"gece"};
 let S; try { S = Object.assign({}, S0, JSON.parse(localStorage.getItem("desa") || "{}")); } catch(e) { S = Object.assign({}, S0); }
 
@@ -362,7 +379,8 @@ function veriDuzelt() {
   Object.keys(KAR0).forEach(c => { if (c !== "cins" && !IT[c].some(o => o[0] === S.kar[c])) S.kar[c] = KAR0[c]; });
   S.kar.cins = S.kar.cins ? 1 : 0;
   S.p = Number.isFinite(S.p) && S.p > 0 ? Math.floor(S.p) : 0;
-  ["site","gir","kz","hr"].forEach(a => { if (!Number.isFinite(S[a]) || S[a] < 0) S[a] = 0; });
+  ["site","gir","kz","hr","rev"].forEach(a => { if (!Number.isFinite(S[a]) || S[a] < 0) S[a] = 0; });
+  if (typeof S.uid !== "string") S.uid = "";
   if (!Number.isFinite(S.ilk) || S.ilk <= 0) S.ilk = Date.now();
   tasi();
 }
@@ -371,7 +389,11 @@ function idbYaz(j) {
   r.onupgradeneeded = () => r.result.createObjectStore("k");
   r.onsuccess = () => { try { r.result.transaction("k","readwrite").objectStore("k").put(j, "s"); } catch(e) {} };
 }
-const kaydet = yerel => { S.ts = Date.now(); const j = JSON.stringify(S); try { localStorage.setItem("desa", j); } catch(e) {} try { idbYaz(j); } catch(e) {} if (!yerel) bulutPlan(); };
+const kaydet = yerel => {
+  S.ts = Date.now(); if (!yerel) S.rev = (S.rev || 0) + 1;
+  const j = JSON.stringify(S); try { localStorage.setItem("desa", j); } catch(e) {} try { idbYaz(j); } catch(e) {}
+  if (!yerel) bulutPlan();
+};
 function idbOku() {
   return new Promise(res => {
     try {
@@ -391,7 +413,7 @@ function idbOku() {
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e) {}
 
 // ================= HESAP (FIREBASE) =================
-let fb = null, kul = null, bt = null, bson = 0, hazir = false;
+let fb = null, kul = null, bt = null, rt = null, bson = 0, hazir = false, bulutHazir = false, gsiP = null, gsiHata = null;
 function fbYukle() {
   return new Promise(res => {
     if (!FIREBASE_AYAR) return res(false);
@@ -401,45 +423,90 @@ function fbYukle() {
     n();
   });
 }
-function birlestir(b) {   // buluttaki ve cihazdaki veriyi kaybetmeden birleştirir
-  const yeni = (b.ts || 0) > (S.ts || 0), base = yeni ? Object.assign({}, S, b) : S;
-  ["sahip","dolap","k"].forEach(a => { base[a] = Object.assign({}, S[a] || {}, b[a] || {}); });
-  ["t","say","sonT"].forEach(a => { const o = {}; new Set([...Object.keys(S[a] || {}), ...Object.keys(b[a] || {})]).forEach(x => { o[x] = Math.max(Number((S[a] || {})[x]) || 0, Number((b[a] || {})[x]) || 0); }); base[a] = o; });
-  base.fav = [...new Set([...(S.fav || []), ...(b.fav || [])])];
-  base.sonoyn = [...new Set([...(base.sonoyn || []), ...(b.sonoyn || []), ...(S.sonoyn || [])])].slice(0, 8);
-  ["site","gir","kz","hr"].forEach(a => { base[a] = Math.max(Number(S[a]) || 0, Number(b[a]) || 0); });
-  const a1 = Number(S.ilk) || 0, b1 = Number(b.ilk) || 0;
-  base.ilk = a1 && b1 ? Math.min(a1, b1) : (a1 || b1 || Date.now());
-  Object.assign(S, base);
+const SCAL = ["p","son","zt","st","ca","kz","hr","ad","bg","sym","ans","hiz","mik","ak","kart","kar","hx","hy"];
+function sifirla() {   // başka bir hesabın verisi bu cihazda kalmışsa temizler (ayarlar korunur)
+  const k = {bg:S.bg,sym:S.sym,ans:S.ans,hiz:S.hiz,mik:S.mik,ak:S.ak,kart:S.kart};
+  S = Object.assign({}, JSON.parse(JSON.stringify(S0)), k);
+}
+function birlestir(b) {
+  // Kural: hesapta veri varsa bulut esas alınır; cihazdaki boş/eski kayıt buluttakinin üstüne ASLA yazmaz.
+  const misafir = !S.uid, bulutYeni = (b.rev || 0) > (S.rev || 0);
+  ["sahip","dolap","k"].forEach(a => { S[a] = Object.assign({}, S[a], b[a] || {}); });
+  ["t","say","sonT"].forEach(a => { const o = Object.assign({}, S[a]); Object.keys(b[a] || {}).forEach(x => { o[x] = Math.max(Number(o[x]) || 0, Number(b[a][x]) || 0); }); S[a] = o; });
+  S.fav = [...new Set([...(S.fav || []), ...(b.fav || [])])];
+  S.sonoyn = [...new Set([...(S.sonoyn || []), ...(b.sonoyn || [])])].slice(0, 8);
+  S.site = Math.max(Number(S.site) || 0, Number(b.site) || 0); S.gir = Math.max(Number(S.gir) || 0, Number(b.gir) || 0);
+  const a1 = Number(S.ilk) || 0, b1 = Number(b.ilk) || 0; S.ilk = a1 && b1 ? Math.min(a1, b1) : (a1 || b1);
+  if (misafir) {   // misafirken kazanılanlar hesaba eklenir
+    const lp = S.p, lk = S.kz, lh = S.hr;
+    SCAL.forEach(a => { if (b[a] !== undefined) S[a] = b[a]; });
+    S.p = (Number(b.p) || 0) + lp; S.kz = (Number(b.kz) || 0) + lk; S.hr = (Number(b.hr) || 0) + lh;
+  } else if (bulutYeni) SCAL.forEach(a => { if (b[a] !== undefined) S[a] = b[a]; });
+  S.uid = kul.uid; S.rev = Math.max(S.rev || 0, b.rev || 0);
 }
 async function bulutCek() {
+  if (S.uid && S.uid !== kul.uid) sifirla();
   const d = await fb.d.collection("users").doc(kul.uid).get();
-  if (d.exists) { try { birlestir(JSON.parse(d.data().v)); } catch(e) {} }
-  veriDuzelt(); kaydet();
+  if (d.exists) { let b = null; try { b = JSON.parse(d.data().v); } catch(e) {} if (b) birlestir(b); else S.uid = kul.uid; }
+  else { S.uid = kul.uid; }
+  veriDuzelt();
 }
-function bulutPlan() { if (!fb || !kul) return; clearTimeout(bt); bt = setTimeout(bulutYaz, 8000); }
+async function bulutSenk() {
+  try { await bulutCek(); bulutHazir = true; kaydet(); return true; }
+  catch(e) {
+    toast("☁️ " + tr2("Bulut verisi alınamadı, tekrar denenecek", "Could not load cloud data, retrying") + (e && e.code ? " (" + e.code + ")" : ""));
+    clearTimeout(rt); rt = setTimeout(async () => { if (kul && !bulutHazir && await bulutSenk()) { yenile(); if (!$("pf").hidden) profil(); } }, 10000);
+    return false;
+  }
+}
+function bulutPlan() { if (!fb || !kul || !bulutHazir) return; clearTimeout(bt); bt = setTimeout(bulutYaz, 8000); }
 async function bulutYaz() {
-  if (!fb || !kul) return; clearTimeout(bt);
-  try { await fb.d.collection("users").doc(kul.uid).set({ v: JSON.stringify(S), ts: S.ts || Date.now() }); bson = Date.now(); } catch(e) {}
+  if (!fb || !kul || !bulutHazir) return false; clearTimeout(bt);
+  const ref = fb.d.collection("users").doc(kul.uid);
+  try {
+    await fb.d.runTransaction(async tx => {
+      const s = await tx.get(ref);
+      if (s.exists && (s.data().rev || 0) > (S.rev || 0)) throw "eski";   // başka cihaz daha yeni kaydetmiş
+      tx.set(ref, { v: JSON.stringify(S), ts: S.ts || Date.now(), rev: S.rev || 0 });
+    });
+    bson = Date.now(); return true;
+  } catch(e) {
+    if (e === "eski") { try { await bulutCek(); kaydet(); yenile(); } catch(x) {} }
+    return false;
+  }
 }
 async function fbBaslat() {
   if (!(await fbYukle())) return;
   try { firebase.initializeApp(FIREBASE_AYAR); fb = { a: firebase.auth(), d: firebase.firestore() }; } catch(e) { fb = null; return; }
-  try { fb.a.getRedirectResult().catch(() => {}); } catch(e) {}
+  try { fb.a.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {}); } catch(e) {}
+  try { fb.a.getRedirectResult().catch(e => toast(hataM(e))); } catch(e) {}
   await new Promise(res => {
     let ilk = true; const f = () => { if (ilk) { ilk = false; res(); } };
     setTimeout(f, 9000);
     fb.a.onAuthStateChanged(async u => {
-      const oncekiKul = kul; kul = u;
-      if (u) { try { await bulutCek(); } catch(e) {} if (!oncekiKul && !ilk) toast("👋 " + tr2("Hoş geldin!", "Welcome!")); }
+      const once = kul; kul = u; bulutHazir = false;
+      if (u) { await bulutSenk(); if (!once && !ilk) { toast("👋 " + tr2("Hoş geldin!", "Welcome!")); mkapat(); } }
       if (ilk) f(); else { yenile(); if (!$("pf").hidden) profil(); gpanel(); }
     });
   });
 }
+function gsiYukle() {   // Google'ın kendi giriş düğmesi (beyaz ekran sorununu önler)
+  if (!GOOGLE_CLIENT_ID) return Promise.resolve(false);
+  if (gsiP) return gsiP;
+  return gsiP = new Promise(res => {
+    const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+    s.onload = () => { try { google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: gsiCb, auto_select: false }); res(true); } catch(e) { res(false); } };
+    s.onerror = () => res(false); document.head.append(s);
+  });
+}
+async function gsiCb(r) {
+  try { await fb.a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)); }
+  catch(e) { if (gsiHata) gsiHata(hataM(e)); else toast(hataM(e)); }
+}
 
 let dil = "en";
 try { const kd = localStorage.getItem("dil"), nv = (navigator.language||"").slice(0,2).toLowerCase(); dil = T[kd] ? kd : (T[nv] ? nv : "en"); } catch(e) {}
-let aktif = "Tümü", one = null, zaman, acik = false, bekle = false, cur = null, ist = null, tt, hmt, lt = Date.now(), sy = 0, pv = "ozet", sek = "sac", pushed = false, hgeri = false;
+let aktif = "Tümü", one = null, zaman, acik = false, bekle = false, cur = null, ist = null, tt, hmt, lt = Date.now(), sy = 0, pv = "ozet", sek = "sac", pushed = false, hgeri = false, sigT = [], sigR = 0;
 
 const $ = i => document.getElementById(i);
 const el = (t,c,x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -460,7 +527,7 @@ const sure = s => {
   return sn + (t ? " sn" : " s");
 };
 
-function toast(m) { if (!m) return; const t = $("ts"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2800); }
+function toast(m) { if (!m) return; const t = $("ts"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
 function modal(f) { const b = $("bx"); b.replaceChildren(); f(b); $("md").hidden = false; }
 function mkapat() { $("md").hidden = true; }
 
@@ -566,7 +633,7 @@ function arkaPlan() {
 }
 function dilDegis(v) {
   dil = v; try { localStorage.setItem("dil", v); } catch(e) {}
-  metinler(); kategoriler(); hero(); sonlar(); favlar(); liste(); puanYaz(); if (acik) sayfa(cur); if (!$("pf").hidden) profil(); if ($("gr2").firstChild) { $("gr2").replaceChildren(); gpanel(); }
+  metinler(); kategoriler(); hero(); sonlar(); favlar(); liste(); puanYaz(); if (acik) { try { sayfa(cur); } catch(e) {} } if (!$("pf").hidden) profil(); if ($("gr2").firstChild) { $("gr2").replaceChildren(); gpanel(); }
 }
 function ayarlar() {
   modal(b => {
@@ -602,22 +669,26 @@ function ayarlar() {
 }
 
 // ================= AVATAR =================
+// Erkek ve kız farklı vücut yapısıyla çizilir (omuz, bel, kalça, kol, bacak, boyun, çene, kirpik).
+// Boşta durunca: nefes alır, göz kırpar, etrafa bakar, başını hafifçe eğer, el sallar.
 // Eşya: I(id, Türkçe, İngilizce, kristal fiyatı (0 = bedava), varsayılan renk, çizim fonksiyonu)
-// Erkek ve kız farklı vücut ölçüleriyle çizilir (omuz, kol, bacak, yüz şekli, kaş, kirpik).
-let GK = 0, BX = 31, BW = 58, AW = 15, LW = 22, GZ = "#4b2e1e", HC = "#2b1b12", TN = "#f9d5b8", AN = false, WV = "";
+let GK = 0, SH = 29, WH = 24, HH = 25, AW = 15, LW = 22, NK = 9, BX = 31, BW = 58, GZ = "#4b2e1e", HC = "#2b1b12", TN = "#f9d5b8", SKC = "#e0c3a8", AN = false, WV = "", LK = "", TL = "", CP = "cp0", UID = 0;
 const dk = (h, a) => { const n = parseInt(h.slice(1), 16); return "#" + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v*(1-a)).toString(16).padStart(2,"0")).join(""); };
 const I = (id, a, b, p, dc, f) => [id, a, b, p, f, dc];
-const ra = s => AN ? '<g>' + WV + s + '</g>' : s;   // sağ kol: boşta durunca el sallar
-const gv = (c,h,s,x) => '<g fill="'+c+'"><rect x="'+BX+'" y="68" width="'+BW+'" height="'+h+'" rx="'+(GK?12:9)+'"/><rect x="'+(BX-AW+1)+'" y="72" width="'+AW+'" height="'+s+'" rx="'+(AW/2)+'"/>'+ra('<rect x="'+(BX+BW-1)+'" y="72" width="'+AW+'" height="'+s+'" rx="'+(AW/2)+'"/>')+'</g>'+(x||"");
-const al = (c,h,x) => '<g fill="'+c+'"><rect x="'+(BX+2)+'" y="118" width="'+(BW-4)+'" height="13" rx="5"/><rect x="'+(59-LW)+'" y="124" width="'+LW+'" height="'+h+'" rx="7"/><rect x="61" y="124" width="'+LW+'" height="'+h+'" rx="7"/></g>'+(x||"");
-const sh = (h, y, rx) => '<rect x="'+(58-LW)+'" y="'+y+'" width="'+(LW+2)+'" height="'+h+'" rx="'+rx+'"/><rect x="60" y="'+y+'" width="'+(LW+2)+'" height="'+h+'" rx="'+rx+'"/>';
-const zp = h => '<path d="M60 68v'+h+'" stroke="#0006" stroke-width="2.5"/>';
-const nok = (a, col) => a.map(p => '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.4" fill="'+col+'"/>').join("");
-const gz = (x, y, rx, ry) => '<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="#fff"/><circle cx="'+x+'" cy="'+(y+.6)+'" r="'+(rx*.7)+'" fill="'+GZ+'"/><circle cx="'+x+'" cy="'+(y+.6)+'" r="'+(rx*.33)+'" fill="#111"/><circle cx="'+(x-1.2)+'" cy="'+(y-1)+'" r="1" fill="#fff"/>';
-const kas = d => '<path d="'+d+'" stroke="'+dk(HC,.15)+'" stroke-width="'+(GK?2:3.2)+'" fill="none" stroke-linecap="round"/>';
+const n1 = v => Math.round(v * 10) / 10;
+const ra = s => AN ? '<g>' + WV + s + '</g>' : s;   // sağ kol (el sallar)
+const hw = y => n1(y <= 100 ? SH + (WH - SH) * Math.max(0, y - 72) / 28 : WH + (HH - WH) * Math.min(1, (y - 100) / 24) + (y > 124 ? (y - 124) * .15 : 0));
+const tp = h => { const x1 = 60 - SH, x2 = 60 + SH, w = hw(h); return 'M' + x1 + ' 74Q' + x1 + ' 66 ' + (x1 + 9) + ' 66L' + (x2 - 9) + ' 66Q' + x2 + ' 66 ' + x2 + ' 74L' + (60 + WH) + ' 100L' + n1(60 + w) + ' ' + h + 'L' + n1(60 - w) + ' ' + h + 'L' + (60 - WH) + ' 100Z'; };
+const gv = (c, h, s, x) => '<g fill="' + c + '"><path d="' + tp(68 + h) + '"/><rect x="' + (60 - SH - AW + 2) + '" y="70" width="' + (AW + 2) + '" height="' + s + '" rx="' + (AW / 2) + '"/>' + ra('<rect x="' + (60 + SH - 4) + '" y="70" width="' + (AW + 2) + '" height="' + s + '" rx="' + (AW / 2) + '"/>') + '</g><path d="M' + (60 - NK) + ' 66Q60 ' + (69 + NK) + ' ' + (60 + NK) + ' 66z" fill="' + SKC + '"/><g clip-path="url(#' + CP + ')">' + (x || "") + '</g>';
+const al = (c, h, x) => '<g fill="' + c + '"><rect x="' + (60 - HH) + '" y="118" width="' + (2 * HH) + '" height="13" rx="5"/><rect x="' + (59 - LW) + '" y="124" width="' + LW + '" height="' + h + '" rx="7"/><rect x="61" y="124" width="' + LW + '" height="' + h + '" rx="7"/></g>' + (x || "");
+const sh = (h, y, rx) => '<rect x="' + (58 - LW) + '" y="' + y + '" width="' + (LW + 2) + '" height="' + h + '" rx="' + rx + '"/><rect x="60" y="' + y + '" width="' + (LW + 2) + '" height="' + h + '" rx="' + rx + '"/>';
+const zp = h => '<path d="M60 68v' + h + '" stroke="#0006" stroke-width="2.5"/>';
+const nok = (a, col) => a.map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.4" fill="' + col + '"/>').join("");
+const gz = (x, y, rx, ry) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="#fff"/><g>' + LK + '<circle cx="' + x + '" cy="' + (y + .6) + '" r="' + (rx * .72) + '" fill="' + GZ + '"/><circle cx="' + x + '" cy="' + (y + .6) + '" r="' + (rx * .34) + '" fill="#111"/><circle cx="' + (x - 1.3) + '" cy="' + (y - 1) + '" r="1.1" fill="#fff"/></g><path d="M' + (x - rx) + ' ' + n1(y - ry * .3) + 'q' + rx + ' ' + n1(-ry * 1.3) + ' ' + (2 * rx) + ' 0" stroke="#222" stroke-width="1.4" fill="none" opacity=".6"/>';
+const kas = d => '<path d="' + d + '" stroke="' + dk(HC, .15) + '" stroke-width="' + (GK ? 2.2 : 3.2) + '" fill="none" stroke-linecap="round"/>';
 const kir = () => GK ? '<path d="M45.5 41.5l-3-2.2M74.5 41.5l3-2.2M46 39.5l-2.4-3M74 39.5l2.4-3" stroke="#222" stroke-width="1.6" stroke-linecap="round"/>' : "";
-const hFr = c => '<path d="M36 41a24 24 0 0 1 48 0c-4-9-12-12-24-12s-20 3-24 12z" fill="'+c+'"/>';
-const hFr2 = c => '<path d="M36 41a24 24 0 0 1 48 0c-6-11-14-11-24-9-8-2-18-2-24 9z" fill="'+c+'"/>';
+const hFr = c => '<path d="M36 41a24 24 0 0 1 48 0c-4-9-12-12-24-12s-20 3-24 12z" fill="' + c + '"/><path d="M45 30q9-7 20-4" stroke="#fff" stroke-opacity=".2" stroke-width="3" fill="none" stroke-linecap="round"/>';
+const hFr2 = c => '<path d="M36 41a24 24 0 0 1 48 0c-6-11-14-11-24-9-8-2-18-2-24 9z" fill="' + c + '"/><path d="M45 30q9-7 20-4" stroke="#fff" stroke-opacity=".2" stroke-width="3" fill="none" stroke-linecap="round"/>';
 const IT = {
   sac:[
     I("kisa","Kısa","Short",0,"#2b1b12",c => "¦"+hFr(c)),
@@ -631,19 +702,19 @@ const IT = {
     I("afro","Afro","Afro",300,"#2b1b12",c => '<circle cx="60" cy="28" r="35" fill="'+c+'"/>¦<path d="M38 38a22 22 0 0 1 44 0c-8-8-36-8-44 0z" fill="'+c+'"/>')
   ],
   yuz:[
-    I("mutlu","Mutlu","Happy",0,null,() => gz(51,43,4,4.6)+gz(69,43,4,4.6)+kir()+kas("M45 35q6-3 12 0M63 35q6-3 12 0")+'<path d="M52 52q8 7 16 0" stroke="#8a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'),
-    I("gulen","Kahkaha","Laugh",0,null,() => gz(51,43,4,4.6)+gz(69,43,4,4.6)+kir()+kas("M45 34q6-4 12 0M63 34q6-4 12 0")+'<path d="M50 50q10 15 20 0z" fill="#7f1d1d"/><path d="M52.5 50.5h15v3h-15z" fill="#fff"/>'),
-    I("saskin","Şaşkın","Surprised",50,null,() => gz(51,43,5.2,6)+gz(69,43,5.2,6)+kir()+kas("M44 31q7-4 13 0M63 31q6-4 13 0")+'<ellipse cx="60" cy="55" rx="3.5" ry="4.6" fill="#7f1d1d"/>'),
-    I("kizgin","Kızgın","Angry",50,null,() => gz(51,44,3.6,4)+gz(69,44,3.6,4)+kir()+kas("M44 34l13 5M76 34l-13 5")+'<path d="M52 57q8-6 16 0" stroke="#8a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'),
-    I("uykulu","Uykulu","Sleepy",80,null,() => '<path d="M46 44q5 3 10 0M64 44q5 3 10 0" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+kir()+kas("M45 37q6-2 12 0M63 37q6-2 12 0")+'<path d="M55 54h10" stroke="#8a3b3b" stroke-width="2.4" stroke-linecap="round"/>'),
-    I("tatli","Tatlı","Cute",100,null,() => '<path d="M46 46q5-7 10 0M64 46q5-7 10 0" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="52" rx="4" ry="2.6" fill="#fb7185" opacity=".5"/><ellipse cx="76" cy="52" rx="4" ry="2.6" fill="#fb7185" opacity=".5"/><path d="M54 52q6 6 12 0" stroke="#8a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'),
-    I("dil","Dil Çıkaran","Tongue out",150,null,() => gz(51,43,4,4.6)+gz(69,43,4,4.6)+kir()+kas("M45 35q6-3 12 0M63 35q6-3 12 0")+'<path d="M51 52q9 7 18 0" stroke="#8a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M55 55q5 10 10 0z" fill="#fb7185"/>')
+    I("mutlu","Mutlu","Happy",0,null,() => gz(51,43,4,4.6)+gz(69,43,4,4.6)+kir()+kas("M45 35q6-3 12 0M63 35q6-3 12 0")+'<path d="M52 53q8 7 16 0" stroke="#8a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'),
+    I("gulen","Kahkaha","Laugh",0,null,() => gz(51,43,4,4.6)+gz(69,43,4,4.6)+kir()+kas("M45 34q6-4 12 0M63 34q6-4 12 0")+'<path d="M50 51q10 15 20 0z" fill="#7f1d1d"/><path d="M52.5 51.5h15v3h-15z" fill="#fff"/>'),
+    I("saskin","Şaşkın","Surprised",50,null,() => gz(51,43,5.2,6)+gz(69,43,5.2,6)+kir()+kas("M44 31q7-4 13 0M63 31q6-4 13 0")+'<ellipse cx="60" cy="56" rx="3.5" ry="4.6" fill="#7f1d1d"/>'),
+    I("kizgin","Kızgın","Angry",50,null,() => gz(51,44,3.6,4)+gz(69,44,3.6,4)+kir()+kas("M44 34l13 5M76 34l-13 5")+'<path d="M52 58q8-6 16 0" stroke="#8a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'),
+    I("uykulu","Uykulu","Sleepy",80,null,() => '<path d="M46 44q5 3 10 0M64 44q5 3 10 0" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+kir()+kas("M45 37q6-2 12 0M63 37q6-2 12 0")+'<path d="M55 55h10" stroke="#8a3b3b" stroke-width="2.4" stroke-linecap="round"/>'),
+    I("tatli","Tatlı","Cute",100,null,() => '<path d="M46 46q5-7 10 0M64 46q5-7 10 0" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="52" rx="4" ry="2.6" fill="#fb7185" opacity=".5"/><ellipse cx="76" cy="52" rx="4" ry="2.6" fill="#fb7185" opacity=".5"/><path d="M54 53q6 6 12 0" stroke="#8a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'),
+    I("dil","Dil Çıkaran","Tongue out",150,null,() => gz(51,43,4,4.6)+gz(69,43,4,4.6)+kir()+kas("M45 35q6-3 12 0M63 35q6-3 12 0")+'<path d="M51 53q9 7 18 0" stroke="#8a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M55 56q5 10 10 0z" fill="#fb7185"/>')
   ],
   sakal:[
     I("yok","Yok","None",0,null,() => ""),
     I("biyik","Bıyık","Mustache",60,null,c => '<path d="M47 50q6-6 13-1 7-5 13 1-5 5-13 1-8 4-13-1z" fill="'+c+'"/>'),
     I("favori","Favori","Sideburns",60,null,c => '<path d="M36 34v20h5V34zM79 34v20h5V34z" fill="'+c+'"/>'),
-    I("keci","Keçi Sakal","Goatee",80,null,c => '<path d="M53 55q7 15 14 0q-7 3-14 0z" fill="'+c+'"/>'),
+    I("keci","Keçi Sakal","Goatee",80,null,c => '<path d="M53 56q7 15 14 0q-7 3-14 0z" fill="'+c+'"/>'),
     I("tam","Tam Sakal","Full beard",120,null,c => '<path d="M37 44q-1 24 23 27 24-3 23-27-5 15-14 11-9-4-18 0-9 4-14-11z" fill="'+c+'"/>'),
     I("tamb","Sakal + Bıyık","Beard + Mustache",200,null,c => '<path d="M37 44q-1 24 23 27 24-3 23-27-5 15-14 11-9-4-18 0-9 4-14-11z" fill="'+c+'"/><path d="M47 50q6-6 13-1 7-5 13 1-5 5-13 1-8 4-13-1z" fill="'+c+'"/>')
   ],
@@ -671,12 +742,12 @@ const IT = {
   ],
   ust:[
     I("tisort","Tişört","T-shirt",0,"#e5e7eb",c => gv(c,46,22)),
-    I("polo","Polo","Polo",120,"#22c55e",c => gv(c,46,22,'<path d="M50 68l10 12 10-12" fill="#fff"/><path d="M60 80v10" stroke="#0004" stroke-width="2"/>')),
+    I("polo","Polo","Polo",120,"#22c55e",c => gv(c,46,22,'<path d="M50 66l10 14 10-14" fill="#fff"/><path d="M60 80v10" stroke="#0004" stroke-width="2"/>')),
     I("cizgili","Çizgili Tişört","Striped Tee",200,"#1e3a8a",c => gv(c,46,22,'<path d="M'+BX+' 80h'+BW+'M'+BX+' 92h'+BW+'M'+BX+' 104h'+BW+'" stroke="#fff" stroke-width="4" opacity=".85"/>')),
     I("forma","Forma","Jersey",300,"#dc2626",c => gv(c,46,22,'<text x="60" y="100" font-size="26" text-anchor="middle" font-weight="700" fill="#fff">10</text>')),
     I("kazak","Kazak","Sweater",280,"#b45309",c => gv(c,56,58,'<rect x="'+BX+'" y="116" width="'+BW+'" height="8" rx="4" fill="'+dk(c,.22)+'"/><path d="M52 84v28M60 84v28M68 84v28" stroke="'+dk(c,.2)+'" stroke-width="2.5" fill="none"/>')),
-    I("hoodie","Kapüşonlu","Hoodie",350,"#8b5cf6",c => gv(c,54,54,'<path d="M50 68q10 10 20 0" fill="'+dk(c,.25)+'"/><rect x="48" y="100" width="24" height="12" rx="3" fill="'+dk(c,.2)+'"/>')),
-    I("elbise","Elbise","Dress",400,"#ec4899",c => gv(c,46,22,'')+'<path d="M'+(BX+2)+' 112h'+(BW-4)+'l10 40H'+(BX-8)+'z" fill="'+c+'"/><path d="M'+(BX+2)+' 112h'+(BW-4)+'" stroke="'+dk(c,.25)+'" stroke-width="3"/>'),
+    I("hoodie","Kapüşonlu","Hoodie",350,"#8b5cf6",c => gv(c,54,54,'<path d="M50 66q10 12 20 0" fill="'+dk(c,.25)+'"/><rect x="48" y="100" width="24" height="12" rx="3" fill="'+dk(c,.2)+'"/>')),
+    I("elbise","Elbise","Dress",400,"#ec4899",c => gv(c,46,22,'')+'<path d="M'+(60-HH)+' 112h'+(2*HH)+'l12 40H'+(60-HH-12)+'z" fill="'+c+'"/><path d="M'+(60-WH)+' 112h'+(2*WH)+'" stroke="'+dk(c,.25)+'" stroke-width="3"/>'),
     I("neon","Neon Üst","Neon Top",700,"#0f172a",c => gv(c,46,22,'<path d="M40 80l20 24 20-24" stroke="#22d3ee" stroke-width="3" fill="none"/>'))
   ],
   ceket:[
@@ -692,7 +763,7 @@ const IT = {
     I("kot","Kot Pantolon","Jeans",0,"#2563eb",c => al(c,72)),
     I("sort","Spor Şort","Sport Shorts",120,"#ef4444",c => al(c,34)),
     I("siyah","Siyah Pantolon","Black Pants",150,"#1f2937",c => al(c,72)),
-    I("etek","Etek","Skirt",150,"#a855f7",c => '<path d="M'+(BX+2)+' 118h'+(BW-4)+'l8 34H'+(BX-6)+'z" fill="'+c+'"/>'),
+    I("etek","Etek","Skirt",150,"#a855f7",c => '<path d="M'+(60-HH)+' 118h'+(2*HH)+'l10 34H'+(60-HH-10)+'z" fill="'+c+'"/>'),
     I("plaj","Plaj Şortu","Beach Shorts",200,"#06b6d4",c => al(c,34,'<circle cx="'+(59-LW/2)+'" cy="138" r="3" fill="#fde047"/><circle cx="'+(61+LW/2)+'" cy="146" r="3" fill="#fde047"/>')),
     I("tayt","Tayt","Leggings",180,"#111827",c => al(c,72)),
     I("kargo","Kargo Pantolon","Cargo Pants",250,"#65a30d",c => al(c,72,'<rect x="'+(62-LW)+'" y="150" width="9" height="12" fill="'+dk(c,.25)+'"/><rect x="'+(49+LW)+'" y="150" width="9" height="12" fill="'+dk(c,.25)+'"/>')),
@@ -728,31 +799,32 @@ const RENKLI = {sac:["Saç rengi","Hair color",SACP],sakal:["Sakal rengi","Beard
 function karakter(k, vb, an) {
   const r = k.r || {}, ten = r.ten || "#f9d5b8", sc = r.sac || "#2b1b12";
   GK = k.cins ? 1 : 0; AN = !!an;
-  BX = GK ? 38 : 31; BW = GK ? 44 : 58; AW = GK ? 11 : 15; LW = GK ? 17 : 22;
-  const NW = GK ? 11 : 17;
-  GZ = r.goz || "#4b2e1e"; HC = sc; TN = ten;
-  const px = BX + BW - 1 + AW / 2, py = 77, ang = [0,0,-150,-170,-145,-170,-150,0];
-  WV = '<animateTransform attributeName="transform" type="rotate" dur="9s" repeatCount="indefinite" keyTimes="0;.55;.62;.70;.78;.86;.93;1" values="' + ang.map(a => a + " " + px + " " + py).join(";") + '"/>';
-  const BOB = AN ? '<animateTransform attributeName="transform" type="translate" dur="3.4s" repeatCount="indefinite" values="0 0;0 -1.8;0 0" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>' : "";
-  const LID = AN ? [51, 69].map(x => '<ellipse cx="' + x + '" cy="43" rx="7" ry="7.5" fill="' + ten + '" opacity="0"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.92;.94;.96;1" dur="4.5s" repeatCount="indefinite"/></ellipse>').join("") : "";
-  const C = (c, id) => r[c] || ob(c, id)[5] || sc, sk = dk(ten, .1);
+  SH = GK ? 22 : 29; WH = GK ? 16 : 24; HH = GK ? 23 : 25; AW = GK ? 11 : 15; LW = GK ? 18 : 22; NK = GK ? 7 : 9;
+  BX = 60 - SH; BW = 2 * SH; CP = "cp" + (++UID);
+  GZ = r.goz || "#4b2e1e"; HC = sc; TN = ten; SKC = dk(ten, .1);
+  const px = 60 + SH - 3 + AW / 2, ang = [0, 0, -150, -170, -145, -170, -150, 0];
+  WV = AN ? '<animateTransform attributeName="transform" type="rotate" dur="9s" repeatCount="indefinite" keyTimes="0;.55;.62;.70;.78;.86;.93;1" values="' + ang.map(a => a + " " + px + " 76").join(";") + '"/>' : "";
+  LK = AN ? '<animateTransform attributeName="transform" type="translate" dur="12s" repeatCount="indefinite" keyTimes="0;.3;.34;.5;.54;.7;.74;1" values="0 0;0 0;1.4 0;1.4 0;-1.4 0;-1.4 0;0 0;0 0"/>' : "";
+  TL = AN ? '<animateTransform attributeName="transform" type="rotate" dur="8s" repeatCount="indefinite" keyTimes="0;.25;.5;.75;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1" values="0 60 64;2 60 64;0 60 64;-1.5 60 64;0 60 64"/>' : "";
+  const BOB = AN ? '<animateTransform attributeName="transform" type="translate" dur="3.4s" repeatCount="indefinite" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" values="0 0;0 -1.8;0 0"/>' : "";
+  const LID = AN ? [51, 69].map(x => '<ellipse cx="' + x + '" cy="44" rx="7" ry="6.5" fill="' + ten + '" opacity="0"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.92;.94;.96;1" dur="4.5s" repeatCount="indefinite"/></ellipse>').join("") : "";
+  const C = (c, id) => r[c] || ob(c, id)[5] || sc;
   const hr = ob("sac", k.sac)[4](C("sac", k.sac)).split("¦");
+  const NW = GK ? 11 : 17, ax = 60 - SH - AW + 3, bx2 = 60 + SH - 3, hd = AW / 2 + 1;
+  const arm = x => '<rect x="' + x + '" y="72" width="' + AW + '" height="56" rx="' + (AW / 2) + '"/><circle cx="' + (x + AW / 2) + '" cy="130" r="' + hd + '"/>';
+  const skin = '<g fill="' + ten + '">' + arm(ax) + ra(arm(bx2)) + '<path d="' + tp(126) + '"/><rect x="' + (59 - LW) + '" y="122" width="' + LW + '" height="74" rx="8"/><rect x="61" y="122" width="' + LW + '" height="74" rx="8"/></g>';
   const face = GK
     ? '<path d="M37 40a23 23 0 0 1 46 0v4q0 11-7 19q-6 6-16 6t-16-6q-7-8-7-19z" fill="' + ten + '"/>'
     : '<path d="M37 40a23 23 0 0 1 46 0v8l-5 14q-3 5-18 5t-18-5l-5-14z" fill="' + ten + '"/>';
-  return '<svg viewBox="' + (vb || "0 -28 120 262") + '" xmlns="http://www.w3.org/2000/svg"><g>' + BOB
-    + (hr[0] || "")
-    + '<rect x="' + (60 - NW / 2) + '" y="56" width="' + NW + '" height="18" fill="' + sk + '"/>'
-    + '<g fill="' + ten + '"><rect x="' + (BX - AW + 1) + '" y="72" width="' + AW + '" height="56" rx="' + (AW / 2) + '"/>'
-    + ra('<rect x="' + (BX + BW - 1) + '" y="72" width="' + AW + '" height="56" rx="' + (AW / 2) + '"/>')
-    + '<rect x="' + BX + '" y="68" width="' + BW + '" height="56" rx="' + (GK ? 14 : 10) + '"/>'
-    + '<rect x="' + (59 - LW) + '" y="122" width="' + LW + '" height="74" rx="8"/><rect x="61" y="122" width="' + LW + '" height="74" rx="8"/></g>'
-    + ob("ayak", k.ayak)[4](C("ayak", k.ayak))
+  const nose = '<path d="M58.6 49q1.4 2 2.8 0" stroke="' + dk(ten, .28) + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  return '<svg viewBox="' + (vb || "0 -28 120 262") + '" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="' + CP + '"><path d="' + tp(132) + '"/></clipPath></defs><g>' + BOB
+    + '<g>' + TL + (hr[0] || "") + '</g>'
+    + '<rect x="' + (60 - NW / 2) + '" y="56" width="' + NW + '" height="18" fill="' + SKC + '"/>'
+    + skin + ob("ayak", k.ayak)[4](C("ayak", k.ayak))
     + ob("alt", k.alt)[4](C("alt", k.alt)) + ob("ust", k.ust)[4](C("ust", k.ust)) + ob("ceket", k.ceket)[4](C("ceket", k.ceket))
-    + '<circle cx="37.5" cy="43" r="4.5" fill="' + ten + '"/><circle cx="82.5" cy="43" r="4.5" fill="' + ten + '"/>' + face
+    + '<g>' + TL + '<circle cx="37.5" cy="43" r="4.5" fill="' + ten + '"/><circle cx="82.5" cy="43" r="4.5" fill="' + ten + '"/>' + face + nose
     + ob("cil", k.cil)[4](C("cil", k.cil)) + ob("sakal", k.sakal)[4](C("sakal", k.sakal)) + ob("yuz", k.yuz)[4]() + LID
-    + (hr[1] || "")
-    + ob("gozluk", k.gozluk)[4](C("gozluk", k.gozluk)) + ob("sapka", k.sapka)[4](C("sapka", k.sapka))
+    + (hr[1] || "") + ob("gozluk", k.gozluk)[4](C("gozluk", k.gozluk)) + ob("sapka", k.sapka)[4](C("sapka", k.sapka)) + '</g>'
     + '</g></svg>';
 }
 function sahne(kucuk) {
@@ -817,7 +889,7 @@ function ozet(b) {
   if (!FIREBASE_AYAR) ac.append(el("span", null, tr2("Hesap sistemi kapalı.", "Accounts are off.")));
   else if (!fb) ac.append(el("span", null, tr2("Hesap sistemine bağlanılamadı (internet ya da Firebase ayarı).", "Could not reach the account system (network or Firebase settings).")));
   else {
-    ac.append(el("span", null, kul ? (tr2("Giriş yapıldı: ", "Signed in: ") + (kul.email || kul.displayName || "")) : tr2("Giriş yaparsan verilerin bulutta saklanır, uzun süre girmesen bile silinmez.", "Sign in to keep your data in the cloud, even if you stay away for a long time.")));
+    ac.append(el("span", null, kul ? (tr2("Giriş yapıldı: ", "Signed in: ") + (kul.email || kul.displayName || "") + (bulutHazir ? "" : " ⏳")) : tr2("Giriş yaparsan verilerin bulutta saklanır, uzun süre girmesen bile silinmez.", "Sign in to keep your data in the cloud, even if you stay away for a long time.")));
     const hb2 = el("button", "tx2", kul ? tr2("Hesabı yönet", "Manage account") : tr2("Giriş yap / Kayıt ol", "Sign in / Sign up")); hb2.type = "button"; hb2.style.marginTop = "8px"; hb2.onclick = hesapModal; ac.append(hb2);
   }
   b.append(ac, el("h2", "bs", "📊 " + tr2("İstatistikler", "Statistics")));
@@ -861,7 +933,7 @@ function duzenle(b) {
 }
 
 // ================= HESAP EKRANLARI =================
-const HM = { "auth/invalid-credential":["E-posta veya şifre hatalı","Wrong email or password"], "auth/wrong-password":["E-posta veya şifre hatalı","Wrong email or password"], "auth/user-not-found":["E-posta veya şifre hatalı","Wrong email or password"], "auth/email-already-in-use":["Bu e-posta zaten kayıtlı, giriş yapmayı dene","Email already registered, try signing in"], "auth/weak-password":["Şifre en az 6 karakter olmalı","Password needs 6+ characters"], "auth/invalid-email":["Geçersiz e-posta","Invalid email"], "auth/missing-password":["Şifreni yaz","Enter your password"], "auth/too-many-requests":["Çok fazla deneme, biraz bekle","Too many attempts, wait a bit"], "auth/network-request-failed":["İnternet bağlantısı yok","No connection"], "auth/unauthorized-domain":["Bu site adresi Firebase > Authentication > Settings > Authorized domains listesinde yok","This domain is not in Firebase Authorized domains"], "auth/operation-not-allowed":["Bu giriş yöntemi Firebase'de açık değil (Authentication > Sign-in method)","This sign-in method is not enabled in Firebase"], "auth/invalid-api-key":["Firebase apiKey hatalı, konsoldan tekrar kopyala","Invalid Firebase apiKey, copy it again from the console"], "auth/api-key-not-valid":["Firebase apiKey hatalı, konsoldan tekrar kopyala","Invalid Firebase apiKey"], "auth/popup-blocked":["Açılır pencere engellendi, izin ver","Popup was blocked, allow popups"], "auth/web-storage-unsupported":["Tarayıcı çerezleri kapalı","Browser storage is disabled"] };
+const HM = { "auth/invalid-credential":["E-posta veya şifre hatalı","Wrong email or password"], "auth/wrong-password":["E-posta veya şifre hatalı","Wrong email or password"], "auth/user-not-found":["E-posta veya şifre hatalı","Wrong email or password"], "auth/email-already-in-use":["Bu e-posta zaten kayıtlı, giriş yapmayı dene","Email already registered, try signing in"], "auth/weak-password":["Şifre en az 6 karakter olmalı","Password needs 6+ characters"], "auth/invalid-email":["Geçersiz e-posta","Invalid email"], "auth/missing-password":["Şifreni yaz","Enter your password"], "auth/too-many-requests":["Çok fazla deneme, biraz bekle","Too many attempts, wait a bit"], "auth/network-request-failed":["İnternet bağlantısı yok","No connection"], "auth/unauthorized-domain":["Bu site adresi Firebase > Authentication > Settings > Authorized domains listesinde yok","This domain is not in Firebase Authorized domains"], "auth/operation-not-allowed":["Bu giriş yöntemi Firebase'de açık değil (Authentication > Sign-in method)","This sign-in method is not enabled in Firebase"], "auth/invalid-api-key":["Firebase apiKey hatalı, konsoldan tekrar kopyala","Invalid Firebase apiKey, copy it again from the console"], "auth/api-key-not-valid":["Firebase apiKey hatalı, konsoldan tekrar kopyala","Invalid Firebase apiKey"], "auth/popup-blocked":["Açılır pencere engellendi, izin ver","Popup was blocked, allow popups"], "auth/web-storage-unsupported":["Tarayıcı çerezleri kapalı","Browser storage is disabled"], "auth/account-exists-with-different-credential":["Bu e-posta başka bir yöntemle kayıtlı","This email uses a different sign-in method"] };
 const hataM = e => { const c = (e && e.code) || "", m = HM[c]; if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return ""; return m ? tr2(m[0], m[1]) : ((e && e.message) || "Error"); };
 function girisFormu(b, bitti) {
   const w = el("div", "gf"), em = document.createElement("input"), pw = document.createElement("input"), hata = el("p", "hata"), bs = [];
@@ -897,7 +969,13 @@ function girisFormu(b, bitti) {
     await fb.a.sendPasswordResetEmail(em.value.trim()); hata.textContent = "📧 " + tr2("Şifre sıfırlama e-postası gönderildi", "Reset email sent"); return false;
   });
   un.style.marginTop = "10px";
-  w.append(em, pw, hata, row, go, un); b.append(w);
+  w.append(em, pw, hata, row);
+  if (GOOGLE_CLIENT_ID) {   // Google'ın kendi düğmesi; popup yöntemi yedek olarak altta kalır
+    const gd = el("div"); gd.style.cssText = "display:flex;justify-content:center;margin-top:10px;min-height:44px"; w.append(gd);
+    gsiYukle().then(ok => { if (!ok) return; gsiHata = m => { hata.textContent = m; }; try { google.accounts.id.renderButton(gd, { theme: "filled_blue", size: "large", text: "continue_with", shape: "pill", width: 260 }); } catch(e) {} });
+    go.className = "tx2"; go.textContent = tr2("Google çalışmıyorsa bunu dene", "If Google fails, try this"); go.style.marginTop = "8px";
+  }
+  w.append(go, el("br"), un); b.append(w);
 }
 function hesapModal() {
   if (!fb) return toast(tr2("Hesap sistemi yüklenemedi", "Account system not available"));
@@ -906,7 +984,7 @@ function hesapModal() {
     if (kul) {
       b.append(el("p", null, kul.email || kul.displayName || ""), el("p", "bh", bson ? tr2("Son eşitleme: ", "Last sync: ") + new Date(bson).toLocaleTimeString(dil) : tr2("Veriler otomatik buluta kaydedilir", "Data is saved to the cloud automatically")));
       const s1 = el("button", "btn", "🔄 " + tr2("Şimdi eşitle", "Sync now")); s1.type = "button";
-      s1.onclick = async () => { try { await bulutCek(); await bulutYaz(); yenile(); profil(); toast("✓"); } catch(e) { toast(hataM(e)); } };
+      s1.onclick = async () => { try { if (!bulutHazir) await bulutSenk(); await bulutYaz(); yenile(); profil(); toast("✓"); } catch(e) { toast(hataM(e)); } };
       const s2 = el("button", "btn alt", tr2("Çıkış yap", "Sign out")); s2.type = "button"; s2.style.marginLeft = "8px";
       s2.onclick = async () => { try { await bulutYaz(); await fb.a.signOut(); mkapat(); } catch(e) { toast(hataM(e)); } };
       b.append(s1, s2);
@@ -915,7 +993,7 @@ function hesapModal() {
 }
 function gpanel() {   // sitenin sağ tarafındaki giriş kutusu
   const g = $("gr2"); let kapali = false; try { kapali = !!sessionStorage.getItem("gk"); } catch(e) {}
-  g.hidden = !(hazir && fb && !kul && !kapali);
+  g.hidden = !(hazir && fb && !kul && !kapali && !acik);
   if (g.hidden || g.firstChild) return;
   g.append(el("h3", null, "☁️ " + tr2("Hesabınla devam et", "Continue with your account")), el("p", "alt", tr2("E-posta gir ya da Google ile devam et. Verilerin bulutta saklanır, hiç kaybolmaz.", "Enter your email or continue with Google. Your data is stored in the cloud.")));
   girisFormu(g, () => { g.hidden = true; });
@@ -983,7 +1061,7 @@ function sonlar() { satir("sonlar","sb","srow",S.sonoyn,"🕘 " + L().son); }
 function favlar() { satir("favs","fvb","frow",S.fav,"❤️ " + L().fav); }
 function favYap(d) {
   const i = S.fav.indexOf(d); if (i < 0) S.fav.push(d); else S.fav.splice(i, 1);
-  kaydet(); liste(); sonlar(); favlar(); if (acik) sayfa(cur);
+  kaydet(); liste(); sonlar(); favlar(); if (acik) { try { sayfa(cur); } catch(e) {} }
 }
 function yenile() { metinler(); arkaPlan(); kategoriler(); hero(); sonlar(); favlar(); liste(); puanYaz(); noktalar(); }
 
@@ -1001,10 +1079,37 @@ function sayfa(o) {
   $("tgr").replaceChildren(...oyunlar.map(kart));
   puanYaz();
 }
-function oyunKur(src) {
-  const f = document.createElement("iframe");
-  f.id = "oyun"; f.allow = "autoplay; fullscreen; gamepad"; f.title = "game"; f.src = src;
+// Oyun penceresi: yeni iframe kurar. Yüklenmezse 6 sn sonra kendini yeniden dener (siyah ekran koruması).
+function oyunKur(src, o) {
+  const f = document.createElement("iframe"), bos = src === "about:blank";
+  f.id = "oyun"; f.allow = "autoplay; fullscreen; gamepad"; f.title = "game";
+  $("fload").hidden = bos;
+  if (!bos) {
+    f.onload = () => { if ($("oyun") !== f) return; f.dataset.ok = "1"; $("fload").hidden = true; sigdirPlan(f, o); };
+    setTimeout(() => { if ($("oyun") === f && !f.dataset.ok && acik) f.src = src + (src.indexOf("?") < 0 ? "?" : "&") + "r=" + Date.now(); }, 6000);
+    setTimeout(() => { if ($("oyun") === f && !f.dataset.ok) $("fload").hidden = true; }, 15000);
+  }
   $("oyun").replaceWith(f);
+  f.src = src;
+}
+// Ekrana sığdırma: oyun ekrandan büyükse (ya da o.w/o.h verilmişse) ölçekleyip ortalar.
+function sigdirPlan(f, o) { sigT.forEach(clearTimeout); sigT = [0, 500, 1500, 3500].map(t => setTimeout(() => sigdir(f, o), t)); }
+function sigdir(f, o) {
+  if (!f || $("oyun") !== f || !acik) return;
+  const p = f.parentNode; if (!p) return;
+  f.style.cssText = "";
+  try {
+    const d = f.contentDocument; if (!d || !d.documentElement) return;
+    const fw = p.clientWidth, fh = p.clientHeight; if (!fw || !fh) return;
+    let W = (o && o.w) || 0, H = (o && o.h) || 0;
+    if (!W || !H) {
+      const e = d.documentElement, bd = d.body;
+      W = Math.max(e.scrollWidth, bd ? bd.scrollWidth : 0); H = Math.max(e.scrollHeight, bd ? bd.scrollHeight : 0);
+      if (W <= fw + 4 && H <= fh + 4) return;
+    }
+    const s = Math.min(fw / W, fh / H);
+    f.style.cssText = "width:" + W + "px;height:" + H + "px;transform-origin:0 0;transform:scale(" + s + ");left:" + Math.max(0, (fw - W * s) / 2) + "px;top:" + Math.max(0, (fh - H * s) / 2) + "px";
+  } catch(e) {}
 }
 function hdKonum() { const h = $("hd"); h.style.left = S.hx + "%"; h.style.top = S.hy + "%"; }
 function hmGoster(v) {
@@ -1016,6 +1121,7 @@ function buyut() {
   const f = $("fr"); f.classList.add("fs"); hdKonum();
   try { const r = f.requestFullscreen || f.webkitRequestFullscreen; if (r) { const s = r.call(f); if (s && s.catch) s.catch(()=>{}); } } catch(e) {}
   try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>{}); } catch(e) {}
+  if (cur) sigdirPlan($("oyun"), cur);
 }
 function kucult() {
   hmGoster(false); $("fr").classList.remove("fs");
@@ -1024,7 +1130,7 @@ function kucult() {
 }
 function gir(o) {
   if (!o || !o.dosya) return;
-  if (hgeri) { setTimeout(() => gir(o), 150); return; }   // önceki çıkışın geçmiş kaydı bitsin, sonra yeni oyun açılsın (siyah ekran düzeltmesi)
+  if (hgeri) { setTimeout(() => gir(o), 150); return; }   // önceki çıkışın geçmiş kaydı bitsin, sonra yeni oyun açılsın
   if (bekle) return;
   if (acik && o === cur) { $("gp").scrollTop = 0; return; }
   const f = fiyat(o), ucret = f > 0 && !S.sahip[o.dosya] ? f : 0;
@@ -1048,11 +1154,14 @@ function basla(o) {
   S.sonoyn = [o.dosya].concat(S.sonoyn.filter(x => x !== o.dosya)).slice(0, 8); kaydet();
   document.body.classList.add("oyunda"); document.body.style.overflow = "hidden";
   $("gp").hidden = false; $("gp").scrollTop = 0; $("gr2").hidden = true;
-  kucult(); sayfa(o); oyunKur(o.dosya); hdKonum();
+  kucult();
+  try { oyunKur(o.dosya, o); } catch(e) { toast("⚠️ " + (e && e.message || "")); }   // önce oyun yüklenir
+  try { sayfa(o); } catch(e) {}                                                       // sayfa süsünde hata olsa bile oyun açılır
+  hdKonum();
   if (!pushed) { try { history.pushState({oyun:1}, ""); pushed = true; } catch(e) {} }
 }
 function kapat(popTan) {
-  acik = false; bekle = false; cur = null; ist = null;
+  acik = false; bekle = false; cur = null; ist = null; sigT.forEach(clearTimeout);
   kucult(); $("gp").hidden = true; $("don").hidden = true;
   document.body.classList.remove("oyunda"); document.body.style.overflow = "";
   oyunKur("about:blank");
@@ -1065,6 +1174,7 @@ function yonKontrol() {
   const dik = dokunmatik() && !yatay();
   if (ist) { if (!dik) { const o = ist; ist = null; $("don").hidden = true; gir(o); } }
   else if (acik) $("don").hidden = !dik;
+  if (acik && cur) { clearTimeout(sigR); sigR = setTimeout(() => sigdir($("oyun"), cur), 250); }
 }
 
 setInterval(() => {   // sitede ve oyunda geçen süre
@@ -1077,6 +1187,7 @@ setInterval(() => {   // sitede ve oyunda geçen süre
     (cur.gorev || []).forEach(g => { if (once < g.dk*60 && S.t[k] >= g.dk*60) { toast("📋 ✓ " + cur.ad); noktalar(); } });
   }
   sy++; if (sy % 10 === 0) kaydet(true);
+  if (sy % 60 === 0) bulutPlan();
   if (!$("pf").hidden && pv === "ozet" && sy % 2 === 0) statYaz();
 }, 1000);
 
@@ -1110,7 +1221,7 @@ hb.addEventListener("pointermove", e => {
   hdKonum();
 });
 hb.addEventListener("pointerup", () => { if (dr && !dr.m) hmGoster($("hm").hidden); else kaydet(true); dr = null; });
-const fsDeg = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) { hmGoster(false); $("fr").classList.remove("fs"); } };
+const fsDeg = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) { hmGoster(false); $("fr").classList.remove("fs"); } if (acik && cur) sigdirPlan($("oyun"), cur); };
 document.addEventListener("fullscreenchange", fsDeg); document.addEventListener("webkitfullscreenchange", fsDeg);
 addEventListener("popstate", () => {
   if (hgeri) { hgeri = false; return; }   // kendi çıkışımızın geri adımı: yeni açılmış oyunu kapatma
@@ -1148,7 +1259,8 @@ function yukle() {
       const gec = Date.now() - bas, son = say >= top || atl || gec > 120000;
       if (gec > 40000) $("atla").hidden = false;
       gos = Math.min(100, gos + ((son ? 100 : Math.min(95, say / top * 100)) - gos) * .15 + (son ? 1 : .05));
-      $("lb").style.width = gos + "%"; $("lt").textContent = L().yuk + " %" + Math.floor(gos);
+      $("lb").style.w
+            $("lb").style.width = gos + "%"; $("lt").textContent = L().yuk + " %" + Math.floor(gos);
       if (son && gos >= 99.9 && gec > 1200) { clearInterval(iv); res(); }
     }, 50);
   });
