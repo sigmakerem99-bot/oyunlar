@@ -168,13 +168,15 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
 .gi .pb{margin-top:6px;flex:none}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .chips .tx2{flex:none}
-.ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin:6px 0}
-.th{background:#0003;border:2px solid var(--line);border-radius:16px;padding:6px 4px 8px;display:grid;gap:4px;justify-items:center;font-size:12px;font-weight:600}
+.ths{display:flex;flex-wrap:nowrap;gap:10px;margin:6px 0;overflow-x:auto;overflow-y:hidden;padding:6px 2px 12px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;cursor:grab;touch-action:pan-x pan-y}
+.ths .th{flex:0 0 110px;width:110px;min-width:110px;background:#0003;border:2px solid var(--line);border-radius:16px;padding:6px 4px 8px;display:grid;gap:4px;justify-items:center;font-size:12px;font-weight:600}
+.chips,.sw{cursor:grab;touch-action:pan-x pan-y}
+.chips.dragging,.ths.dragging,.sw.dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .th.on{border-color:#fff;background:#ffffff22}.th.own{border-color:#22c55e}
 .th .im{width:66px;height:66px;border-radius:12px;background:#0004;overflow:hidden;display:grid;place-items:center}
 .th .im svg{width:100%;height:100%}
 .th .pz{color:#7dd3fc}
-.sw{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.sw{display:flex;gap:7px;flex-wrap:nowrap;justify-content:flex-start;margin:6px 0;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .sw button{width:34px;height:34px;border-radius:50%;border:3px solid #fff4}
 .sw .sec{border-color:#fff;transform:scale(1.14)}
 .inp{width:100%;background:#0004;border:2px solid var(--line);color:#fff;padding:11px 14px;border-radius:14px;font:inherit;font-size:16px;margin-bottom:10px;outline:none}
@@ -224,7 +226,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
   .yan{display:none!important}.gmain{grid-template-columns:minmax(0,1fr)}
   .fr{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
 }
-@media(hover:hover){.chips{flex-wrap:wrap;overflow:visible}}
+@media(hover:hover){.chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -331,6 +333,46 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
 @keyframes dgMeteor{0%{transform:translate(-60px,50px) rotate(-28deg) scale(.5);opacity:0}15%{opacity:.85}75%{opacity:.7}100%{transform:translate(100px,-110vh) rotate(-28deg) scale(1.3);opacity:0}}
 @keyframes dgAurora{0%,100%{transform:translate(-12px,0) scale(.75);filter:hue-rotate(0deg) blur(.2px);opacity:.15}50%{transform:translate(25px,-34px) scale(1.35);filter:hue-rotate(95deg) blur(1px);opacity:.8}}
 @keyframes dgRoyal{0%,100%{transform:rotate(0) scale(.6);filter:brightness(.8);opacity:.13}50%{transform:rotate(180deg) scale(1.5);filter:brightness(2);opacity:.9}}
+/* DesaGames public leaderboard */
+.dg-lb-layer{position:fixed;inset:0;z-index:380000;display:grid;place-items:center;padding:12px;background:#050713df;backdrop-filter:blur(10px)}
+.dg-lb-window{width:min(720px,100%);max-height:min(92dvh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #5964a4;border-radius:24px;background:linear-gradient(155deg,#24245b,#14152f 65%,#111827);box-shadow:0 26px 90px #000b;color:#fff}
+.dg-lb-head{display:flex;align-items:center;gap:12px;padding:17px 18px;border-bottom:1px solid #ffffff20}
+.dg-lb-head-copy{min-width:0;flex:1}.dg-lb-kicker{font-size:10px;font-weight:700;letter-spacing:2px;color:#a5b4fc}.dg-lb-title{font-size:clamp(21px,4vw,29px);line-height:1.15}.dg-lb-sub{font-size:12px;color:#b9b4f0;margin-top:4px}
+.dg-lb-close{width:40px;height:40px;border:1px solid #ffffff2a;border-radius:12px;background:#ffffff0c;font-size:23px;flex:none}
+.dg-lb-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px 0}
+.dg-lb-tab{min-height:44px;border:1px solid #ffffff22;border-radius:12px;background:#ffffff08;color:#c8c9ed;font-weight:700}
+.dg-lb-tab.active{background:linear-gradient(135deg,#3b82f6,#6554d9);border-color:#9bbcff;color:#fff;box-shadow:0 4px 14px #315ac755}
+.dg-lb-body{overflow:auto;overscroll-behavior:contain;padding:12px 16px 16px;min-height:220px}
+.dg-lb-note{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:11px 12px;border:1px solid #ffffff18;border-radius:13px;background:#ffffff08;color:#c4c7e8;font-size:12px;line-height:1.4}
+.dg-lb-note button{flex:none;padding:8px 12px;border:1px solid #a5b4fc77;border-radius:10px;background:#3b82f6;color:#fff;font-weight:700}
+.dg-lb-row{display:grid;grid-template-columns:34px 48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 11px;margin-bottom:8px;border:1px solid #ffffff15;border-radius:14px;background:linear-gradient(100deg,#ffffff0c,#ffffff04)}
+.dg-lb-rank{font-weight:700;text-align:center;color:#b9b4f0;font-variant-numeric:tabular-nums}.dg-lb-row:nth-child(1) .dg-lb-rank{color:#fde68a}.dg-lb-row:nth-child(2) .dg-lb-rank{color:#dbeafe}.dg-lb-row:nth-child(3) .dg-lb-rank{color:#fdba74}
+.dg-lb-avatar{width:46px;height:46px;display:grid;place-items:center;overflow:hidden;border:1px solid #ffffff25;border-radius:12px;background:linear-gradient(145deg,#34346b,#171a36)}.dg-lb-avatar svg{width:100%;height:100%}
+.dg-lb-player{min-width:0}.dg-lb-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dg-lb-caption{font-size:11px;color:#9fa5cf;margin-top:2px}.dg-lb-score{font-weight:700;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:#dbeafe}.dg-lb-empty,.dg-lb-loading{padding:38px 12px;text-align:center;color:#b9b4f0;line-height:1.5}
+.dg-lb-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid #ffffff18;color:#9299c1;font-size:11px}.dg-lb-refresh{padding:8px 12px;border:1px solid #ffffff28;border-radius:10px;background:#ffffff0b;color:#fff;font-weight:600}
+/* Modern leaderboard polish */
+.dg-lb-window{position:relative;border-color:#7785d966;background:radial-gradient(ellipse at 50% -12%,#6477ff35,transparent 48%),linear-gradient(155deg,#202650 0%,#151a35 55%,#101525 100%)}
+.dg-lb-head{background:linear-gradient(90deg,#ffffff08,transparent)}
+.dg-lb-kicker{display:inline-flex;align-items:center;gap:7px;padding:5px 9px;border:1px solid #a5b4fc35;border-radius:999px;background:#8193ff12;color:#c4ceff;letter-spacing:1.6px}
+.dg-lb-title{margin-top:8px;font-weight:800;letter-spacing:-.5px}
+.dg-lb-tabs{gap:10px;padding-top:14px}
+.dg-lb-tab{position:relative;overflow:hidden;transition:background .18s,border-color .18s,transform .18s}
+.dg-lb-tab:active{transform:scale(.985)}
+.dg-lb-tab.active{background:linear-gradient(120deg,#596bff,#7858d8 60%,#4b83d5);border-color:#b7c4ff;box-shadow:0 8px 24px #5368ff35}
+.dg-lb-row{position:relative;min-height:68px;border-color:#ffffff12;background:linear-gradient(105deg,#ffffff0c,#ffffff04);transition:transform .16s,border-color .16s,background .16s}
+.dg-lb-row:hover{transform:translateY(-1px);border-color:#9aaaff55;background:linear-gradient(105deg,#8494ff20,#ffffff06)}
+.dg-lb-row:nth-child(1){border-color:#eacb7866;background:linear-gradient(100deg,#d9ad3b20,#ffffff06 65%)}
+.dg-lb-row:nth-child(2){border-color:#cbd5e166;background:linear-gradient(100deg,#cbd5e115,#ffffff05 65%)}
+.dg-lb-row:nth-child(3){border-color:#d99a6466;background:linear-gradient(100deg,#d99a6418,#ffffff05 65%)}
+.dg-lb-row:nth-child(1) .dg-lb-rank{color:#ffdf83;font-size:16px}.dg-lb-row:nth-child(2) .dg-lb-rank{color:#e3eaff}.dg-lb-row:nth-child(3) .dg-lb-rank{color:#ffc18f}
+.dg-lb-avatar{border-radius:14px;border-color:#ffffff30;box-shadow:inset 0 1px #ffffff12,0 5px 16px #0003}
+.dg-lb-score{padding:8px 10px;border:1px solid #91a5ff25;border-radius:11px;background:#8193ff10;color:#e4e9ff}
+.dg-lb-note{background:linear-gradient(100deg,#7385ff12,#ffffff06);border-color:#8da0ff2b}
+.dg-lb-note button{background:linear-gradient(120deg,#536bff,#7458d7);border-color:#aab8ff88;box-shadow:0 4px 14px #5368ff30}
+.dg-lb-refresh{transition:background .18s,border-color .18s}.dg-lb-refresh:hover{background:#ffffff18;border-color:#aab8ff88}
+.dg-lb-empty,.dg-lb-loading{border:1px dashed #ffffff20;border-radius:16px;background:#ffffff05}
+@media(prefers-reduced-motion:reduce){.dg-lb-row,.dg-lb-tab,.dg-lb-refresh{transition:none}}
+@media(max-width:520px){.dg-lb-layer{padding:6px}.dg-lb-window{border-radius:18px;max-height:96dvh}.dg-lb-head{padding:13px}.dg-lb-tabs{padding:10px 10px 0}.dg-lb-body{padding:10px}.dg-lb-row{grid-template-columns:27px 42px minmax(0,1fr) auto;gap:7px;padding:8px}.dg-lb-avatar{width:40px;height:40px}.dg-lb-score{font-size:12px}.dg-lb-footer{padding:10px}}
 </style>
 
 </head>
@@ -344,6 +386,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
     <button class="dg-store-trigger" id="bmagaza" type="button" aria-label="Dükkanı aç"><span class="dg-store-trigger-icon" aria-hidden="true"><i></i><b></b></span><span class="dg-store-trigger-label">DÜKKAN</span></button>
     <button class="ib" id="bgun" type="button">🎁<i class="nk" id="ngun" hidden></i></button>
     <button class="ib" id="bgor" type="button">📋<i class="nk" id="ngor" hidden></i></button>
+    <button class="ib" id="blider" type="button" aria-label="Liderlik tablosu">🏆</button>
     <button class="ib" id="bayar" type="button">⚙️</button>
     <button class="ib" id="bprof" type="button">👤</button>
   </header>
@@ -399,7 +442,7 @@ const GOOGLE_CLIENT_ID = "899262172203-d2n8aueuf8ns1n098met3i71gl0kmu78.apps.goo
 // Bu kadar gün hiç girilmezse oturum kapanır (veriler bulutta kalır, tekrar girince geri gelir).
 const MAKS = 90 * 864e5;
 
-const KATEGORILER = ["Tümü", "Aksiyon", "Arcade", "Bulmaca", "Yarış", "Spor", "2 Kişilik", "Casual", "Eğlence", "Rahatlatıcı", "Tycoon"];
+const KATEGORILER = ["Tümü", "Aksiyon", "Arcade", "Bulmaca", "Yarış", "Spor", "2 Kişilik", "Casual", "Eğlence"];
 
 // =========================================================================
 // OYUN EKLEMEK İÇİN BİR SATIRI KOPYALA:
@@ -419,7 +462,7 @@ const KATEGORILER = ["Tümü", "Aksiyon", "Arcade", "Bulmaca", "Yarış", "Spor"
 // =========================================================================
 const oyunlar = [
   
-      { ad: "Kedi Balıkçı", dosya: "Kedi Balıkçı 2-1.html", kapak: "oyun1.png", kategori:"Eğlence", yon:"yatay", ikon: "", puan: 0,
+     { ad: "Kedi Balıkçı", dosya: "Kedi Balıkçı 2-1.html", kapak: "oyun1.png", kategori:"Eğlence", yon:"yatay", ikon: "", puan: 0,
       gorev: [ { tr: "10 dakika oyna", en: "Play for 10 minutes", dk: 10, odul: 100 },
                { tr: "30 dakika oyna", en: "Play for 30 minutes", dk: 30, odul: 350 } ] },
     { ad: "Magical King Blocks", dosya: "oyun2.html", kapak: "oyun2.png", kategori: "Bulmaca",  yon:"yatay", ikon: "", puan: 0,
@@ -440,6 +483,8 @@ const oyunlar = [
         gorev: [ { tr: "20 dakika oyna", en: "Play for 20 minutes", dk: 20, odul: 250 } ] },
     { ad: "DesaTank", dosya: "desa11.html", kapak: "file_0000000068308210ba7a6ebacaa6b14f.png", kategori: "Aksiyon", yon:"yatay", ikon: "", puan: 0,
         gorev: [ { tr: "20 dakika oyna", en: "Play for 20 minutes", dk: 20, odul: 250 } ] },
+
+
 ];
 
 const KATL = {
@@ -537,10 +582,27 @@ function idbYaz(j) {
   r.onupgradeneeded = () => r.result.createObjectStore("k");
   r.onsuccess = () => { try { r.result.transaction("k","readwrite").objectStore("k").put(j, "s"); } catch(e) {} };
 }
+// Kod güncellemesi veya hatalı bir kayıt sonrası geri dönüş için son sağlam yerel kopya.
+// Ana kayıt anahtarı "desa" aynı kalır; böylece eski sürümlerin kayıtları da okunur.
+let otomatikYedekGeriYukleniyor = false;
+function otomatikYedekAl(eskiJson) {
+  if (otomatikYedekGeriYukleniyor || !eskiJson) return;
+  try {
+    const son = Number(localStorage.getItem("desa_auto_backup_at") || 0);
+    // En fazla 10 dakikada bir kopya al: geçmiş kayıtları sürekli aynı saniyede ezmeyelim.
+    if (Date.now() - son < 10 * 60 * 1000) return;
+    const eski = JSON.parse(eskiJson);
+    if (!eski || typeof eski !== "object" || Array.isArray(eski)) return;
+    localStorage.setItem("desa_auto_backup", eskiJson);
+    localStorage.setItem("desa_auto_backup_at", String(Date.now()));
+  } catch(e) {}
+}
 const kaydet = yerel => {
   S.ts = Date.now(); if (!yerel) S.rev = (S.rev || 0) + 1;
-  const j = JSON.stringify(S); try { localStorage.setItem("desa", j); } catch(e) {} try { idbYaz(j); } catch(e) {}
-  if (!yerel) bulutPlan();
+  const j = JSON.stringify(S);
+  try { const eski = localStorage.getItem("desa"); if (eski && eski !== j) otomatikYedekAl(eski); localStorage.setItem("desa", j); } catch(e) {}
+  try { idbYaz(j); } catch(e) {}
+  if (!yerel) { bulutPlan(); liderlikPlanla(); }
 };
 function idbOku() {
   return new Promise(res => {
@@ -776,9 +838,28 @@ async function bulutYaz(zorla) {
       // Transaction çakışmada tekrar çalışabilir; burada yalnızca yerel değişkenler kullanılır.
       const snap = await tx.get(ref);
       const data = snap.exists ? snap.data() : null;
+      // Bulut kayıtlarını hem güncel v-string şemasından hem de eski sürümlerin
+      // doğrudan nesne olarak tuttuğu şemalardan okuyabilir. Böylece kod/sürüm
+      // değişince eski hesap kayıtları boş veri sanılıp ezilmez.
       let uzak = null;
       if (data && typeof data.v === "string") {
         try { uzak = JSON.parse(data.v); } catch (e) { uzak = null; }
+      } else if (data && data.v && typeof data.v === "object" && !Array.isArray(data.v)) {
+        uzak = durumKopya(data.v);
+      } else if (data && data.state && typeof data.state === "object") {
+        uzak = durumKopya(data.state);
+      } else if (data && data.data && typeof data.data === "object") {
+        uzak = durumKopya(data.data);
+      } else if (data && (data.p !== undefined || data.t || data.kar || data.sahip || data.dolap)) {
+        // Eski Firestore belgelerinde S alanları kök seviyede bulunabiliyordu.
+        uzak = durumKopya(data);
+      }
+      if (uzak && typeof uzak === "object") {
+        delete uzak.schema; delete uzak.createdAtMs;
+        if (!uzak.t || typeof uzak.t !== "object") uzak.t = {};
+        if (!uzak.p && uzak.crystals !== undefined) uzak.p = uzak.crystals;
+        if (!uzak.ad && uzak.displayName) uzak.ad = uzak.displayName;
+        if (!uzak.kar && uzak.avatar && typeof uzak.avatar === "object") uzak.kar = uzak.avatar;
       }
 
       let merged;
@@ -945,6 +1026,7 @@ async function bulutTekrarDene() {
     const ok = await bulutSenk();
     if (ok && kul && kul.uid === uid) {
       bulutDinle(uid);
+      liderlikPlanla(900);
       uygula();
       return true;
     }
@@ -1029,7 +1111,7 @@ async function fbBaslat() {
       sonYazT();
       const esitlendi = await bulutSenk();
       if (istekNo !== authSeq || !kul || kul.uid !== yeniUid) return;
-      if (esitlendi) bulutDinle(yeniUid);
+      if (esitlendi) { bulutDinle(yeniUid); liderlikPlanla(900); }
 
       if (!oncekiUid && !ilk) {
         toast("👋 " + tr2("Hoş geldin!", "Welcome!"));
@@ -1075,14 +1157,16 @@ const rast = () => oyunlar[Math.floor(Math.random()*oyunlar.length)];
 const sayi = n => (Number(n) || 0).toLocaleString(dil === "tr" ? "tr-TR" : dil);
 const gmetin = g => g[dil] || (dil === "tr" ? g.tr : g.en) || g.en || g.tr || "";
 const dokunmatik = () => matchMedia("(hover:none) and (pointer:coarse)").matches;
-const yatay = () => innerWidth > innerHeight;
+const yatay = () => {
+  try {
+    const tip = screen.orientation && screen.orientation.type;
+    if (tip) return tip.indexOf("landscape") === 0;
+  } catch (e) {}
+  return innerWidth > innerHeight;
+};
 
-// Oyun yönü: Her oyun kendi "yon" ayarını taşır.
-// Eski oyun kayıtlarında bu alan bulunmazsa geriye dönük uyumluluk için yatay varsayılır.
+// Oyun yönü: Her oyun kendi "yon" ayarını taşır; alan yoksa yatay kabul edilir.
 const oyunYonu = o => o && o.yon === "dikey" ? "dikey" : "yatay";
-
-// Dokunmatik cihazlarda ekranın oyun için doğru yönde olup olmadığını kontrol eder.
-// Bilgisayarda yön engeli gösterilmez; oyunlar mevcut masaüstü davranışını korur.
 const yonUygun = o => !dokunmatik() ||
   (oyunYonu(o) === "dikey" ? !yatay() : yatay());
 
@@ -1096,14 +1180,14 @@ function donGoster(o) {
   $("don").hidden = false;
 }
 
-// Destekleyen tarayıcılarda tam ekrana geçildiğinde seçilen oyun yönünü kilitlemeyi dener.
-// Bazı tarayıcılar yön kilidini desteklemez veya yalnızca tam ekranda izin verir; hata yutulur.
+// Tarayıcı izin veriyorsa oyunun yönünü kilitle; desteklenmeyen cihazlarda uyarı katmanı devrededir.
 function yonKilitle(o) {
+  if (!o) return;
   try {
-    if (screen.orientation && screen.orientation.lock) {
+    if (screen.orientation && typeof screen.orientation.lock === "function") {
       const hedef = oyunYonu(o) === "dikey" ? "portrait" : "landscape";
       const istek = screen.orientation.lock(hedef);
-      if (istek && istek.catch) istek.catch(() => {});
+      if (istek && typeof istek.catch === "function") istek.catch(() => {});
     }
   } catch (e) {}
 }
@@ -1114,8 +1198,46 @@ const sure = s => {
   if (m) return m + (t ? " dk " : " min ") + sn + (t ? " sn" : " s");
   return sn + (t ? " sn" : " s");
 };
-function yatayKaydir(e) {   // fare tekerleği ile yatay kaydırma (bilgisayarda sekmeler/satırlar için)
-  e.addEventListener("wheel", ev => { if (e.scrollWidth > e.clientWidth && Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) { e.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false });
+function yatayKaydir(e) {
+  if (!e || e.dataset.yatayKaydir === "1") return;
+  e.dataset.yatayKaydir = "1";
+  e.addEventListener("wheel", ev => {
+    if (e.scrollWidth > e.clientWidth && Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+      e.scrollLeft += ev.deltaY;
+      ev.preventDefault();
+    }
+  }, { passive: false });
+
+  let basili = false, tasindi = false, ilkX = 0, ilkSol = 0;
+  e.addEventListener("mousedown", ev => {
+    if (ev.button !== 0 || e.scrollWidth <= e.clientWidth) return;
+    basili = true; tasindi = false; ilkX = ev.clientX; ilkSol = e.scrollLeft;
+  });
+  window.addEventListener("mousemove", ev => {
+    if (!basili) return;
+    const fark = ev.clientX - ilkX;
+    if (Math.abs(fark) > 5) tasindi = true;
+    if (tasindi) {
+      e.scrollLeft = ilkSol - fark;
+      e.classList.add("dragging");
+      ev.preventDefault();
+    }
+  }, { passive: false });
+  window.addEventListener("mouseup", () => {
+    if (!basili) return;
+    basili = false;
+    e.classList.remove("dragging");
+    if (tasindi) {
+      e.dataset.suruklemeTikiniEngelle = "1";
+      setTimeout(() => { delete e.dataset.suruklemeTikiniEngelle; }, 0);
+    }
+    tasindi = false;
+  });
+  e.addEventListener("click", ev => {
+    if (e.dataset.suruklemeTikiniEngelle === "1") {
+      ev.preventDefault(); ev.stopPropagation();
+    }
+  }, true);
 }
 
 function toast(m) { if (!m) return; const t = $("ts"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
@@ -1517,9 +1639,146 @@ function renkler(c, pal, ad) {
   pal.forEach(v => { const x = el("button", v === cu ? "sec" : ""); x.type = "button"; x.style.background = v; x.setAttribute("aria-label", v); x.onclick = () => { S.kar.r[c] = v; kaydet(); profil(); }; sw.append(x); });
   const ci = document.createElement("input"); ci.type = "color"; ci.value = cu || pal[0]; ci.setAttribute("aria-label", ad);
   ci.style.cssText = "width:34px;height:34px;border:0;background:none;padding:0"; ci.onchange = () => { S.kar.r[c] = ci.value; kaydet(); profil(); };
-  sw.append(ci); w.append(sw);
+  sw.append(ci); yatayKaydir(sw); w.append(sw);
   if (cu && c !== "ten" && c !== "goz") { const x = el("button", "tx2", "↺ " + tr2("Varsayılan renk", "Default color")); x.type = "button"; x.onclick = () => { delete S.kar.r[c]; kaydet(); profil(); }; w.append(x); }
   return w;
+}
+
+
+// ================= KAMUYA AÇIK LİDERLİK TABLOSU =================
+let liderTab = "diamonds", liderKatman = null, liderZamanlayici = 0, liderSonYazim = 0;
+function liderAvatarGuvenli(gelen) {
+  const k = gelen && typeof gelen === "object" ? gelen : {};
+  const sonuc = Object.assign({}, KAR0, { cins: k.cins ? 1 : 0, r: {} });
+  Object.keys(KAR0).forEach(alan => {
+    if (alan === "cins") return;
+    const deger = typeof k[alan] === "string" ? k[alan] : KAR0[alan];
+    sonuc[alan] = IT[alan] && IT[alan].some(o => o[0] === deger) ? deger : KAR0[alan];
+  });
+  const renkAlanlari = new Set(["ten","goz","sac","sakal","gozluk","sapka","ust","ceket","alt","ayak","aks"]);
+  if (k.r && typeof k.r === "object") Object.keys(k.r).forEach(alan => {
+    const deger = k.r[alan];
+    if (renkAlanlari.has(alan) && typeof deger === "string" && /^#[0-9a-fA-F]{6}$/.test(deger)) sonuc.r[alan] = deger;
+  });
+  return sonuc;
+}
+function liderToplamOyunSuresi() {
+  return Math.max(0, Math.floor(oyunlar.reduce((toplam, o) => toplam + Math.max(0, Number(S.t[o.dosya]) || 0), 0)));
+}
+function liderlikVerisi() {
+  const ad = String(S.ad || "").trim().slice(0, 20) || "Oyuncu";
+  return {
+    displayName: ad,
+    avatar: liderAvatarGuvenli(S.kar),
+    diamonds: Math.max(0, Math.floor(Number(S.p) || 0)),
+    totalPlaySeconds: liderToplamOyunSuresi()
+  };
+}
+async function liderlikGuncelle(zorla) {
+  if (!fb || !fb.d || !kul || !bulutHazir || !kul.uid) return false;
+  if (!zorla && Date.now() - liderSonYazim < 45000) return false;
+  const uid = kul.uid, veri = liderlikVerisi();
+  try {
+    await fb.d.collection("leaderboard").doc(uid).set(veri);
+    if (!kul || kul.uid !== uid) return false;
+    liderSonYazim = Date.now();
+    return true;
+  } catch(e) {
+    if (console && console.warn) console.warn("DesaGames liderlik kaydı:", e);
+    return false;
+  }
+}
+function liderlikPlanla(ms) {
+  if (!kul || !bulutHazir) return;
+  clearTimeout(liderZamanlayici);
+  liderZamanlayici = setTimeout(() => liderlikGuncelle(false), Number.isFinite(ms) ? ms : 6500);
+}
+function liderKapat() {
+  if (liderKatman) liderKatman.remove();
+  liderKatman = null;
+}
+function liderSatirlariYaz(body, belgeler, alan) {
+  body.replaceChildren();
+  if (!belgeler.length) {
+    body.append(el("div", "dg-lb-empty", tr2("Henüz sıralamada oyuncu yok. İlk sıralamaya sen gir!", "No players are ranked yet. Be the first to join!")));
+    return;
+  }
+  belgeler.forEach((d, i) => {
+    const veri = d.data || {}, satir = el("div", "dg-lb-row");
+    const sira = el("div", "dg-lb-rank", i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : "#" + (i + 1));
+    const avatar = el("div", "dg-lb-avatar");
+    try { avatar.innerHTML = karakter(liderAvatarGuvenli(veri.avatar), null, false); }
+    catch(e) { avatar.textContent = "👤"; }
+    const oyuncu = el("div", "dg-lb-player");
+    const isim = el("div", "dg-lb-name", String(veri.displayName || "Oyuncu").slice(0, 20));
+    const aciklama = el("div", "dg-lb-caption", alan === "diamonds" ? tr2("Kristal sıralaması", "Crystal ranking") : tr2("Toplam oyun süresi", "Total playtime"));
+    oyuncu.append(isim, aciklama);
+    const miktar = alan === "diamonds"
+      ? "💎 " + sayi(Math.max(0, Math.floor(Number(veri.diamonds) || 0)))
+      : "⏱️ " + sure(Math.max(0, Math.floor(Number(veri.totalPlaySeconds) || 0)));
+    satir.append(sira, avatar, oyuncu, el("div", "dg-lb-score", miktar));
+    body.append(satir);
+  });
+}
+async function liderListeYukle() {
+  if (!liderKatman) return;
+  const body = liderKatman.querySelector(".dg-lb-body");
+  const seciliSekme = liderTab;
+  const alan = seciliSekme === "diamonds" ? "diamonds" : "totalPlaySeconds";
+  body.replaceChildren(el("div", "dg-lb-loading", "⏳ " + tr2("Sıralama yükleniyor...", "Loading leaderboard...")));
+  if (!fb || !fb.d) {
+    body.replaceChildren(el("div", "dg-lb-empty", tr2("Liderlik tablosu için internet bağlantısı gerekli. Sayfayı yenileyip tekrar dene.", "An internet connection is required for the leaderboard. Reload and try again.")));
+    return;
+  }
+  try {
+    const sonuc = await fb.d.collection("leaderboard").orderBy(alan, "desc").limit(10).get();
+    if (!liderKatman || seciliSekme !== liderTab) return;
+    const belgeler = sonuc.docs.map(doc => ({ id: doc.id, data: doc.data() }))
+      .filter(x => x.data && typeof x.data.displayName === "string");
+    liderSatirlariYaz(body, belgeler, seciliSekme);
+  } catch(e) {
+    if (!liderKatman) return;
+    body.replaceChildren(el("div", "dg-lb-empty", tr2("Sıralama alınamadı. Firebase kurallarını ve internet bağlantısını kontrol et.", "Could not load the leaderboard. Check Firebase rules and your connection.")));
+    if (console && console.warn) console.warn("DesaGames liderlik okuma:", e);
+  }
+}
+function liderSekmeGoster(alan) {
+  liderTab = alan;
+  if (!liderKatman) return;
+  liderKatman.querySelectorAll(".dg-lb-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === alan));
+  liderListeYukle();
+}
+async function liderAc() {
+  liderKapat();
+  liderKatman = el("div", "dg-lb-layer");
+  liderKatman.setAttribute("role", "dialog");
+  liderKatman.setAttribute("aria-modal", "true");
+  liderKatman.setAttribute("aria-label", tr2("Liderlik tablosu", "Leaderboard"));
+  const pencere = el("section", "dg-lb-window");
+  const baslik = el("header", "dg-lb-head"), kopya = el("div", "dg-lb-head-copy");
+  kopya.append(el("div", "dg-lb-kicker", "DESAGAMES / GLOBAL RANKING"), el("h2", "dg-lb-title", "🏆 " + tr2("Liderlik Tablosu", "Leaderboard")), el("p", "dg-lb-sub", tr2("En çok kristal ve en uzun oyun süresi", "Most crystals and longest playtime")));
+  const kapat = el("button", "dg-lb-close", "×"); kapat.type = "button"; kapat.setAttribute("aria-label", tr2("Kapat", "Close")); kapat.onclick = liderKapat;
+  baslik.append(kopya, kapat);
+  const sekmeler = el("div", "dg-lb-tabs");
+  const kristal = el("button", "dg-lb-tab", "💎 " + tr2("En Çok Kristal", "Most Crystals")); kristal.type = "button"; kristal.dataset.tab = "diamonds";
+  const sureTab = el("button", "dg-lb-tab", "⏱️ " + tr2("En Çok Oynayan", "Most Playtime")); sureTab.type = "button"; sureTab.dataset.tab = "time";
+  kristal.onclick = () => liderSekmeGoster("diamonds"); sureTab.onclick = () => liderSekmeGoster("time"); sekmeler.append(kristal, sureTab);
+  const body = el("div", "dg-lb-body");
+  const not = el("div", "dg-lb-note");
+  const notYazi = el("span", null, kul ? tr2("Profilindeki isim ve avatar sıralamada kullanılır.", "Your profile name and avatar are used in the ranking.") : tr2("Liderlik tablosuna katılmak için hemen giriş yap!", "Sign in now to join the leaderboard!"));
+  not.append(notYazi);
+  if (!kul) { const gir = el("button", null, tr2("Giriş yap", "Sign in")); gir.type = "button"; gir.onclick = () => { liderKapat(); hesapModal(); }; not.append(gir); }
+  const alt = el("footer", "dg-lb-footer");
+  alt.append(el("span", null, tr2("İlk 10 oyuncu gösterilir", "Top 10 players are shown")));
+  const yenileBtn = el("button", "dg-lb-refresh", "↻ " + tr2("Yenile", "Refresh")); yenileBtn.type = "button"; yenileBtn.onclick = () => { if (kul && bulutHazir) liderlikGuncelle(true).then(liderListeYukle); else liderListeYukle(); };
+  alt.append(yenileBtn);
+  pencere.append(baslik, sekmeler, body, not, alt);
+  liderKatman.append(pencere);
+  liderKatman.addEventListener("click", e => { if (e.target === liderKatman) liderKapat(); });
+  document.body.append(liderKatman);
+  liderKatman.querySelectorAll(".dg-lb-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === liderTab));
+  if (kul && bulutHazir) liderlikGuncelle(true).then(liderListeYukle);
+  else liderListeYukle();
 }
 
 // ================= PROFİL =================
@@ -1566,18 +1825,37 @@ function ozet(b) {
   if (!FIREBASE_AYAR) ac.append(el("span", null, tr2("Hesap sistemi kapalı.", "Accounts are off.")));
   else if (!fb) ac.append(el("span", null, tr2("Hesap sistemine bağlanılamadı (internet ya da Firebase ayarı).", "Could not reach the account system (network or Firebase settings).")));
   else {
-    ac.append(el("span", null, kul ? (tr2("Giriş yapıldı: ", "Signed in: ") + (kul.email || kul.phoneNumber || kul.displayName || "") + (bulutHazir ? "" : " ⏳")) : tr2("Giriş yaparsan verilerin bulutta saklanır, uzun süre girmesen bile silinmez.", "Sign in to keep your data in the cloud, even if you stay away for a long time.")));
+    ac.append(el("span", null, kul ? (tr2("Giriş yapıldı: ", "Signed in: ") + (kul.email || kul.displayName || "") + (bulutHazir ? "" : " ⏳")) : tr2("Giriş yaparsan verilerin bulutta saklanır, uzun süre girmesen bile silinmez.", "Sign in to keep your data in the cloud, even if you stay away for a long time.")));
     const hb2 = el("button", "tx2", kul ? tr2("Hesap ayarları", "Account settings") : tr2("Giriş yap / Kayıt ol", "Sign in / Sign up")); hb2.type = "button"; hb2.style.marginTop = "8px"; hb2.onclick = hesapModal; ac.append(hb2);
   }
   b.append(ac, el("h2", "bs", "📊 " + tr2("İstatistikler", "Statistics")));
   const tl = el("div", "tiles"); tl.id = "sttl"; const gl = el("div", "gl"); gl.id = "stgl";
   b.append(tl, el("h2", "bs", "🎮 " + tr2("Oyun Detayları", "Game Details")), gl);
   statYaz();
-  const yd = el("div", "ren"); yd.style.marginTop = "16px";
-  const b1 = el("button", "tx", "💾 " + t.yed1), b2 = el("button", "tx", "📥 " + t.yed2); b1.type = b2.type = "button";
+  const yd = el("div", "ren"); yd.style.cssText = "margin-top:16px;flex-wrap:wrap";
+  const b1 = el("button", "tx", "💾 " + t.yed1), b2 = el("button", "tx", "📥 " + t.yed2);
+  const b3 = el("button", "tx", "↩ " + tr2("Otomatik yedek", "Auto backup"));
+  b1.type = b2.type = b3.type = "button";
   b1.onclick = () => { const c = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); try { navigator.clipboard.writeText(c).then(() => toast("✓")); } catch(e) { prompt("Kod", c); } };
   b2.onclick = () => { const c = prompt(t.yedp); if (!c) return; try { Object.assign(S, JSON.parse(decodeURIComponent(escape(atob(c.trim()))))); veriDuzelt(); kaydet(); yenile(); profil(); toast("✓"); } catch(e) { toast("✕"); } };
-  yd.append(b1, b2); b.append(yd);
+  b3.onclick = () => {
+    let y = null;
+    try { y = JSON.parse(localStorage.getItem("desa_auto_backup") || "null"); } catch(e) {}
+    if (!y || typeof y !== "object" || Array.isArray(y)) return toast(tr2("Henüz otomatik yedek yok.", "No automatic backup yet."));
+    if (y.uid && S.uid && y.uid !== S.uid) return toast(tr2("Bu yedek farklı bir hesaba ait.", "This backup belongs to another account."));
+    if (!confirm(tr2("Son otomatik yedek yüklensin mi? Mevcut ilerlemen bu yedekteki sürümle değiştirilecek.", "Restore the latest automatic backup? Current progress will be replaced by this backup."))) return;
+    try {
+      S = Object.assign({}, JSON.parse(JSON.stringify(S0)), y);
+      veriDuzelt();
+      otomatikYedekGeriYukleniyor = true;
+      kaydet(true);
+      otomatikYedekGeriYukleniyor = false;
+      yenile(); profil();
+      if (kul && bulutHazir) esitle(true);
+      toast("✓ " + tr2("Yedek geri yüklendi", "Backup restored"));
+    } catch(e) { otomatikYedekGeriYukleniyor = false; toast("✕"); }
+  };
+  yd.append(b1, b2, b3); b.append(yd);
 }
 function duzenle(b) {
   const k = S.kar, top = el("div", "ptop"), bk = el("button", "tx2", "← " + tr2("Profil", "Profile")); bk.type = "button"; bk.onclick = () => { pv = "ozet"; profil(); };
@@ -1603,6 +1881,7 @@ function duzenle(b) {
       x.append(im, el("span", null, tr2(o[1], o[2])), el("span", sahip ? "" : "pz", sec ? "✔" : sahip ? "" : "💎 " + o[3]));
       x.onclick = () => esya(sek, o); g.append(x);
     });
+    yatayKaydir(g);
     b.append(g);
     if (RENKLI[sek]) b.append(renkler(sek, RENKLI[sek][2], tr2(RENKLI[sek][0], RENKLI[sek][1])));
   }
@@ -1610,7 +1889,25 @@ function duzenle(b) {
 }
 
 // ================= HESAP EKRANLARI =================
-const HM = { "auth/invalid-credential":["E-posta veya şifre hatalı","Wrong email or password"], "auth/wrong-password":["E-posta veya şifre hatalı","Wrong email or password"], "auth/user-not-found":["E-posta veya şifre hatalı","Wrong email or password"], "auth/email-already-in-use":["Bu e-posta zaten kayıtlı, giriş yapmayı dene","Email already registered, try signing in"], "auth/weak-password":["Şifre en az 6 karakter olmalı","Password needs 6+ characters"], "auth/invalid-email":["Geçersiz e-posta","Invalid email"], "auth/missing-password":["Şifreni yaz","Enter your password"], "auth/too-many-requests":["Çok fazla deneme, biraz bekle","Too many attempts, wait a bit"], "auth/network-request-failed":["İnternet bağlantısı yok","No connection"], "auth/unauthorized-domain":["Bu site adresi Firebase > Authentication > Settings > Authorized domains listesinde yok","This domain is not in Firebase Authorized domains"], "auth/operation-not-allowed":["Bu giriş yöntemi Firebase'de açık değil (Authentication > Sign-in method)","This sign-in method is not enabled in Firebase"], "auth/invalid-api-key":["Firebase apiKey hatalı, konsoldan tekrar kopyala","Invalid Firebase apiKey, copy it again from the console"], "auth/api-key-not-valid":["Firebase apiKey hatalı, konsoldan tekrar kopyala","Invalid Firebase apiKey"], "auth/popup-blocked":["Açılır pencere engellendi, izin ver","Popup was blocked, allow popups"], "auth/web-storage-unsupported":["Tarayıcı çerezleri kapalı","Browser storage is disabled"], "auth/account-exists-with-different-credential":["Bu e-posta başka bir yöntemle kayıtlı","This email uses a different sign-in method"], "auth/invalid-phone-number":["Telefon numarası geçersiz. +90 ile başlayıp yaz, örnek: +905551234567","Invalid phone number. Start with country code, e.g. +905551234567"], "auth/missing-phone-number":["Telefon numarasını yaz","Enter your phone number"], "auth/invalid-verification-code":["SMS kodu hatalı","Wrong SMS code"], "auth/code-expired":["SMS kodunun süresi doldu, yeni kod iste","SMS code expired, request a new one"], "auth/credential-already-in-use":["Bu telefon başka bir hesaba bağlı","This phone is linked to another account"], "auth/provider-already-linked":["Bu yöntem zaten bağlı","Already linked"], "auth/requires-recent-login":["Güvenlik için çıkış yapıp tekrar giriş yap, sonra dene","For security, sign in again and retry"], "auth/quota-exceeded":["SMS limiti doldu, sonra tekrar dene","SMS quota exceeded, try later"], "auth/captcha-check-failed":["Güvenlik doğrulaması başarısız, sayfayı yenile","Security check failed, reload the page"], "auth/billing-not-enabled":["SMS gönderimi için Firebase faturalandırması (Blaze) açılmalı","SMS needs Firebase billing (Blaze plan)"] };
+const HM = {
+  "auth/invalid-credential": ["E-posta veya şifre hatalı", "Wrong email or password"],
+  "auth/wrong-password": ["E-posta veya şifre hatalı", "Wrong email or password"],
+  "auth/user-not-found": ["E-posta veya şifre hatalı", "Wrong email or password"],
+  "auth/email-already-in-use": ["Bu e-posta zaten kayıtlı, giriş yapmayı dene", "Email already registered, try signing in"],
+  "auth/weak-password": ["Şifre en az 6 karakter olmalı", "Password needs 6+ characters"],
+  "auth/invalid-email": ["Geçersiz e-posta", "Invalid email"],
+  "auth/missing-password": ["Şifreni yaz", "Enter your password"],
+  "auth/too-many-requests": ["Çok fazla deneme, biraz bekle", "Too many attempts, wait a bit"],
+  "auth/network-request-failed": ["İnternet bağlantısı yok", "No connection"],
+  "auth/unauthorized-domain": ["Bu site adresi Firebase > Authentication > Settings > Authorized domains listesinde yok", "This domain is not in Firebase Authorized domains"],
+  "auth/operation-not-allowed": ["Bu giriş yöntemi Firebase'de açık değil (Authentication > Sign-in method)", "This sign-in method is not enabled in Firebase"],
+  "auth/invalid-api-key": ["Firebase apiKey hatalı, konsoldan tekrar kopyala", "Invalid API key, copy it again from the console"],
+  "auth/api-key-not-valid": ["Firebase apiKey hatalı, konsoldan tekrar kopyala", "Invalid API key"],
+  "auth/popup-blocked": ["Açılır pencere engellendi, izin ver", "Popup was blocked, allow popups"],
+  "auth/web-storage-unsupported": ["Tarayıcı çerezleri kapalı", "Browser storage is disabled"],
+  "auth/account-exists-with-different-credential": ["Bu e-posta başka bir yöntemle kayıtlı", "This email uses a different sign-in method"],
+  "auth/requires-recent-login": ["Güvenlik için çıkış yapıp tekrar giriş yap, sonra dene", "For security, sign in again and retry"]
+};
 const hataM = e => { const c = (e && e.code) || "", m = HM[c]; if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return ""; return m ? tr2(m[0], m[1]) : ((e && e.message) || "Error"); };
 const sifreVar = () => !!(kul && kul.providerData.some(p => p.providerId === "password"));
 const googleVar = () => !!(kul && kul.providerData.some(p => p.providerId === "google.com"));
@@ -1667,11 +1964,17 @@ function girisFormu(b, bitti) {
   const gd = el("div");
   gd.style.cssText = "display:flex;justify-content:center;margin-top:12px;min-height:44px";
   const popup = () => gd.replaceChildren(mk("G  " + tr2("Google ile devam et", "Continue with Google"), "btn", async () => {
+    // Eski çalışan DesaGames sürümündeki Google OAuth akışı.
+    // Web Client ID yukarıdaki GOOGLE_CLIENT_ID sabitinde tutulur.
     const p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: "select_account" });
     try {
       await fb.a.signInWithPopup(p);
     } catch (e) {
-      if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+      // Mobil tarayıcı / popup engeli durumunda eski sürümdeki redirect yedeği.
+      if (e.code === "auth/popup-blocked" ||
+          e.code === "auth/operation-not-supported-in-this-environment" ||
+          e.code === "auth/web-storage-unsupported") {
         await fb.a.signInWithRedirect(p);
         return false;
       }
@@ -1705,9 +2008,7 @@ function girisFormu(b, bitti) {
   b.append(w);
 }
 
-// Şifre kurtarma ilk olarak kullanıcının e-postasına erişip erişemediğini sorar.
-// Erişebiliyorsa Firebase'in hazır şifre sıfırlama e-postasını gönderir.
-// Erişemiyorsa yalnızca önceden hesaba bağlanmış telefon numarasıyla SMS akışına geçer.
+// Şifre sıfırlama yalnızca Firebase'in e-posta bağlantısıyla yapılır.
 function sifreKurtarmaSor(ilkEposta) {
   if (!fb) return toast(tr2("Hesap sistemi yüklenemedi", "Account system not available"));
   modal(b => {
@@ -1720,20 +2021,9 @@ function sifreKurtarmaSor(ilkEposta) {
     mail.setAttribute("aria-label", "Email");
     mail.value = ilkEposta || "";
 
-    b.append(
-      el("h2", null, "🔑 " + tr2("Şifremi unuttum", "Forgot password")),
-      el("p", "bh", tr2("Hesabına bağlı e-postaya erişebiliyor musun?", "Can you access the email linked to your account?")),
-      mail
-    );
-
-    const row = el("div", "row");
-    row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0";
-    const evet = el("button", "btn", tr2("Evet, e-postaya erişimim var", "Yes, I can access my email"));
-    const hayir = el("button", "btn alt", "📱 " + tr2("Hayır, telefonla devam et", "No, continue by phone"));
-    evet.style.flex = hayir.style.flex = "1 1 180px";
-    evet.type = hayir.type = "button";
-
-    evet.onclick = async () => {
+    const gonder = el("button", "btn", tr2("Sıfırlama bağlantısı gönder", "Send reset link"));
+    gonder.type = "button";
+    gonder.onclick = async () => {
       const adres = mail.value.trim();
       hata.textContent = "";
       if (!adres) {
@@ -1741,79 +2031,30 @@ function sifreKurtarmaSor(ilkEposta) {
         mail.focus();
         return;
       }
-      evet.disabled = true;
-      hayir.disabled = true;
+      gonder.disabled = true;
       try {
-        // Firebase bu adreste kayıtlı hesaba standart sıfırlama bağlantısını otomatik yollar.
         await fb.a.sendPasswordResetEmail(adres);
         hata.textContent = "📧 " + tr2(
-          "Sıfırlama bağlantısı gönderildi. Gelen kutunu ve spam klasörünü kontrol et.",
-          "A reset link was sent. Check your inbox and spam folder."
+          "Sıfırlama bağlantısı e-postana gönderildi. Gelen kutunu ve spam klasörünü kontrol et.",
+          "A reset link was sent to your email. Check your inbox and spam folder."
         );
-        evet.textContent = tr2("E-posta gönderildi", "Email sent");
+        gonder.textContent = tr2("E-posta gönderildi", "Email sent");
       } catch (e) {
         hata.textContent = hataM(e);
-        evet.disabled = false;
-        hayir.disabled = false;
+        gonder.disabled = false;
       }
     };
 
-    hayir.onclick = () => {
-      // Telefon numarası ilk girişte sorulmaz; yalnızca hesapta önceden bağlıysa kullanılır.
-      telefonSifirla();
-    };
-
-    row.append(evet, hayir);
     const geri = el("button", "tx2", tr2("Geri", "Back"));
     geri.type = "button";
     geri.style.marginTop = "8px";
     geri.onclick = () => mkapat();
-    b.append(hata, row, geri, el("p", "nt", tr2(
-      "Telefonla kurtarma için numaranın daha önce hesap ayarlarından eklenmiş olması gerekir.",
-      "Phone recovery works only when a phone number was linked earlier in account settings."
-    )));
-  });
-}
 
-// --- Telefonla doğrulama (SMS) ---
-let rcv = null;
-function rcvKur(kap) {
-  try { if (rcv) rcv.clear(); } catch (e) {}
-  rcv = new firebase.auth.RecaptchaVerifier(kap, { size: "invisible" });
-  return rcv;
-}
-function telefonAdimlari(b, baslik, gonder, tamam) {   // ortak: numara gir -> kod gir
-  const hata = el("p", "hata"), kap = el("div"), tel = document.createElement("input"), kod = document.createElement("input");
-  tel.type = "tel"; tel.placeholder = "+905551234567"; tel.autocomplete = "tel"; tel.className = "inp"; tel.setAttribute("aria-label", "Phone");
-  kod.type = "text"; kod.inputMode = "numeric"; kod.placeholder = tr2("SMS kodu", "SMS code"); kod.className = "inp"; kod.hidden = true; kod.setAttribute("aria-label", "SMS code");
-  const g = el("button", "btn", tr2("Kod gönder", "Send code")), o = el("button", "btn", tr2("Doğrula", "Verify")); g.type = o.type = "button"; o.hidden = true;
-  let onay = null;
-  const calis = async (f, btn) => { hata.textContent = ""; btn.disabled = true; try { await f(); } catch (e) { hata.textContent = hataM(e); try { if (rcv) rcv.clear(); } catch (x) {} } btn.disabled = false; };
-  g.onclick = () => calis(async () => {
-    const n = tel.value.replace(/\s|-/g, ""); if (!/^\+\d{8,15}$/.test(n)) { hata.textContent = tr2("Numarayı +90 ile başlayarak yaz: +905551234567", "Use international format: +905551234567"); return; }
-    onay = await gonder(n, rcvKur(kap)); tel.hidden = true; g.hidden = true; kod.hidden = false; o.hidden = false; hata.textContent = "📩 " + tr2("Kod gönderildi", "Code sent");
-  }, g);
-  o.onclick = () => calis(async () => { if (!kod.value.trim()) { hata.textContent = tr2("Kodu yaz", "Enter the code"); return; } await tamam(await onay.confirm(kod.value.trim())); }, o);
-  b.append(el("h2", null, baslik), tel, kod, hata, g, o, kap);
-}
-function telefonSifirla() {
-  if (!fb) return toast(tr2("Hesap sistemi yüklenemedi", "Account system not available"));
-  modal(b => {
-    telefonAdimlari(b, "📱 " + tr2("Telefonla şifre sıfırla", "Reset by phone"), (n, v) => fb.a.signInWithPhoneNumber(n, v), async r => {
-      if (r.additionalUserInfo && r.additionalUserInfo.isNewUser) {   // bu numara hiçbir hesaba bağlı değil: boş hesap açılmasın
-        try { await r.user.delete(); } catch (e) { await fb.a.signOut(); }
-        throw { message: tr2("Bu telefon hiçbir hesaba bağlı değil. Hesap ayarlarından telefonunu önceden eklemiş olman gerekir.", "This phone isn't linked to any account. You must add it in account settings beforehand.") };
-      }
-      // SMS doğrulaması, numaranın önceden bağlı olduğu hesabın oturumunu açar.
-      // onAuthStateChanged tamamlanmış olsun ya da olmasın, doğrulanan kullanıcıyı şifre ekranına aktar.
-      if (r && r.user) {
-        try { await r.user.reload(); } catch (e) {}
-        kul = fb.a.currentUser || r.user;
-      }
-      mkapat();
-      sifreModal(true);
-    });
-    b.append(el("p", "bh", tr2("Sadece daha önce hesabına eklediğin telefon çalışır.", "Works only for a phone you added to your account earlier.")));
+    b.append(
+      el("h2", null, "🔑 " + tr2("Şifremi unuttum", "Forgot password")),
+      el("p", "bh", tr2("Hesabına bağlı e-posta adresini gir. Sana şifre sıfırlama bağlantısı göndereceğiz.", "Enter the email linked to your account. We will send you a password reset link.")),
+      mail, hata, gonder, geri
+    );
   });
 }
 
@@ -1848,7 +2089,7 @@ function hesapModal() {
     b.append(el("h2", null, "☁️ " + tr2("Hesap", "Account")));
     if (!kul) return girisFormu(b, mkapat);
     b.append(
-      el("p", null, kul.email || kul.displayName || kul.phoneNumber || ""),
+      el("p", null, kul.email || kul.displayName || ""),
       el("p", "bh", bson
         ? tr2("Son bulut eşitlemesi: ", "Last cloud sync: ") + new Date(bson).toLocaleTimeString(dil)
         : tr2("Bulut eşitlemesi henüz tamamlanmadı", "Cloud sync has not completed yet")),
@@ -1882,15 +2123,7 @@ function hesapModal() {
     b.append(s1, s2);
     const sf = el("button", "tx2", "🔑 " + (sifreVar() ? tr2("Şifreyi değiştir", "Change password") : tr2("Şifre belirle", "Create a password"))); sf.type = "button"; sf.style.cssText = "display:block;margin:16px auto 0"; sf.onclick = () => sifreModal(true);
     b.append(sf);
-    // Telefon numarası (şifre sıfırlama için yedek)
-    const ph = el("div", "tile"); ph.style.cssText = "margin-top:14px;text-align:left";
-    ph.append(el("b", null, "📱 " + tr2("Telefon numarası", "Phone number")), el("span", null, kul.phoneNumber ? kul.phoneNumber : tr2("Ekli değil. E-postana ulaşamazsan şifreni telefonla sıfırlamak için ekle.", "Not added. Add it to reset your password by phone if you lose email access.")));
-    const pb2 = el("button", "tx2", kul.phoneNumber ? tr2("Telefonu kaldır", "Remove phone") : tr2("Telefon ekle", "Add phone")); pb2.type = "button"; pb2.style.marginTop = "8px";
-    pb2.onclick = async () => {
-      if (kul.phoneNumber) { try { await kul.unlink("phone"); await kul.reload(); toast("✓"); hesapModal(); } catch (e) { toast(hataM(e)); } return; }
-      modal(bb => telefonAdimlari(bb, "📱 " + tr2("Telefon ekle", "Add phone"), (n, v) => kul.linkWithPhoneNumber(n, v), async () => { await kul.reload(); toast("✓ " + tr2("Telefon eklendi", "Phone added")); hesapModal(); }));
-    };
-    ph.append(pb2); b.append(ph);
+
   });
 }
 
@@ -1936,7 +2169,7 @@ function metinler() {
   const t = L();
   document.documentElement.lang = dil;
   $("ara").placeholder = t.ara; $("ara").setAttribute("aria-label", t.ara);
-  $("bgun").setAttribute("aria-label", t.gunluk); $("bgor").setAttribute("aria-label", t.gorev); $("bayar").setAttribute("aria-label", t.ayar); $("bprof").setAttribute("aria-label", t.prof);
+  $("bgun").setAttribute("aria-label", t.gunluk); $("bgor").setAttribute("aria-label", t.gorev); $("blider").setAttribute("aria-label", tr2("Liderlik tablosu", "Leaderboard")); $("bayar").setAttribute("aria-label", t.ayar); $("bprof").setAttribute("aria-label", t.prof);
   $("tb").textContent = "🎮 " + t.tum; $("dp").textContent = t.don; $("dv").textContent = t.vaz;
   const atlaDugmesi = $("atla"); if (atlaDugmesi) atlaDugmesi.textContent = t.atl; // Yükleme ekranı kaldırıldıktan sonra da dil/yenileme işlemleri hata vermez.
   $("alt").textContent = "© " + new Date().getFullYear() + " DesaGames · " + t.alt;
@@ -2087,6 +2320,7 @@ function basla(o) {
   document.body.classList.add("oyunda"); document.body.style.overflow = "hidden";
   $("gp").hidden = false; $("gp").scrollTop = 0;
   kucult();
+  yonKilitle(o);
   try { oyunKur(o.dosya, o); } catch(e) { toast("⚠️ " + (e && e.message || "")); }   // önce oyun yüklenir
   try { sayfa(o); } catch(e) {}                                                       // sayfa süsünde hata olsa bile oyun açılır
   hdKonum();
@@ -2094,7 +2328,9 @@ function basla(o) {
 }
 function kapat(popTan) {
   acik = false; bekle = false; cur = null; ist = null; sigT.forEach(clearTimeout);
-  kucult(); $("gp").hidden = true; $("don").hidden = true; $("don").classList.remove("dikey");
+  kucult();
+  try { if (screen.orientation && typeof screen.orientation.unlock === "function") screen.orientation.unlock(); } catch (e) {}
+  $("gp").hidden = true; $("don").hidden = true; $("don").classList.remove("dikey");
   document.body.classList.remove("oyunda"); document.body.style.overflow = "";
   oyunKur("about:blank");
   if (pushed && !popTan) { hgeri = true; setTimeout(() => { hgeri = false; }, 900); try { history.back(); } catch(e) { hgeri = false; } }
@@ -2114,7 +2350,10 @@ function yonKontrol() {
       donGoster(ist);
     }
   } else if (acik && cur) {
-    if (!yonUygun(cur)) donGoster(cur);
+    const yanlisYon = !yonUygun(cur);
+    const oyunFrame = $("oyun");
+    if (oyunFrame) oyunFrame.style.pointerEvents = yanlisYon ? "none" : "";
+    if (yanlisYon) donGoster(cur);
     else {
       $("don").hidden = true;
       $("don").classList.remove("dikey");
@@ -2136,6 +2375,7 @@ setInterval(() => {   // sitede ve oyunda geçen süre
     (cur.gorev || []).forEach(g => { if (once < g.dk*60 && S.t[k] >= g.dk*60) { toast("📋 ✓ " + cur.ad); noktalar(); } });
   }
   sy++; if (sy % 5 === 0) { kaydet(true); if (kul && bulutHazir) bulutPlan(); }
+  if (sy % 60 === 0 && kul && bulutHazir) liderlikPlanla(1200);
   if (!$("pf").hidden && pv === "ozet" && sy % 2 === 0) statYaz();
 }, 1000);
 
@@ -2152,7 +2392,7 @@ $("kats").addEventListener("click", e => {
   b.classList.add("on"); aktif = b.dataset.k; liste();
 });
 $("ara").addEventListener("input", () => { clearTimeout(zaman); zaman = setTimeout(liste, 120); });
-$("bgun").onclick = gunluk; $("bgor").onclick = gorevler; $("bayar").onclick = ayarlar;
+$("bgun").onclick = gunluk; $("bgor").onclick = gorevler; $("bayar").onclick = ayarlar; $("blider").onclick = liderAc;
 $("bprof").onclick = () => { pv = "ozet"; $("pf").hidden = false; profil(); };
 $("md").addEventListener("click", e => { if (e.target.id === "md") mkapat(); });
 $("pf").addEventListener("click", e => { if (e.target.id === "pf") kapatProf(); });
@@ -2170,7 +2410,12 @@ hb.addEventListener("pointermove", e => {
   hdKonum();
 });
 hb.addEventListener("pointerup", () => { if (dr && !dr.m) hmGoster($("hm").hidden); else kaydet(true); dr = null; });
-const fsDeg = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) { hmGoster(false); $("fr").classList.remove("fs"); } if (acik && cur) sigdirPlan($("oyun"), cur); };
+const fsDeg = () => {
+  const tamEkran = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!tamEkran) { hmGoster(false); $("fr").classList.remove("fs"); }
+  else if (acik && cur) yonKilitle(cur);
+  if (acik && cur) sigdirPlan($("oyun"), cur);
+};
 document.addEventListener("fullscreenchange", fsDeg); document.addEventListener("webkitfullscreenchange", fsDeg);
 addEventListener("popstate", () => {
   if (hgeri) { hgeri = false; return; }   // kendi çıkışımızın geri adımı: yeni açılmış oyunu kapatma
@@ -2178,689 +2423,22 @@ addEventListener("popstate", () => {
   if ($("fr").classList.contains("fs")) { kucult(); try { history.pushState({oyun:1}, ""); } catch(e) {} return; }
   pushed = false; kapat(true);
 });
-addEventListener("resize", yonKontrol); addEventListener("orientationchange", () => setTimeout(yonKontrol, 150));
+addEventListener("resize", yonKontrol);
+addEventListener("orientationchange", () => setTimeout(yonKontrol, 150));
+try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener("change", yonKontrol); } catch (e) {}
 const son = () => { kaydet(true); if (kul && bulutHazir) esitle(); };
 addEventListener("pagehide", son);
 document.addEventListener("visibilitychange", () => { document.body.classList.toggle("dur", document.hidden); if (document.hidden) son(); });
 addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (liderKatman) { liderKapat(); return; }
   if (!$("md").hidden) mkapat();
   else if (!$("pf").hidden) { if (pv === "edit") { pv = "ozet"; profil(); } else kapatProf(); }
   else if (!$("don").hidden) $("dv").onclick();
   else if (acik) { if ($("fr").classList.contains("fs")) kucult(); else cik(); }
 });
 
-/*
-================================================================================
-DESAGAMES GELİŞTİRİCİ REHBERİ
-Bu bölüm yalnızca açıklama satırlarından oluşur; uygulama çalışırken kod yürütmez.
-Dosyanın mevcut kodunu kısaltmadan, bakım ve geliştirme notlarını tek yerde tutar.
-================================================================================
-
---------------------------------------------------------------------------------
-KONU: DOSYANIN ANA YAPISI
-* Bu dosya DesaGames ana sayfasını, oyun penceresini ve hesap arayüzünü aynı HTML belgesinde toplar.
-* CSS bölümü görünüm ve farklı ekran boyutlarına uyum için kullanılır.
-* HTML gövdesi sayfanın ana alanlarını ve modal pencereleri tanımlar.
-* JavaScript bölümü oyun listesini, hesap işlemlerini ve etkileşimleri yönetir.
-* Bir bölümü düzenlerken aynı işi yapan diğer fonksiyonların çağrılarını da kontrol et.
-* Bir değişiklikten sonra yalnızca ana sayfayı değil, oyun ekranını ve profil ekranını da dene.
-* Mevcut veri yapısı korunduğu için eklenen alanlar eski hesap kayıtlarıyla uyumlu olmalıdır.
-* Bu rehber açıklama amaçlıdır; çalıştırılan kodun yerine geçmez.
-
---------------------------------------------------------------------------------
-KONU: OYUN LİSTESİNİN KONUMU
-* Yeni oyun ekleme işlemi JavaScript içindeki const oyunlar dizisinden yapılır.
-* Dizideki her nesne bir oyunun kimliğini, dosyasını, görselini ve ayarlarını temsil eder.
-* Yeni bir oyun eklerken nesneyi virgülle ayırmayı unutma.
-* İlk ve son nesnenin çevresindeki köşeli parantezleri silme.
-* Dosya adını, sunucuda bulunan gerçek HTML dosyasıyla aynı yaz.
-* Dosya adındaki büyük harf, küçük harf, boşluk ve Türkçe karakterler önemlidir.
-* Aynı oyunu ikinci kez eklemek istiyorsan ayrı bir dosya veya bilinçli bir kopya kaydı kullan.
-* Bir oyun kaydını silmeden önce o dosyaya bağlı eski oyuncu kayıtlarını değerlendir.
-
---------------------------------------------------------------------------------
-KONU: OYUN ADI ALANI
-* ad alanı kartlarda, oyun başlığında ve öneri alanlarında gösterilir.
-* Adı değiştirirken oyunun dosya adını otomatik olarak değiştirmiş olmazsın.
-* Çok uzun adlar küçük ekranlarda kart üzerinde kısaltılarak gösterilebilir.
-* İsimlerde gereksiz boşluk kullanmamaya çalış.
-* Aynı isimde iki oyun olursa kullanıcıların seçim yapması zorlaşabilir.
-* Başlıkta emoji kullanmak zorunlu değildir.
-* Ad alanını boş bırakma; boş başlık oyun kartını anlaşılmaz hâle getirir.
-* Çeviri sistemi oyun adlarını otomatik çevirmediği için ana adın anlaşılır olması önemlidir.
-
---------------------------------------------------------------------------------
-KONU: OYUN DOSYASI ALANI
-* dosya alanı iframe içine yüklenecek HTML dosyasının yolunu tutar.
-* Dosya ana dizindeyse yalnızca dosya adını yazmak yeterlidir.
-* Bir alt klasöre koyduysan klasör adını da dosya yoluna ekle.
-* Dosyanın GitHub Pages üzerinde gerçekten yayımlandığını kontrol et.
-* Dosyanın adını değiştirirsen eski kayıt aktarımı için eski alanını değerlendirebilirsin.
-* Boş veya hatalı bir dosya yolu siyah ekranla sonuçlanabilir.
-* Dosya yolu değiştiğinde kart kapağının yolunu da ayrıca kontrol et.
-* Bir oyunun yüklenmemesi bütün oyun listesinin çalışmasını durdurmamalıdır.
-
---------------------------------------------------------------------------------
-KONU: OYUN KATEGORİSİ
-* kategori alanı oyunun filtrelerde hangi grupta listeleneceğini belirler.
-* Kullanılan kategori adı KATEGORILER dizisinde de bulunmalıdır.
-* Yeni kategori eklediğinde kategori çevirilerini de kontrol et.
-* Kategori adında fazladan boşluk kullanma.
-* Mevcut kategoriler Aksiyon, Arcade, Bulmaca, Yarış ve Spor gibi grupları kapsar.
-* Kategori görsel rengi RENK dizisindeki sırayla eşleşir.
-* Yeni kategori eklemek tek başına kategori düğmesi oluşturmak için yeterli değildir.
-* Kategori eklemesini test ederken filtreleme ve arama davranışını birlikte dene.
-
---------------------------------------------------------------------------------
-KONU: OYUN YÖNÜ AYARI
-* yon alanı yalnızca ilgili oyunun tercih edilen ekran yönünü belirler.
-* yon alanına yatay yazarsan telefonun yatay tutulması beklenir.
-* yon alanına dikey yazarsan telefonun dik tutulması beklenir.
-* Alan eksikse geriye dönük uyumluluk için yatay varsayılır.
-* Bir oyun için yön değiştirmek istediğinde yalnızca o oyunun nesnesini düzenle.
-* Yön kontrolü dokunmatik cihazlarda uygulanır; masaüstü bilgisayarın yönü engellenmez.
-* Tarayıcı izin verirse tam ekran düğmesine basıldığında yön kilidi de istenir.
-* Yön kilidi her telefonda ve her tarayıcıda desteklenmeyebilir; yön uyarısı yine çalışır.
-
---------------------------------------------------------------------------------
-KONU: OYUN KAPAĞI
-* kapak alanı oyun kartındaki görselin dosya adını veya göreli yolunu tutar.
-* Kapak dosyalarını ana HTML dosyasıyla aynı yayımlanmış dizine koyabilirsin.
-* PNG ve JPG gibi yaygın görsel formatlarını tercih et.
-* Görsel bulunamazsa kartta oyunun emoji simgesi gösterilir.
-* Kapak görsellerini gereksiz yere çok büyük tutma.
-* Kare kart alanı görseli object-fit:cover ile kırparak yerleştirir.
-* Yatay veya dikey bir kapak kullanman durumunda önemli karakterleri merkeze yerleştir.
-* Görsel dosya adlarını değiştirdiğinde oyun nesnesindeki kapak yolunu da güncelle.
-
---------------------------------------------------------------------------------
-KONU: OYUN İKONU
-* ikon alanı kapak görseli yüklenene kadar yedek simge olarak kullanılabilir.
-* Kapak dosyası yoksa veya yüklenemezse ikon kartta görünür kalır.
-* Emoji kullanmak zorunlu değildir; kısa bir simge seçebilirsin.
-* İkonu boş bırakmak mevcut tasarımda genel oyun simgesinin kullanılmasına izin verir.
-* İkonun anlamı oyunun türünü doğru çağrıştırmalıdır.
-* Kartta simge görünmüyorsa kapak yükleme davranışını ve ikon metnini kontrol et.
-* İkon alanını resim URL'si için kullanma; görseller kapak alanına aittir.
-* İkonu değiştirmek oyuncu kayıtlarını veya satın alımları değiştirmez.
-
---------------------------------------------------------------------------------
-KONU: KRİSTAL FİYATI
-* puan alanı oyunun kristal fiyatını belirler.
-* puan değeri sıfırsa oyun ücretsiz kabul edilir.
-* Negatif değerler fiyat hesaplamasında sıfır olarak değerlendirilir.
-* Ücretli oyunu açmadan önce oyuncunun yeterli kristali olup olmadığı kontrol edilir.
-* Satın alınan oyun S.sahip kaydına eklenir.
-* Satın alma durumu kullanıcı hesabıyla bulut eşitlemesine katılır.
-* Fiyatı değiştirirken mevcut satın almış kullanıcıların davranışını da düşün.
-* Test için fiyatı geçici değiştirdiğinde yayımlamadan önce gerçek değerini geri koy.
-
---------------------------------------------------------------------------------
-KONU: GÖREV VE ÖDÜL ALANLARI
-* gorev dizisi oyuna bağlı süre görevlerini tanımlar.
-* Her görevde ekranda gösterilecek Türkçe metin tr alanında bulunur.
-* İngilizce metin en alanında bulunur.
-* dk alanı görevin tamamlanması için gereken dakika miktarıdır.
-* odul alanı görev tamamlanınca verilecek kristal miktarıdır.
-* Aynı oyuna birden fazla görev eklenebilir.
-* Görev sürelerini sıralı ve anlaşılır tutmak kullanıcı deneyimini kolaylaştırır.
-* Görev metnini değiştirirken süre ve ödül değerlerini yanlışlıkla değiştirme.
-
---------------------------------------------------------------------------------
-KONU: ESKİ DOSYA ADI AKTARIMI
-* eski alanı dosya adı değişen oyunların önceki kayıtlarını yeni dosyaya taşıma amacı taşır.
-* Eski dosya adını tam olarak yazmalısın.
-* Bu aktarım satın alma, oynama süresi ve görev kayıtlarını korumaya yardımcı olur.
-* Eski alanını kullanmadığında boş bırakabilirsin.
-* Birden fazla eski dosya varsa diziyi destekleyen mevcut kod biçimini kullan.
-* Eski dosya adını yanlış yazmak kayıtların yeni oyuna taşınmamasına neden olabilir.
-* Bir taşıma işleminden sonra aynı kullanıcı hesabıyla eski ve yeni oyunu kontrol et.
-* Geçiş tamamlandıktan sonra eski dosyayı hemen silmeden önce yedeğini sakla.
-
---------------------------------------------------------------------------------
-KONU: SABİT TASARIM BOYUTU
-* w ve h alanları oyunun kendi tasarım çözünürlüğünü tanımlamak için kullanılabilir.
-* Bu alanlar özellikle sabit ölçülü eski HTML oyunlarında yararlıdır.
-* Değerleri piksel cinsinden pozitif tam sayı olarak yaz.
-* En-boy oranı oyunun gerçek tasarım oranıyla eşleşmelidir.
-* Değerler yanlışsa oyun penceresi gereğinden fazla küçülebilir.
-* w ve h birlikte girilmelidir; tekini girmek yeterli değildir.
-* Değerler boş bırakılırsa sistem iframe içeriğinin boyutunu ölçmeyi dener.
-* Her yeni oyuna w ve h yazmak zorunlu değildir.
-
---------------------------------------------------------------------------------
-KONU: KART VE LİSTE GÖRÜNÜMÜ
-* kart fonksiyonu tek bir oyunun ana sayfa kartını oluşturur.
-* liste fonksiyonu arama ve kategori filtresine göre kartları ekrana yerleştirir.
-* Aynı kart fonksiyonu favoriler ve öneriler alanlarında da kullanılır.
-* Kartın dataset.i alanı oyun listesindeki nesneyle eşleşmesini sağlar.
-* Kart tıklama davranışı olay dinleyicisi tarafından yönetilir.
-* Favori düğmesi kartın içindeki ayrı bir etkileşim alanıdır.
-* Kart tasarımını değiştirirken telefon ekranındaki iki sütunlu görünümü de test et.
-* Uzun oyun adlarının taşmadığını küçük ekranlarda kontrol et.
-
---------------------------------------------------------------------------------
-KONU: ÖNE ÇIKAN OYUN ALANI
-* hero fonksiyonu ana sayfanın üstündeki öne çıkan oyunu oluşturur.
-* Öne çıkan oyun rastgele seçilebilir.
-* Oyunu başlat düğmesi gir fonksiyonunu çağırır.
-* Rastgele oyun düğmesi yeni bir oyun seçer.
-* Kapak yüklenirse büyük emoji simgesinin yerini alır.
-* Öne çıkan bölüm küçük ekranlarda dikey sıraya geçer.
-* Hero alanının metinlerini T çeviri tablosundaki karşılıklar belirler.
-* Bu bölümdeki görselin oyun dosyasıyla karıştırılmaması gerekir.
-
---------------------------------------------------------------------------------
-KONU: FAVORİ SİSTEMİ
-* Favori oyunların dosya adları S.fav dizisinde tutulur.
-* Favori ekleme ve çıkarma favYap fonksiyonuyla yapılır.
-* Favoriler cihazda kaydedilir ve giriş yapılmışsa buluta eşitlenir.
-* Dosya adı değişen oyunlar için eski alanı favori kayıtlarının taşınmasına yardımcı olur.
-* Bir favori kartına basmak oyunu açar.
-* Kalp simgesine basmak oyunu açmadan favori durumunu değiştirir.
-* Favori listesinin boş olması ana sayfayı bozmaz.
-* Favori görünümünü düzenlerken aynı kart davranışını koru.
-
---------------------------------------------------------------------------------
-KONU: SON OYNANANLAR
-* Son oynanan oyunların kayıtları S.sonoyn dizisinde saklanır.
-* Oyun açıldığında ilgili dosya adı listenin başına alınır.
-* Liste en fazla sekiz oyun gösterecek şekilde sınırlandırılmıştır.
-* Aynı oyun tekrar açıldığında listede ikinci kez çoğaltılmaz.
-* Dosya adı değişikliği eski kayıt aktarım mekanizmasıyla uyumlu olmalıdır.
-* Son oynananlar alanı yalnızca listede veri varsa görünür.
-* Kullanıcı cihaz değiştirirse giriş yapması hâlinde bu liste buluttan geri gelebilir.
-* Bu liste oyun puanından bağımsızdır.
-
---------------------------------------------------------------------------------
-KONU: YEREL KAYIT
-* Temel kullanıcı verisi localStorage içinde desa anahtarıyla saklanır.
-* Tarayıcı depolama alanı doluysa yazma işlemi başarısız olabilir.
-* Kayıt işlemi hataları uygulamanın açılmasını engellememesi için yakalanır.
-* Yerel kayıtlar aynı tarayıcı ve aynı site adresinde erişilebilir.
-* Tarayıcı verilerini temizlemek yerel kopyayı silebilir.
-* Giriş yapılmışsa bulut eşitlemesi cihaz verilerini geri getirebilir.
-* Yerel kayıt biçimini değiştirirken varsayılan alanları S0 nesnesine ekle.
-* Yeni alan eklediğinde veriDuzelt fonksiyonunda tip kontrolü yap.
-
---------------------------------------------------------------------------------
-KONU: INDEXEDDB YEDEĞİ
-* IndexedDB yerel kayıtların ikinci bir kopyasını tutmak için kullanılır.
-* Veritabanının adı desa, nesne deposunun adı k şeklindedir.
-* Kaydetme sırasında güncel veri yerel depoya da gönderilir.
-* Okuma sırasında daha yeni zaman damgalı kayıt seçilebilir.
-* IndexedDB kullanılamasa bile localStorage üzerinden devam edilebilmelidir.
-* Tarayıcı depolama izinleri ve özel gezinme modları davranışı etkileyebilir.
-* Bu depoyu elle temizlemek kullanıcı ilerlemesini kaybettirebilir.
-* Depolama kodunu değiştirirken eski veritabanı sürümüyle uyumluluğu kontrol et.
-
---------------------------------------------------------------------------------
-KONU: FIREBASE BULUT KAYDI
-* Firebase Auth kullanıcıyı tanımlar; Firestore kullanıcı ilerlemesini saklar.
-* Her kullanıcının verisi users koleksiyonundaki kendi UID belgesinde tutulur.
-* Belge içindeki v alanı S nesnesinin JSON metnini içerir.
-* Belge yazma işlemi işlem tabanlı güncelleme ile korunmaya çalışılır.
-* Her hesap kendi UID belgesi üzerinde çalışmalıdır.
-* Firestore güvenlik kuralları kullanıcıların yalnızca kendi belgesini okuyup yazmasına izin vermelidir.
-* Kuralları test etmeden herkese açık okuma ve yazma izni verme.
-* Bulut kayıt biçimini değiştirirken eski v içeriği için geriye dönük okuma düşün.
-
---------------------------------------------------------------------------------
-KONU: BULUT EŞİTLEME ZAMANLAMASI
-* bulutPlan fonksiyonu değişiklikleri kısa bir gecikmeyle buluta yazmayı planlar.
-* Bu gecikme arka arkaya yapılan küçük işlemlerin tek yazmada birleşmesine yardımcı olur.
-* esitle fonksiyonu buluttaki ve cihazdaki verileri karşılaştırır.
-* Sayfa tekrar görünür olduğunda eşitleme yeniden denenebilir.
-* İnternet bağlantısı geri geldiğinde online olayı eşitlemeyi tetikler.
-* Bir yazma başarısız olduğunda veri kaybolmuş gibi gösterilmemelidir.
-* Bulut eşitleme sırasında kullanıcıya gerçek dışı başarı bildirimi verme.
-* Önemli değişikliklerden sonra tarayıcı konsolundaki Firebase hatalarını kontrol et.
-
---------------------------------------------------------------------------------
-KONU: ÇAKIŞMA VE SÜRÜM NUMARASI
-* rev değeri kayıtların hangi sürümde olduğunu takip etmeye yardımcı olur.
-* ts alanı son kayıt zamanını temsil eder.
-* Bulut ve cihaz aynı anda değiştiğinde en güncel kayıt seçilmeye çalışılır.
-* Birden fazla cihazda aynı anda oyun oynamak çakışma ihtimalini artırabilir.
-* Birleştirme mantığı satın almaları ve görev ilerlemelerini ayrı ele alır.
-* Yeni bir eşitlenebilir alan eklendiğinde SCAL listesi incelenmelidir.
-* Birleştirme kodunu değiştirirken hesaplar arası veri karışmasını engelle.
-* Özellikle UID değişiminde başka kullanıcının verisini taşımamaya dikkat et.
-
---------------------------------------------------------------------------------
-KONU: E-POSTA VE ŞİFRE GİRİŞİ
-* EmailAuthProvider hesabı e-posta ve parola ile giriş yapmayı sağlar.
-* Giriş ve kayıt işlemleri Firebase Authentication üzerinden yürür.
-* Şifre alanında en az altı karakter kuralı uygulanır.
-* Kayıtlı bir e-posta yeniden kayıt edilirse Firebase hata döndürür.
-* Giriş ekranında e-posta ve parola alanları dışında telefon alanı gösterilmez.
-* Google ile giriş ayrı bir sağlayıcı üzerinden çalışır.
-* Kimlik doğrulama yöntemleri Firebase Console içinden etkinleştirilmelidir.
-* Gerçek kullanıcı hesabıyla test yaparken kendi parolanı kaynak koda yazma.
-
---------------------------------------------------------------------------------
-KONU: ŞİFRE SIFIRLAMA E-POSTASI
-* sendPasswordResetEmail Firebase'in hazır parola sıfırlama e-postasını tetikler.
-* Uygulama kendi e-posta sunucusunu çalıştırmak zorunda değildir.
-* Firebase Console içindeki Authentication e-posta şablonları düzenlenebilir.
-* E-posta bağlantısı spam veya gereksiz klasörüne düşebilir.
-* Kullanıcı e-posta adresini yanlış yazarsa sıfırlama bağlantısını alamaz.
-* Kimlik doğrulama güvenliği nedeniyle hesap varlığını ifşa eden mesajlardan kaçın.
-* E-posta erişimi olduğunu belirten kullanıcıdan hesap e-postası istenir.
-* Başarılı istekte kullanıcıya gelen kutusunu ve spam klasörünü kontrol etmesi söylenir.
-
---------------------------------------------------------------------------------
-KONU: TELEFON NUMARASINI HESABA BAĞLAMA
-* Telefon numarası ilk giriş veya kayıt ekranında istenmez.
-* Kullanıcı numarasını giriş yaptıktan sonra hesap ayarlarından bağlayabilir.
-* Telefon bağlantısı SMS doğrulamasıyla tamamlanır.
-* Numara uluslararası biçimde, ülke koduyla girilmelidir.
-* Bir numara başka hesaba bağlıysa Firebase bağlantıyı reddedebilir.
-* Kullanıcı numarayı kaldırmak isterse yeniden kimlik doğrulama gerekebilir.
-* Telefonu hesap kurtarma için kullanmadan önce gerçekten o hesaba bağlı olduğunu doğrula.
-* Numara ekleme ve kaldırma işlemlerini gerçek SMS ile test etmeden yayımlama.
-
---------------------------------------------------------------------------------
-KONU: TELEFONLA HESAP KURTARMA
-* Telefon kurtarma yalnızca kullanıcı daha önce numarasını hesabına bağladıysa çalışmalıdır.
-* E-posta erişimi yok seçildiğinde SMS doğrulama penceresi açılır.
-* SMS kodu doğrulanınca ilgili telefon hesabının oturumu açılır.
-* Doğrulanan hesabın yeni parola ekranına aktarılması gerekir.
-* Numara hiçbir hesaba bağlı değilse boş bir hesap bırakılmaması için yeni kullanıcı kontrol edilir.
-* SMS kotası ve Firebase telefon sağlayıcısı ayarları bu özelliği etkiler.
-* Firebase proje ayarlarında telefon sağlayıcısı etkin olmalıdır.
-* SMS servisinin kullanılabilirliği ve ücretlendirmesi Firebase planına bağlı olabilir.
-
---------------------------------------------------------------------------------
-KONU: FIREBASE PROJE AYARLARI
-* FIREBASE_AYAR nesnesi web uygulamasının Firebase projesini tanımlar.
-* Bu yapılandırma değerleri yönetici parolası veya özel servis hesabı anahtarı değildir.
-* Gerçek güvenlik Firestore kuralları, Authentication ayarları ve proje kısıtlamalarıyla sağlanır.
-* Yanlış authDomain veya projectId kimlik doğrulamasını bozabilir.
-* Üretim ve test projelerini mümkünse ayrı tut.
-* Firebase web uygulama ayarlarını yalnızca doğru projeden kopyala.
-* API anahtarını gizlemek tek başına veritabanını korumaz.
-* Yetkisiz erişim riskini azaltmak için kuralları her sürümde test et.
-
---------------------------------------------------------------------------------
-KONU: GOOGLE İLE GİRİŞ
-* Google sağlayıcısı Firebase Authentication içinde etkinleştirilmelidir.
-* GOOGLE_CLIENT_ID Google Identity Services düğmesi için kullanılır.
-* Popup engellendiğinde yönlendirme yöntemi yedek olarak denenir.
-* Yetkili alan adlarına yayımlanan site adresi eklenmelidir.
-* Google giriş düğmesi yüklenemezse alternatif popup düğmesi gösterilebilir.
-* Google hesabıyla giriş yapan kullanıcıya sonradan parola belirleme seçeneği sunulur.
-* Google hesabının e-posta adresi kullanıcının kontrolündeki adres olmalıdır.
-* Client ID ve yetkili alan adı değişikliklerini canlı sitede test et.
-
---------------------------------------------------------------------------------
-KONU: GİRİŞ ALANI VE HESAP EKRANI
-* girisFormu fonksiyonu hem ilk açılışta hem hesap penceresinde kullanılabilir.
-* Bu nedenle fonksiyondaki değişiklikler iki farklı görünümde de denenmelidir.
-* Şifremi unuttum düğmesi artık önce e-posta erişimini sorar.
-* Evet seçeneği Firebase e-posta sıfırlama akışına gider.
-* Hayır seçeneği telefon numarasıyla SMS kurtarma adımına gider.
-* Telefon ekleme ve kaldırma yalnızca oturum açılmış hesap ayarlarında bulunur.
-* Şifre sıfırlama penceresinde hatalar aynı modal içindeki hata alanında gösterilir.
-* İşlem sırasında düğmelerin tekrar tekrar tıklanmasını engelle.
-
---------------------------------------------------------------------------------
-KONU: PROFİL VE GÖRÜNÜM
-* Profil alanı kullanıcı görünümünü ve istatistiklerini gösterir.
-* Profil özelleştirmeleri KAR0 ve ilgili seçenek tablolarıyla yönetilir.
-* Yeni bir görünüm seçeneği eklerken varsayılan değer tanımla.
-* Seçenek anahtarlarının eski hesaplarla uyumunu veriDuzelt içinde koru.
-* Ücretli görünüm öğeleri dolap kaydında saklanır.
-* Profil alanında büyük görseller ve uzun metinler küçük ekranlarda taşmamalıdır.
-* Avatar görünümünü değiştirmek oyun dosyalarının içeriğini değiştirmez.
-* Profil ekranını düzenlerken hesap ayarları işlevlerini kaybetme.
-
---------------------------------------------------------------------------------
-KONU: DİL VE ÇEVİRİLER
-* T nesnesi arayüzde kullanılan metinlerin çevirilerini barındırır.
-* Türkçe varsayılan metinler tr alanında bulunur.
-* İngilizce metinler en alanında bulunur.
-* Diğer dil nesneleri eksik anahtarlara sahip olabilir.
-* L fonksiyonu İngilizce ve seçili dil metinlerini birleştirir.
-* Yeni bir düğme eklediğinde görünen metni çeviri tablosuna eklemeyi düşün.
-* Uzun çevirilerin mobil ekranda düğme dışına taşmadığını kontrol et.
-* Yeni kategori oluşturulduğunda KATL çeviri listeleri de gözden geçirilmelidir.
-
---------------------------------------------------------------------------------
-KONU: ARKA PLAN VE GÖRSEL EFEKTLER
-* Arka plan renkleri ve simgeleri kullanıcı ayarlarından değiştirilebilir.
-* RENK, BGS, SYM ve ANS sabitleri görsel seçenekleri tanımlar.
-* Animasyon miktarını düşük donanımlı cihazlarda makul tut.
-* reduce-motion ayarı açıkken hareketli efektler azaltılmalıdır.
-* Bir arka plan seçeneği kaldırılırsa eski kayıtların varsayılan değere dönmesini sağla.
-* Renk kontrastı metinlerin okunabilir kalmasına yardımcı olmalıdır.
-* Efektler oyun oynama alanının önüne geçmemelidir.
-* Arka planla ilgili ayarları kaydederken bulut senkronizasyon kapsamını kontrol et.
-
---------------------------------------------------------------------------------
-KONU: OYUN IFRAME PENCERESİ
-* oyunKur fonksiyonu seçilen HTML dosyasını iframe içine yükler.
-* Yeni oyun açılırken önceki iframe yeni bir iframe ile değiştirilir.
-* Yükleme göstergesi oyunun yüklenme durumuna göre açılıp kapanır.
-* Altı saniyelik deneme, yanıt vermeyen yüklemeyi tekrar başlatabilir.
-* On beş saniyelik yedek zamanlayıcı yükleme göstergesini kapatabilir.
-* İframe içindeki oyun kendi JavaScript ve CSS kodunu çalıştırır.
-* Başka bir alan adına ait iframe içeriğinin ölçülmesi tarayıcı politikalarıyla kısıtlanabilir.
-* Oyun dosyasının kendisi de dokunmatik kontrol ve ekran ölçülerine uyarlanmalıdır.
-
---------------------------------------------------------------------------------
-KONU: İFRAME BOYUTLANDIRMA
-* sigdir fonksiyonu sabit boyutlu oyunları mevcut pencereye sığdırmaya çalışır.
-* w ve h verilmişse bu ölçüler tasarım boyutu olarak kullanılır.
-* Boyutlar verilmemişse aynı kaynaktaki iframe içerik boyutları okunmaya çalışılır.
-* Farklı alan adlarına ait içeriklerde tarayıcı erişimi sınırlayabilir.
-* Ölçekleme yalnızca oyun penceresinin içeriğini etkiler.
-* Oyun içindeki sabit boyutlu dokunmatik düğmelerin ayrıca ölçeklenmesi gerekebilir.
-* Yön değiştiğinde sigdirPlan yeniden ölçüm yapar.
-* Bir oyunun görüntüsü bozuksa önce o oyunun kendi çözünürlüğünü kontrol et.
-
---------------------------------------------------------------------------------
-KONU: TAM EKRAN KONTROLLERİ
-* buyut fonksiyonu oyun alanını tam ekrana taşımayı dener.
-* kucult fonksiyonu tam ekrandan çıkar ve menüyü gizler.
-* Tarayıcı tam ekran isteğini kullanıcı etkileşiminden sonra kabul edebilir.
-* Tam ekran sırasında seçilen oyunun yönü kilitlenmeye çalışılır.
-* Yön kilidi desteklenmiyorsa oyun yine de elle doğru yönde oynanabilir.
-* Tam ekran düğmelerinin küçük ekranda görünür kalması önemlidir.
-* Tam ekran değişim olayları iframe boyutlarını yeniden hesaplar.
-* Esc tuşu ve geri düğmesi davranışlarını birlikte test et.
-
---------------------------------------------------------------------------------
-KONU: DOKUNMATİK VE MOUSE
-* dokunmatik fonksiyonu cihazın kaba işaretçi türünü kontrol eder.
-* Dokunmatik ekranda oyun yönü denetlenir.
-* Masaüstünde fare ve klavye ile oyun açılışı engellenmez.
-* Bir oyunun fare desteği olması dokunmatik desteği olduğu anlamına gelmez.
-* Fareyle sürüklenen tam ekran tutacağı pointer olaylarını kullanır.
-* Mobilde oyun içi kontrollerin iframe tarafından desteklenmesi gerekir.
-* İşaretçi olaylarında sayfanın gereksiz kaymasını engelle.
-* Harici klavye ve fare kullanılan tabletlerde gerçek cihaz testi yap.
-
---------------------------------------------------------------------------------
-KONU: TAM EKRAN TUTACAĞI
-* Tam ekran tutacağı ekran üzerinde taşınabilir bir kontrol alanıdır.
-* Başlangıç konumu S.hx ve S.hy değerleriyle saklanır.
-* Sürükleme sırasında yeni yüzdelik konumlar hesaplanır.
-* Konum değerleri ekran kenarına çok yaklaşmayacak şekilde sınırlandırılır.
-* Menü düğmesi kısa dokunuşta görünür veya gizlenir.
-* Menü belirli süre sonra kendiliğinden kapanır.
-* Yeni görünüm eklerken tutacağın oyunun önemli kontrollerini kapatmamasına dikkat et.
-* Yerleşim değişikliğini kaydetmeden önce mobil ve masaüstü görünümünü dene.
-
---------------------------------------------------------------------------------
-KONU: OYUN SÜRESİ VE GÖREV TAKİBİ
-* Zamanlayıcı sitede ve açık oyunda geçen süreyi takip eder.
-* Belge arka plandayken süre sayımı durdurulur.
-* Oyun yönü yanlış olduğunda oyun süresi göreve eklenmez.
-* Görev eşiği ilk kez geçildiğinde bildirim gösterilir.
-* Ödül alma işlemi görevler ekranından tamamlanır.
-* Bir oyunun dosya adı değişirse süre kayıtları eski anahtardan taşınmalıdır.
-* Zamanlayıcı sekme askıya alındığında büyük zaman sıçramalarını sınırlar.
-* Süre sistemini değiştirirken günlük ödül zamanlamasını etkilemediğini doğrula.
-
---------------------------------------------------------------------------------
-KONU: GÜNLÜK ÖDÜL VE ÇARK
-* Günlük ödül kullanıcının son ödül tarihine göre hesaplanır.
-* Ardışık gün takibi kullanıcının yerel tarih bilgisini temel alır.
-* Çark ödülleri V sabit dizisinden seçilir.
-* Rastgele seçimde ödül büyüklüğüne göre ağırlıklı olasılık kullanılır.
-* Ödül verildiğinde ilgili kayıt kaydedilir.
-* Çark animasyonu ile ödülün kaydedilmesi ayrı işlemlerdir.
-* Modal penceresi kapanıp açılsa da günlük ödül durumu korunmalıdır.
-* Tarih değişimlerini test ederken cihaz saatinin yanlış olabileceğini unutma.
-
---------------------------------------------------------------------------------
-KONU: REKLAM YERLEŞİMİ
-* AdSense kodu dosyada şimdilik yorum satırı olarak bırakılmıştır.
-* Reklam sağlayıcısının onayı olmadan gerçek reklam kodu eklemek zorunlu değildir.
-* Reklam gösterimi oyun başlatma akışında isteğe bağlı kontrol edilir.
-* Reklam gösterilmezse oyun yine açılabilmelidir.
-* Reklam geri çağrıları gecikirse yedek zamanlayıcı oyunun başlamasını sağlar.
-* Reklam kodu eklerken reklam sağlayıcısının güncel politikalarına uy.
-* Reklam yüzünden oyun düğmesinin çalışmaz hâle gelmediğini test et.
-* Reklam kodu ile kullanıcı verisi veya parola bilgisi paylaşma.
-
---------------------------------------------------------------------------------
-KONU: YÜKLEME EKRANI
-* yukle fonksiyonu yazı tipi, kapaklar, oyun dosyaları ve Firebase'i hazırlamayı dener.
-* İlerleme çubuğu tamamlanan kaynak sayısını yansıtır.
-* İndirme başarısız olsa bile tüm kaynakların sonsuza kadar beklenmemesi gerekir.
-* Kullanıcıya uzun yüklemede yine de gir seçeneği gösterilir.
-* Kaynak sayısı değiştiğinde toplam ilerleme hesabını da güncelle.
-* Başlangıç ekranı site işlevlerinin kurulmasından sonra kapatılır.
-* Kapak ön yüklemesi oyun HTML dosyalarının kendisini çalıştırmaz.
-* Yükleme göstergesini değiştirirken hata durumlarını da düşün.
-
---------------------------------------------------------------------------------
-KONU: HATA MESAJLARI
-* HM tablosu Firebase hata kodlarını kullanıcı dilindeki açıklamalara çevirir.
-* Yeni bir Firebase hatası eklenirse kullanıcıya anlaşılır bir metin ver.
-* Teknik hata kodunu doğrudan ekrana yazmak son kullanıcı için yararlı değildir.
-* Popup kapatılması gibi beklenen durumlar sessizce ele alınabilir.
-* Ağ hatası ile yanlış parola hatasını birbirinden ayır.
-* SMS kotası, doğrulama kodu ve yetkili alan adı hataları farklı sorunlardır.
-* Hata mesajları hesap parolası veya özel veri içermemelidir.
-* Gerçek hata detaylarını gerektiğinde geliştirici konsolunda incele.
-
---------------------------------------------------------------------------------
-KONU: ERİŞİLEBİLİRLİK
-* Düğmelerin type alanını button olarak belirlemek form gönderimlerini önler.
-* İşlevsel alanlarda aria-label kullanılması ekran okuyuculara yardımcı olur.
-* Odak göstergesi klavyeyle gezinirken görünür kalmalıdır.
-* Metin ve arka plan arasında okunabilir kontrast bulunmalıdır.
-* Yalnızca renge bağlı anlam vermekten kaçın.
-* Dokunmatik düğmelerin basılabilir alanı yeterince büyük olmalıdır.
-* Animasyon azaltma tercihini CSS içinde dikkate al.
-* Yeni düğme eklerken hem görsel metni hem erişilebilir adını kontrol et.
-
---------------------------------------------------------------------------------
-KONU: MOBİL UYUMLULUK
-* 600 piksel altı ekranlarda ana oyun kartları iki sütunlu yerleşime geçer.
-* Mobil başlık alanında arama kutusu ve simge düğmeleri yeniden sıralanır.
-* Safe-area değişkenleri çentikli ekranlarda iç boşluğu korur.
-* Yatay telefon kullanımında üst ve alt boşluklar azaltılır.
-* Dokunmatik cihazlarda oyun penceresi kullanılabilir yüksekliğe göre ayarlanır.
-* Uzun modal pencereler kendi içinde kaydırılabilir.
-* Mobilde yatay/dikey oyun seçimini her iki yönde fiziksel cihazla test et.
-* Emülatör davranışı gerçek telefon davranışıyla her zaman aynı olmayabilir.
-
---------------------------------------------------------------------------------
-KONU: PERFORMANS VE ANİMASYON
-* content-visibility bazı kartların çizim maliyetini azaltmaya yardımcı olur.
-* Resimlerde decoding async kullanılması yükleme deneyimini iyileştirebilir.
-* Animasyonlar oyun açıkken arka planda gizlenebilir.
-* prefers-reduced-motion tercihi animasyonları kapatır.
-* Çok sayıda büyük kapak resmi mobil cihazlarda belleği artırabilir.
-* Arka plan simge miktarını düşük donanımlı cihazlarda sınırlı tut.
-* Her saniye tüm sayfayı yeniden çizmekten kaçın.
-* Performans testi yaparken aynı cihazda tekrar tekrar ölçüm al.
-
---------------------------------------------------------------------------------
-KONU: DOSYA VE GÖRSEL İSİMLENDİRME
-* Oyun dosyaları için tutarlı ve anlaşılır adlandırma kullan.
-* Kapak isimlerini oyun dosyalarıyla ilişkilendirilebilir tut.
-* Dosya adlarının sonunda boşluk bırakma.
-* Yayımlamadan önce büyük/küçük harf farkını kontrol et.
-* Bağlantı yollarında yanlış klasör seviyesi siyah ekran oluşturabilir.
-* Dosya adında özel karakter varsa URL kodlaması gerekip gerekmediğini kontrol et.
-* Silinen dosyaların oyun listesinde referansının kalmadığını doğrula.
-* Güncellemeden önce yayımlanmış sürümün yedeğini sakla.
-
---------------------------------------------------------------------------------
-KONU: GITHUB PAGES YAYINI
-* GitHub Pages dosya adlarının ve klasör yollarının birebir eşleşmesini bekler.
-* indexs.html dosyasını ana sayfa olarak kullanıyorsan yayımlama ayarını buna göre düzenle.
-* Site kökünde index.html bekleniyorsa dosya adını uygun şekilde yayımlaman gerekir.
-* Yeni oyun HTML dosyalarını da aynı depoya veya doğru klasöre yükle.
-* Commit sonrasında sayfanın güncellenmesi kısa süre alabilir.
-* Önbellek eski sürümü gösteriyorsa sayfayı yenile veya tarayıcı önbelleğini kontrol et.
-* Yayın sonrası bilgisayarda ve telefonda giriş yapmayı dene.
-* Canlı siteyi test ederken doğru Firebase yetkili alan adının tanımlı olduğundan emin ol.
-
---------------------------------------------------------------------------------
-KONU: TEST HESAPLARI
-* Yeni özellikleri önce test hesabıyla denemek gerçek kullanıcı verisini korur.
-* Test için ücretsiz ve ücretli bir oyun örneği kullan.
-* Yatay ve dikey yön ayarlarını ayrı oyunlarda dene.
-* E-posta erişimi var akışında Firebase e-posta bağlantısını kontrol et.
-* E-posta erişimi yok akışında yalnızca hesaba bağlı numarayı kullan.
-* Google girişini ayrı bir test hesabıyla kontrol et.
-* Bulut eşitlemeyi iki ayrı cihazda deneyerek kayıtların taşındığını doğrula.
-* Test bittikten sonra geçici oyun fiyatlarını ve deneme kayıtlarını temizle.
-
---------------------------------------------------------------------------------
-KONU: SÜRÜM ÖNCESİ KONTROL
-* HTML dosyasının açıldığını ve JavaScript hatası vermediğini kontrol et.
-* Oyun kartlarının resim ve dosya yollarını tek tek dene.
-* Arama, kategori, favori ve son oynananlar alanlarını kontrol et.
-* Ücretsiz oyun ve kristalli oyun açılışını test et.
-* Tam ekran, geri düğmesi ve Esc davranışını kontrol et.
-* Telefonla giriş, Google ile giriş ve şifre kurtarma akışlarını ayrı dene.
-* Yatay ve dikey oyunların doğru ekranda açıldığını fiziksel cihazda doğrula.
-* Yayınlamadan önce son çalışan dosyanın yedeğini sakla.
-
---------------------------------------------------------------------------------
-KONU: GERİYE DÖNÜK UYUMLULUK
-* Mevcut oyuncuların kayıtları yeni sürümde otomatik silinmemelidir.
-* S0 nesnesi yeni sürümün varsayılan veri alanlarını tanımlar.
-* veriDuzelt eksik veya geçersiz alanları güvenli değerlere dönüştürür.
-* Yeni oyun ayarı eklemek eski oyuncu verilerinin tamamını yeniden yazmayı gerektirmemelidir.
-* Eski oyun dosyası adları için tasi fonksiyonu kullanılabilir.
-* JSON okuma hataları yakalanmalı ve kullanıcı verisi sessizce bozulmamalıdır.
-* Bulut verisini değiştirirken yedek kopya almadan biçim dönüşümü yapma.
-* Eski sürümden gelen alanların kullanılmadığına emin olmadan onları silme.
-
---------------------------------------------------------------------------------
-KONU: YEDEK KODU
-* Profil içindeki yedek araçları kullanıcı verisini dışa ve içe aktarmaya yarar.
-* Yedek kodunu kopyalama özelliği panoya erişim gerektirir.
-* Yedek kodu kişisel oyun ilerlemesini içerebilir.
-* Kullanıcı yedek kodunu başkalarıyla paylaşmamalıdır.
-* Yedek içe aktarılırken veri biçimi kontrol edilmelidir.
-* Yanlış veya eksik kod kullanıcı verisinin üzerine yazılmamalıdır.
-* Yedek geri yükleme öncesinde mevcut verinin de kopyasını almak güvenlidir.
-* Yedek sistemini yeni veri alanları eklendikçe test et.
-
---------------------------------------------------------------------------------
-KONU: GİZLİLİK VE KULLANICI VERİSİ
-* Kullanıcının e-posta adresi ve telefon numarası yalnızca hesap işlevleri için kullanılmalıdır.
-* Parolalar uygulamanın S nesnesine veya localStorage alanına yazılmamalıdır.
-* Firebase Authentication parola yönetimini kendi güvenli akışında yapar.
-* Firestore belgelerine erişim UID bazlı kurallarla sınırlandırılmalıdır.
-* Hesap silme ve veri silme işlemleri açıkça tanımlanmalıdır.
-* Yedek kodları hesap güvenliği açısından hassas kabul edilmelidir.
-* Telefon SMS kodları geçici doğrulama verisidir; uygulama kaydına yazılmamalıdır.
-* Gerçek kullanıcı verilerini hata ayıklama ekranlarına dökme.
-
---------------------------------------------------------------------------------
-KONU: KODU DÜZENLEME ALIŞKANLIĞI
-* Bir seferde tek bir işlev grubunu değiştirip test etmek hata ayıklamayı kolaylaştırır.
-* Değiştirdiğin fonksiyonun çağrıldığı yerleri de kontrol et.
-* Var olan değişken adlarını gereksiz yere değiştirme.
-* Tekrarlanan sabit değerleri ortak bir yardımcı fonksiyonda toplamak hatayı azaltabilir.
-* Bir değişiklik eski işlevi gereksiz kılıyorsa çağrısının kalmadığını doğrula.
-* Geçici console.log satırlarını yayın öncesinde temizle.
-* Çalışan sürümü ayrı bir dosyada yedekle.
-* Değişiklik notlarına hangi işlevin neden güncellendiğini yaz.
-
---------------------------------------------------------------------------------
-KONU: TARAYICI KONSOLU
-* Tarayıcı konsolu JavaScript hatalarını ve ağ yükleme hatalarını gösterebilir.
-* 404 hatası genellikle yanlış dosya yolu veya yayımlanmamış dosya anlamına gelir.
-* Firebase yetki hataları ağ isteği ve Authentication ayarlarıyla ilişkili olabilir.
-* CORS ve same-origin hataları iframe boyutlarını okumayı engelleyebilir.
-* Bir hata çıktığında önce dosya ve satır numarasını not al.
-* Birden fazla hata varsa ilk oluşan hata sonraki sorunlara neden olabilir.
-* Geliştirme konsolunu kullanıcıya açık şekilde yayımlama.
-* Hata mesajlarını paylaşırken özel kullanıcı verilerini gizle.
-
---------------------------------------------------------------------------------
-KONU: BAĞLANTI KESİLMESİ
-* Yerel kayıt sistemi internet olmadan temel oyun ilerlemesini saklayabilir.
-* Bulut eşitleme internet geri geldiğinde tekrar denenir.
-* İnternet yokken yeni hesap oluşturma işlemi tamamlanmayabilir.
-* Oyun dosyalarının daha önce yüklenmiş olması çevrimdışı erişimi etkiler.
-* Servis hatasında kullanıcıya veri kayboldu izlenimi verme.
-* Yerel kayıt ve bulut kaydının zaman damgaları birlikte değerlendirilir.
-* Çevrimdışı davranışı test ederken bağlantıyı kontrollü biçimde kes.
-* Bağlantı geri gelince eşitlemenin gerçekten tamamlandığını doğrula.
-
---------------------------------------------------------------------------------
-KONU: OYUN İÇİ SES VE İZİNLER
-* iframe allow niteliği oyunların ses ve tam ekran yeteneklerini tanımlar.
-* Tarayıcılar otomatik ses başlatmayı kullanıcı etkileşimine bağlayabilir.
-* Oyun ilk açıldığında ses başlamazsa kullanıcıya ses düğmesi sunulmalıdır.
-* Oyun dosyası kendi ses kontrollerini yönetmelidir.
-* Gamepad izni yalnızca desteklenen tarayıcı ve cihazlarda anlamlıdır.
-* Yeni bir izin eklerken gerçekten gerekli olup olmadığını değerlendir.
-* Üçüncü taraf oyun dosyalarına gereksiz tarayıcı izinleri verme.
-* Ses ve tam ekran işlevlerini mobil tarayıcıda ayrıca test et.
-
---------------------------------------------------------------------------------
-KONU: OYUN İÇERİĞİNİN BAĞIMSIZLIĞI
-* DesaGames ana sayfası oyun dosyalarını iframe ile yükler.
-* Her oyun kendi HTML, CSS ve JavaScript düzenine sahip olabilir.
-* Bir oyundaki hata diğer oyunun dosyasına doğrudan bağlı olmamalıdır.
-* Oyunlara özel kontrolleri merkezi site koduna gereksiz yere taşımamaya çalış.
-* Merkezi yön ayarı oyunun oynanış kodunu yeniden yazmaz.
-* Dikey bir oyunun kendi tuval boyutu da dikey tasarıma uygun olmalıdır.
-* Yatay bir oyun yatay alana göre hazırlanmalıdır.
-* Yalnızca ana sayfada yön seçmek oyunun iç tasarımını otomatik dönüştürmez.
-
---------------------------------------------------------------------------------
-KONU: DİKEY OYUNLAR İÇİN TASARIM
-* Dikey oyun tasarımları dar ve uzun bir oyun alanına göre hazırlanmalıdır.
-* Önemli butonlar ekranın altına veya başparmak erişimine uygun bölgelere konabilir.
-* Oyun içi yazılar dar ekranda okunabilir boyutta kalmalıdır.
-* Canvas kullanılıyorsa çizim alanı pencere boyutuna göre güncellenmelidir.
-* Sabit yatay tasarımı yalnızca iframe'i döndürerek dikey oyuna çevirmek doğru değildir.
-* Telefonun dik tutulması gereken oyunlarda yön alanını dikey seç.
-* Oyunu farklı en-boy oranlarında da dene.
-* Çentik ve güvenli alan boşluklarını oyun dosyasının içinde de hesaba kat.
-
---------------------------------------------------------------------------------
-KONU: YATAY OYUNLAR İÇİN TASARIM
-* Yatay oyunlar geniş oyun alanı ve yan yana kontroller için uygundur.
-* Telefon yatay döndürüldüğünde oyun alanını gerçek kullanılabilir yüksekliğe sığdır.
-* Üst ve alt arayüz düğmeleri oyun alanını gereğinden fazla daraltmamalıdır.
-* Canvas çözünürlüğü CSS görüntü boyutundan ayrı tutulabilir.
-* Yatay modda tarayıcı adres çubuğu yüksekliği değişebilir.
-* Yön kilidi desteklenmediğinde kullanıcıya fiziksel çevirme uyarısı gösterilir.
-* Yatay oyunları telefon ve tablet boyutlarında test et.
-* Yatay seçeneği varsayılan olduğu için eski oyunların mevcut davranışı korunur.
-
---------------------------------------------------------------------------------
-KONU: GÜVENLİ GÜNCELLEME
-* Yeni dosya yayımlamadan önce mevcut index dosyasını yedekle.
-* Firebase ayarlarını değiştirirken doğru projenin seçildiğini kontrol et.
-* Değişiklikleri önce küçük bir test grubunda dene.
-* Canlı siteye gönderilen dosya ile yerel test dosyasının aynı olduğundan emin ol.
-* Bir hata bulunursa en son çalışan kopyaya dön.
-* Eski sürümün kullanıcı kayıtları yeni kodda okunabildiğini doğrula.
-* Yayın sonrasında mobil ve masaüstü tarayıcıda ana akışları dene.
-* Yayın notlarında eklenen oyun yönü ve kurtarma seçeneklerini belirt.
-
---------------------------------------------------------------------------------
-KONU: BU REHBERİN KAPSAMI
-* Bu notlar uygulamanın mevcut yapısını anlamayı ve yeni oyun eklemeyi kolaylaştırır.
-* Bu açıklamalar çalışan JavaScript fonksiyonlarının yerine geçmez.
-* Mevcut proje özellikleri korunarak yalnızca istenen oyun yönü ve kurtarma akışı düzenlenmiştir.
-* Rehber içinde anlatılan bazı ayarlar Firebase Console veya GitHub deposundan yönetilir.
-* Harici servislerin plan, kota ve izinleri proje sahibinin hesabına bağlıdır.
-* Yeni özellik eklerken sağlayıcının güncel belgelerini kontrol et.
-* Kaynak kodda bulunmayan bir özelliğin çalıştığını varsayma.
-* Bu dosyayı yayımlamadan önce son kontrol listesini tamamla.
-
---------------------------------------------------------------------------------
-REHBER SONU
-Bu açıklama bloğundan sonraki başlangıç kodu önceki yükleme akışını sürdürür.
-*/
+// Oyun kartı, liste ve oyun penceresi işlemleri yukarıdaki fonksiyonlarda tanımlıdır.
 
 // ================= AÇILIŞ EKRANI =================
 // Kapaklar, yazı tipi, oyun dosyaları, kayıt yedeği ve hesap inmeden site açılmaz.
@@ -2896,95 +2474,8 @@ try {
 kaydet(true);
 odulCark(); yenile();
 yukle().then(() => { veriDuzelt(); odulCark(); uygula(); hazir = true; $("ld").classList.add("bit"); setTimeout(() => { $("ld").remove(); gpanel(); }, 500); });
-/*
-================================================================================
-DESAGAMES SENKRONİZASYON VE KURTARMA NOTLARI
-================================================================================
-
-HESAP KİMLİĞİ VE ÇOKLU CİHAZ
-* Bulut hesabının ana anahtarı Firebase Authentication UID değeridir.
-* E-posta adresinin aynı görünmesi tek başına iki farklı UID'nin aynı hesap olduğu anlamına gelmez.
-* Tablet ve bilgisayarda aynı Firebase hesabı açılmalıdır.
-* Google ile açılmış hesap başka bir e-posta/şifre hesabından farklı UID aldıysa veri otomatik birleşmez.
-* Böyle bir durumda iki hesabı elle birleştirmek yerine Firebase Authentication hesap bağlama akışı gerekir.
-* Her kullanıcının Firestore kaydı users/UID yolunda tutulur.
-* Cihazdaki localStorage ve IndexedDB yalnızca o cihazın yerel kopyasıdır.
-* Başka cihazın verisine ulaşmak için aynı UID'nin Firestore kaydı okunur.
-
-SENKRONİZASYON TABANI
-* desa_sync_base_UID anahtarı bu cihazın en son başarılı bulut ortak kopyasını tutar.
-* Yeni yerel değişiklik, bu ortak kopyaya göre fark olarak hesaplanır.
-* İki cihaz farklı oyunlarda süre kazanırsa süre farkları birbiri üzerine eklenir.
-* İki cihaz eşzamanlı oynama sayısı artırırsa sayaç farkları birbiri üzerine eklenir.
-* Kristal bakiyesi ve kazanılan/harcanan kristal farkları transaction sırasında birleştirilir.
-* Günlük ve görev ödülleri benzersiz olay anahtarıyla işaretlenir; aynı olay iki cihazda alınsa da iki kez yazılmaz.
-* Aynı görevin iki cihazda da işaretlenmesi tek bir sahiplik kaydı olarak kalır.
-* Satın alınan oyunlar ve dolap eşyaları iki cihaz arasında kaybolmadan birleştirilir.
-* Favori ekleme ve kaldırma işlemi ortak tabandan itibaren uygulanır.
-* Profil adı ve görünüm tercihleri yerel değişiklik varsa karşı cihaza iletilir.
-* Senkronizasyon başarısızsa yerel kayıt hemen silinmez; internet gelince yeniden denenir.
-
-FIRESTORE TRANSACTION
-* Her eşitleme işleminde kullanıcı belgesi transaction içinde okunur.
-* Güncel bulut kaydı okunduktan sonra yerel farklar bu kayda uygulanır.
-* Transaction aynı belgeye başka yazma gelirse Firestore tarafından yeniden çalıştırılabilir.
-* Transaction callback fonksiyonu uygulamanın global state değerlerini doğrudan değiştirmemelidir.
-* Bu dosyadaki birleştirme yardımcıları yeni bir nesne üretir ve global state'i işlem tamamlanınca günceller.
-* rev değeri cihaz içinde değil, bulut belgesi üzerinden artırılır.
-* Bir transaction başarılı olmadan yerel ortak taban yeni sürüme taşınmaz.
-* Transaction internet bağlantısı yokken başarısız olabilir; çevrimdışı yerel ilerleme korunur.
-
-GERÇEK ZAMANLI GÜNCELLEME
-* Firestore onSnapshot dinleyicisi diğer cihazlardan gelen belge değişikliklerini bildirir.
-* Dinleyici yalnızca aktif UID için açılır.
-* Hesap değiştiğinde önce eski dinleyici kapatılır.
-* Yerel bekleyen değişiklikler varsa uzaktan gelen veri yerel state'in üzerine körlemesine yazılmaz.
-* Snapshot olayı yine transaction tabanlı birleştirmeyi tetikler.
-* fromCache ve hasPendingWrites işaretleri kontrol edilerek geçici yerel snapshot'ın gerçek sunucu verisi sanılması önlenir.
-* Dinleyici kapatılmazsa kullanılmayan sekmelerde gereksiz okuma ve bağlantı oluşabilir.
-
-KATILMA TARİHİ
-* Profildeki katılma tarihi Firebase Authentication metadata.creationTime alanından alınır.
-* Bu alan hesabın Firebase üzerinde ilk oluşturulduğu zamanı ifade eder.
-* Son giriş zamanı katılma tarihi yerine kullanılmamalıdır.
-* Cihazın localStorage ilk açılış saati hesap katılma tarihi olarak kullanılmamalıdır.
-* Eski Firestore kaydında tarih yoksa mevcut eski ilk tarih yedek değer olarak kullanılabilir.
-* Tarih bir kez hesap kimliğine bağlandıktan sonra farklı cihazların yerel tarihleriyle değiştirilmez.
-* Tarih ekranda kullanıcının tarayıcı diline göre biçimlendirilir.
-
-ŞİFRE KURTARMA
-* Şifremi unuttum düğmesi basılmadan kurtarma penceresi gösterilmez.
-* Misafir olarak devam et düğmesi yalnızca giriş ekranını kapatır.
-* Misafir olarak devam et düğmesi şifre kurtarma fonksiyonuna bağlı değildir.
-* Google hesabında şifre belirleme önerisi ayrı bir işlemdir.
-* Kullanıcı bu öneriyi ertelerse aynı sekmede tekrar tekrar gösterilmez.
-* E-posta erişimi varsa Firebase standart sıfırlama e-postası kullanılır.
-* E-posta erişimi yoksa daha önce hesaba bağlanmış telefon numarasıyla SMS doğrulaması denenir.
-* Telefon numarası ilk kayıt formunda zorunlu alan değildir.
-* SMS kurtarma yalnızca doğrulanan telefonun doğru Firebase UID'sine bağlı olması durumunda çalışır.
-* SMS kodu doğrulanmadan şifre güncellenmez.
-
-GÜVENLİK VE YAYIN KONTROLÜ
-* Firestore güvenlik kuralları her kullanıcının yalnızca kendi UID belgesine erişmesine izin vermelidir.
-* İstemci tarafındaki fiyat ve kristal kontrolleri tek başına kötüye kullanımı engellemez.
-* Gerçek para veya önemli ödül içeren işlemler güvenilir sunucu tarafında doğrulanmalıdır.
-* Firebase API anahtarı gizli parola değildir; erişim güvenliği Authentication ve Firestore kurallarıyla sağlanır.
-* Firebase SMS sağlayıcısı ve kota ayarları Firebase konsolunda etkin olmalıdır.
-* Yayın öncesi Google girişini, e-posta/şifre girişini ve SMS kurtarmayı gerçek hesaplarla ayrı ayrı test et.
-* Aynı hesabı iki cihazda aç, ilk cihazda değişiklik yap ve ikinci cihazda dinleyici güncellemesini doğrula.
-* İki cihaz çevrimdışıyken farklı oyunlarda ilerlesin; tekrar çevrimiçi olduklarında süreler toplanmalıdır.
-* Aynı hesapta iki cihazı aynı anda açıp kapat; profil, favori ve kristal alanlarında geriye sıçrama olmamalıdır.
-* Her testten sonra Firestore kullanıcı belgesinin UID ile doğru eşleştiğini kontrol et.
-================================================================================
-*/
-/* ============================================================================
-   DESAGAMES DÜKKAN VE SANDIK SİSTEMİ
-   - Beş sabit sandık: 100 / 250 / 400 / 750 / 999 kristal.
-   - Avatar ödüllerinin nadirliği mevcut IT fiyatlarından hesaplanır.
-   - Ücretsiz avatar parçaları ve mevcut ücretsiz animasyonlar ücretsiz kalır.
-   - Özel animasyonlar doğrudan satılmaz; yalnızca sandık havuzundan çıkar.
-   - Sahiplik S.dolap içinde tutulur; mevcut Firestore dolap birleştirmesiyle eşitlenir.
-   ============================================================================ */
+// Firebase senkronizasyonu: yukarıdaki bulutCek, bulutYaz, esitle ve bulutDinle fonksiyonları.
+// ================= DESAGAMES DÜKKAN VE SANDIK SİSTEMİ =================
 const DESA_SANDIKLAR = [
   {id:"wood",name:"Ahşap Sandık",en:"Wooden Crate",price:100,desc:"İlk koleksiyon parçaları için.",enDesc:"A first step into the collection.",weights:{common:82,rare:15,epic:2.5,legendary:.5},tier:"Başlangıç",enTier:"Starter"},
   {id:"silver",name:"Gümüş Sandık",en:"Silver Crate",price:250,desc:"Daha iyi parçalar için dengeli seçim.",enDesc:"A balanced choice for better finds.",weights:{common:64,rare:27,epic:8,legendary:1},tier:"Gelişmiş",enTier:"Advanced"},
