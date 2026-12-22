@@ -1,0 +1,2593 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Uzay Macerası - Klasik Roket Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #0b0f19;
+            font-family: 'Inter', sans-serif;
+            color: #ffffff;
+        }
+        .font-game {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        #fuel3dCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 5;
+        }
+        @keyframes pulse-fast {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.03); }
+        }
+        .animate-warning {
+            animation: pulse-fast 0.4s infinite;
+        }
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.6);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+    <!-- Oyun Tuvali (2D Arka Plan, Zemin ve Efektler) -->
+    <canvas id="gameCanvas"></canvas>
+    <!-- Tüm Roket, Yakıt, Altın, Soğutucu ve Engeller İçin Şeffaf 3D Katman -->
+    <canvas id="fuel3dCanvas"></canvas>
+
+    <!-- Üst Bilgi Paneli (HUD) -->
+    <div id="hud" class="hidden absolute top-0 left-0 w-full p-3 sm:p-4 pointer-events-none flex flex-col gap-2 z-10">
+        <div class="flex justify-between items-start w-full max-w-4xl mx-auto gap-2">
+            <!-- Sol: İrtifa ve Hız -->
+            <div class="bg-slate-900/80 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3.5 py-2.5 shadow-lg flex flex-col gap-1 min-w-[125px] sm:min-w-[145px]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] sm:text-xs text-slate-400 font-semibold uppercase tracking-wider">İrtifa</span>
+                    <span id="hudAltitude" class="font-game text-base sm:text-xl font-bold text-sky-400">0 m</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] sm:text-xs text-slate-400 font-semibold uppercase tracking-wider">Hız</span>
+                    <span id="hudSpeed" class="font-game text-xs sm:text-base font-bold text-emerald-400">0 km/s</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 border-t border-slate-700/60 pt-1 mt-0.5">
+                    <span class="text-[10px] sm:text-[11px] text-rose-400 font-bold uppercase tracking-wider">Can</span>
+                    <span id="hudHearts" class="text-xs sm:text-sm tracking-tight">❤️❤️</span>
+                </div>
+                <div class="text-[10px] sm:text-[11px] text-amber-300/90 font-medium truncate" id="hudZone">
+                    Troposfer (Gökyüzü)
+                </div>
+            </div>
+
+            <!-- Orta: Benzin ve Motor Isısı Göstergeleri -->
+            <div class="bg-slate-900/80 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3.5 py-2.5 shadow-lg flex flex-col gap-2 w-40 sm:w-64">
+                <!-- Benzin -->
+                <div>
+                    <div class="flex justify-between text-[11px] sm:text-xs font-bold mb-1">
+                        <span class="text-amber-400 flex items-center gap-1">⛽ BENZİN</span>
+                        <span id="hudFuelText" class="font-game text-slate-200">100%</span>
+                    </div>
+                    <div class="w-full h-2.5 sm:h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                        <div id="hudFuelBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-75 rounded-full" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <!-- Motor Isısı -->
+                <div>
+                    <div class="flex justify-between text-[11px] sm:text-xs font-bold mb-1">
+                        <span id="hudHeatLabel" class="text-rose-400 flex items-center gap-1">🔥 MOTOR ISISI</span>
+                        <span id="hudHeatText" class="font-game text-slate-200">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 sm:h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                        <div id="hudHeatBar" class="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-600 transition-all duration-75 rounded-full" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sağ: Altın ve Ses -->
+            <div class="flex flex-col items-end gap-2">
+                <div class="bg-slate-900/80 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3.5 py-2 shadow-lg flex items-center gap-2">
+                    <span class="text-base sm:text-lg">🪙</span>
+                    <span id="hudCoins" class="font-game text-base sm:text-lg font-bold text-amber-400">0</span>
+                </div>
+                <button id="muteBtn" class="pointer-events-auto bg-slate-900/80 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl p-2 text-base shadow-lg transition active:scale-95" title="Sesi Aç/Kapat">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- Durum Uyarı Bandı -->
+        <div id="statusBanner" class="hidden mx-auto mt-2 px-5 py-2 rounded-full font-game font-bold text-xs sm:text-sm tracking-wide shadow-xl border">
+        </div>
+    </div>
+
+    <!-- Başlangıç Ekranı -->
+    <div id="startScreen" class="absolute inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div class="bg-slate-900/90 border border-slate-700/80 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-3xl shadow-lg shadow-rose-500/30 mb-4">
+                🚀
+            </div>
+            <h1 class="font-game text-3xl sm:text-4xl font-bold bg-gradient-to-r from-sky-400 via-white to-amber-300 bg-clip-text text-transparent mb-2">
+                UZAY MACERASI
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base mb-6 leading-relaxed">
+                Benzinini ve motor ısısını dengede tutarak gökyüzünün derinliklerine yüksel! Yakıtın bittiğinde hangara dönüp roketini güçlendir.
+            </p>
+
+            <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 mb-6 text-left text-xs sm:text-sm text-slate-300 space-y-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2 py-0.5 rounded bg-slate-700 font-game text-sky-300 font-bold">W / ↑ / BOŞLUK</span>
+                    <span>Motoru ateşle (Isıya dikkat et!)</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2 py-0.5 rounded bg-slate-700 font-game text-sky-300 font-bold">A - D / ← - →</span>
+                    <span>Sağa ve sola manevra yap</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="text-base">⛽ ❄️ 🪙</span>
+                    <span>Yakıt, soğutucu kristal ve altınları topla</span>
+                </div>
+            </div>
+
+            <button id="startBtn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 font-game text-lg font-bold text-white shadow-lg shadow-sky-500/30 transition transform active:scale-95 cursor-pointer">
+                FIRLATMAYI BAŞLAT 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- Uçuş Sonu & Hangar (Geliştirme) Ekranı -->
+    <div id="garageScreen" class="hidden absolute inset-0 z-20 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md">
+        <div class="bg-slate-900/95 border border-slate-700/90 rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl">
+            <!-- Üst Özet -->
+            <div class="text-center border-b border-slate-800 pb-3 mb-3">
+                <span id="endReasonBadge" class="inline-block px-3 py-1 rounded-full text-xs font-game font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 mb-1.5">
+                    YAKIT TÜKENDİ
+                </span>
+                <h2 class="font-game text-2xl sm:text-3xl font-bold text-white">ROKET HANGARI</h2>
+                <p id="rocketTierText" class="text-xs text-sky-400 font-game font-semibold mt-0.5">Aktif Araç: Klasik Roket MK-I</p>
+
+                <!-- İstatistik Kutuları -->
+                <div class="grid grid-cols-3 gap-2 mt-3">
+                    <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-2">
+                        <div class="text-[11px] text-slate-400">Ulaşılan İrtifa</div>
+                        <div id="summaryAltitude" class="font-game text-base sm:text-lg font-bold text-sky-400">0 m</div>
+                        <div id="summaryBestAlt" class="text-[10px] text-slate-400">Rekor: 0 m</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-2">
+                        <div class="text-[11px] text-slate-400">Uçuş Kazancı</div>
+                        <div class="font-game text-xs sm:text-sm font-bold text-amber-400 mt-0.5">
+                            Toplanan: <span id="summaryCollected">+0</span>
+                        </div>
+                        <div class="font-game text-xs sm:text-sm font-bold text-emerald-400">
+                            İrtifa: <span id="summaryBonus">+0</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-amber-500/40 rounded-2xl p-2 flex flex-col justify-center">
+                        <div class="text-[11px] text-amber-300/80">Toplam Bakiye</div>
+                        <div class="font-game text-lg sm:text-xl font-bold text-amber-400 flex items-center justify-center gap-1">
+                            <span>🪙</span>
+                            <span id="garageTotalCoins">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hangar Sekmeleri (Yükseltmeler / Uzay Araçları) -->
+                <div class="grid grid-cols-2 gap-2 mt-3 bg-slate-800/70 p-1 rounded-xl border border-slate-700/70">
+                    <button id="tabUpgradesBtn" class="py-1.5 px-3 rounded-lg font-game text-xs sm:text-sm font-bold bg-sky-500 text-slate-950 transition cursor-pointer">
+                        🔧 PARÇA YÜKSELTMELERİ
+                    </button>
+                    <button id="tabShipsBtn" class="py-1.5 px-3 rounded-lg font-game text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition cursor-pointer">
+                        🛸 UZAY ARAÇLARI (4)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Geliştirme Kartları veya Araç Galerisi Listesi -->
+            <div id="upgradesList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1 mb-4 flex-1">
+            </div>
+
+            <!-- Yeniden Fırlat Butonu -->
+            <button id="relaunchBtn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 font-game text-lg font-bold text-white shadow-lg shadow-emerald-500/30 transition transform active:scale-95 cursor-pointer">
+                TEKRAR FIRLAT 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- Gezegen Keşif Sandığı Ekranı (Modal) -->
+    <div id="chestModal" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="bg-slate-900/95 border-2 border-amber-400/80 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl shadow-amber-500/20">
+            <div id="chestIcon" class="text-6xl mb-3 animate-bounce">🎁</div>
+            <span id="chestPlanetBadge" class="inline-block px-3 py-1 rounded-full text-xs font-game font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 mb-2">
+                AY KEŞİF SANDIĞI
+            </span>
+            <h3 id="chestTitle" class="font-game text-2xl font-bold text-white mb-2">Yörüngeye Ulaştın!</h3>
+            <p id="chestDesc" class="text-slate-300 text-sm mb-5 leading-relaxed">
+                Bu gök cisminin çekim alanına girdin ve gizemli bir uzay sandığı buldun!
+            </p>
+            <div id="chestRewardBox" class="hidden bg-slate-800/90 border border-amber-500/40 rounded-2xl p-4 mb-5 space-y-2">
+                <div class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Sandıktan Çıkan Ödüller</div>
+                <div id="chestRewardText" class="font-game text-lg font-bold text-amber-400"></div>
+            </div>
+            <button id="chestActionBtn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 font-game text-lg font-bold text-slate-950 shadow-lg shadow-amber-500/30 transition transform active:scale-95 cursor-pointer">
+                SANDIĞI AÇ 🔓
+            </button>
+        </div>
+    </div>
+    <!-- Oyun Bitti Ekranı -->
+    <div id="gameOverScreen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+        <div class="bg-slate-900/95 border-2 border-rose-500/70 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl shadow-rose-600/20">
+            <div class="text-6xl mb-3">💥</div>
+            <h2 class="font-game text-3xl sm:text-4xl font-bold text-rose-400 mb-1">OYUN BİTTİ</h2>
+            <p class="text-slate-300 text-sm mb-4">Roketin hasar alarak parçalandı.</p>
+            <div class="grid grid-cols-2 gap-2 mb-5">
+                <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-2.5">
+                    <div class="text-[11px] text-slate-400">Ulaşılan İrtifa</div>
+                    <div id="goAltitude" class="font-game text-lg font-bold text-sky-400">0 m</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-2.5">
+                    <div class="text-[11px] text-slate-400">Toplanan Altın</div>
+                    <div id="goCoins" class="font-game text-lg font-bold text-amber-400">🪙 0</div>
+                </div>
+            </div>
+            <button id="gameOverBtn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-400 hover:to-orange-400 font-game text-lg font-bold text-white shadow-lg shadow-rose-500/30 transition transform active:scale-95 cursor-pointer">
+                HANGARA GİT 🔧
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobil / Dokunmatik Kontroller -->
+    <div id="touchControls" class="hidden absolute bottom-4 left-0 w-full px-4 pointer-events-none flex justify-between items-end z-10 max-w-4xl mx-auto right-0">
+        <div class="flex gap-3 pointer-events-auto">
+            <button id="btnLeft" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-900/75 active:bg-sky-600/80 backdrop-blur-md border border-slate-700/80 flex items-center justify-center text-2xl font-bold shadow-lg">
+                ◀
+            </button>
+            <button id="btnRight" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-900/75 active:bg-sky-600/80 backdrop-blur-md border border-slate-700/80 flex items-center justify-center text-2xl font-bold shadow-lg">
+                ▶
+            </button>
+        </div>
+        <button id="btnThrust" class="pointer-events-auto h-16 sm:h-20 px-6 sm:px-8 rounded-2xl bg-gradient-to-t from-rose-600 to-amber-500 active:scale-95 border border-amber-300/50 flex items-center justify-center gap-2 font-game font-bold text-base sm:text-lg shadow-xl shadow-rose-600/30">
+            <span>🔥</span>
+            <span>ATEŞLE</span>
+        </button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // --- WEB AUDIO API SES EFEKTLERİ (Gerçekçi Roket Motoru + Temiz Sesler) ---
+        const sfx = {
+            ctx: null,
+            muted: false,
+            thrustNode: null,
+            thrustGain: null,
+            thrustFilter: null,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.muted) this.setThrustSound(false);
+                return this.muted;
+            },
+
+            setThrustSound(active, heatRatio = 0) {
+                if (!this.ctx || this.muted) {
+                    if (this.thrustGain && this.ctx) {
+                        this.thrustGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+                    }
+                    return;
+                }
+
+                if (!this.thrustNode) {
+                    const bufferSize = this.ctx.sampleRate * 2;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    let lastOut = 0;
+                    for (let i = 0; i < bufferSize; i++) {
+                        const white = Math.random() * 2 - 1;
+                        data[i] = (lastOut + 0.04 * white) / 1.04;
+                        lastOut = data[i];
+                        data[i] *= 2.8;
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+                    noise.loop = true;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 180;
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.value = 0;
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start();
+
+                    this.thrustNode = noise;
+                    this.thrustFilter = filter;
+                    this.thrustGain = gain;
+                }
+
+                const now = this.ctx.currentTime;
+                if (active) {
+                    this.thrustGain.gain.setTargetAtTime(0.18, now, 0.06);
+                    this.thrustFilter.frequency.setTargetAtTime(160 + heatRatio * 140, now, 0.08);
+                } else {
+                    this.thrustGain.gain.setTargetAtTime(0, now, 0.06);
+                }
+            },
+
+            playTone(freq, endFreq, duration, type = 'sine', vol = 0.14) {
+                if (!this.ctx || this.muted) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            },
+
+            playCoin() {
+                this.playTone(987.77, 1318.5, 0.14, 'sine', 0.12);
+            },
+
+            playPowerup() {
+                this.playTone(440, 880, 0.25, 'triangle', 0.15);
+            },
+
+            playHit() {
+                this.playTone(140, 48, 0.25, 'triangle', 0.2);
+            },
+
+            playOverheat() {
+                this.playTone(520, 220, 0.35, 'sine', 0.18);
+            },
+
+            playUpgrade() {
+                this.playTone(523.25, 1046.5, 0.22, 'triangle', 0.15);
+            }
+        };
+
+        // --- 3D NESNE KATMANI (Three.js - Roket, Yakıt, Altın, Soğutucu, Engeller ve Gezegenler) ---
+        const fuel3dCanvas = document.getElementById('fuel3dCanvas');
+        let scene3D, camera3D, renderer3D;
+        let rocket3DMesh = null;
+        const active3DMeshes = new Map();
+        const activePlanetMeshes = new Map();
+
+        // Uzaydaki Keşfedilebilir Gezegenler ve Gök Cisimleri
+        const PLANET_DEFS = [
+            { id: 'moon', name: 'Ay (Luna)', alt: 2200, radius: 68, coinReward: 85, fuelBonus: 0.45, color: 0xcbd5e1, desc: 'Dünya\'nın uydusu Ay\'ın yörüngesine ulaştın!' },
+            { id: 'mega_meteor', name: 'Dev Göktaşı', alt: 4500, radius: 62, coinReward: 160, fuelBonus: 0.55, color: 0xb45309, desc: 'Nadir minerallerle dolu dev bir göktaşını keşfettin!' },
+            { id: 'mars', name: 'Kızıl Gezegen Mars', alt: 7200, radius: 78, coinReward: 300, fuelBonus: 0.65, color: 0xea580c, desc: 'Mars atmosferine giriş yaptın ve koloni sandığı buldun!' },
+            { id: 'jupiter', name: 'Gaz Devi Jüpiter', alt: 11000, radius: 98, coinReward: 550, fuelBonus: 0.80, color: 0xd97706, desc: 'Güneş sisteminin en büyük gezegeni Jüpiter\'e ulaştın!' },
+            { id: 'saturn', name: 'Halkalı Satürn', alt: 15500, radius: 88, coinReward: 950, fuelBonus: 1.0, color: 0xfde047, desc: 'Satürn\'ün buz halkalarının arasından geçerek efsanevi sandığı buldun!' }
+        ];
+
+        function create3DPlanetMesh(p) {
+            const group = new THREE.Group();
+
+            if (p.id === 'moon') {
+                const geo = new THREE.SphereGeometry(p.radius, 32, 32);
+                const mat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85, metalness: 0.1 });
+                group.add(new THREE.Mesh(geo, mat));
+
+                // Ay Kraterleri
+                const craterMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.95 });
+                const craters = [
+                    [25, 20, 56, 14], [-30, 15, 55, 16], [10, -32, 56, 12], [-18, -22, 58, 10], [35, -15, 52, 11]
+                ];
+                craters.forEach(([cx, cy, cz, cr]) => {
+                    const cGeo = new THREE.SphereGeometry(cr, 16, 16);
+                    cGeo.scale(1, 1, 0.35);
+                    const crater = new THREE.Mesh(cGeo, craterMat);
+                    crater.position.set(cx, cy, cz);
+                    crater.lookAt(0, 0, 0);
+                    group.add(crater);
+                });
+            } else if (p.id === 'mega_meteor') {
+                const geo = new THREE.DodecahedronGeometry(p.radius, 2);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0x78350f,
+                    emissive: 0xc2410c,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.9,
+                    flatShading: true
+                });
+                group.add(new THREE.Mesh(geo, mat));
+
+                // Parlayan Kristal Damarları
+                const crystalGeo = new THREE.OctahedronGeometry(14, 0);
+                const crystalMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 });
+                for (let i = 0; i < 6; i++) {
+                    const c = new THREE.Mesh(crystalGeo, crystalMat);
+                    const ang = (i / 6) * Math.PI * 2;
+                    c.position.set(Math.cos(ang) * 52, Math.sin(ang) * 52, 22);
+                    group.add(c);
+                }
+            } else if (p.id === 'mars') {
+                const geo = new THREE.SphereGeometry(p.radius, 32, 32);
+                const mat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x9a3412, emissiveIntensity: 0.2, roughness: 0.75 });
+                group.add(new THREE.Mesh(geo, mat));
+
+                // Kutup Buzulu
+                const capGeo = new THREE.SphereGeometry(32, 20, 20);
+                capGeo.scale(1, 0.35, 1);
+                const capMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+                const cap = new THREE.Mesh(capGeo, capMat);
+                cap.position.y = p.radius - 6;
+                group.add(cap);
+            } else if (p.id === 'jupiter') {
+                const geo = new THREE.SphereGeometry(p.radius, 36, 36);
+                const mat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55 });
+                group.add(new THREE.Mesh(geo, mat));
+
+                // Jüpiter Gaz Kuşakları ve Büyük Kırmızı Leke
+                const band1 = new THREE.Mesh(
+                    new THREE.TorusGeometry(p.radius * 0.96, 7, 12, 36),
+                    new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 })
+                );
+                band1.rotation.x = Math.PI / 2;
+                band1.position.y = 22;
+
+                const band2 = new THREE.Mesh(
+                    new THREE.TorusGeometry(p.radius * 0.96, 8, 12, 36),
+                    new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.5 })
+                );
+                band2.rotation.x = Math.PI / 2;
+                band2.position.y = -20;
+
+                const spot = new THREE.Mesh(
+                    new THREE.SphereGeometry(18, 16, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0x7f1d1d, emissiveIntensity: 0.3 })
+                );
+                spot.scale.set(1.4, 0.85, 0.4);
+                spot.position.set(28, -16, p.radius - 6);
+
+                group.add(band1, band2, spot);
+            } else if (p.id === 'saturn') {
+                const geo = new THREE.SphereGeometry(p.radius * 0.78, 32, 32);
+                const mat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+                group.add(new THREE.Mesh(geo, mat));
+
+                // Satürn Halkaları
+                const ringGeo = new THREE.RingGeometry(p.radius * 0.95, p.radius * 1.55, 48);
+                const ringMat = new THREE.MeshStandardMaterial({
+                    color: 0xfef08a,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.85,
+                    roughness: 0.4
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 2.5;
+                ring.rotation.y = 0.25;
+                group.add(ring);
+            }
+
+            return group;
+        }
+
+        function init3DFuelLayer() {
+            if (typeof THREE === 'undefined') return;
+            scene3D = new THREE.Scene();
+
+            // Ekran piksel koordinatlarıyla birebir örtüşen ortografik kamera
+            camera3D = new THREE.OrthographicCamera(
+                -window.innerWidth / 2,
+                window.innerWidth / 2,
+                window.innerHeight / 2,
+                -window.innerHeight / 2,
+                1,
+                1000
+            );
+            camera3D.position.z = 250;
+
+            renderer3D = new THREE.WebGLRenderer({
+                canvas: fuel3dCanvas,
+                alpha: true,
+                antialias: true
+            });
+            renderer3D.setSize(window.innerWidth, window.innerHeight);
+            renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // 3D modellerin metalik ve hacimli görünmesi için ışıklandırma
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+            scene3D.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+            dirLight.position.set(140, 200, 240);
+            scene3D.add(dirLight);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+            rimLight.position.set(-140, -120, 120);
+            scene3D.add(rimLight);
+
+            rocket3DMesh = create3DRocketMesh();
+            scene3D.add(rocket3DMesh);
+        }
+
+        function create3DRocketMesh() {
+            const group = new THREE.Group();
+            const shipId = gameData ? gameData.selectedShip : 'classic';
+
+            if (shipId === 'falcon') {
+                // ŞAHİN JET - Çift Kanatlı & İkiz Motorlu Uzay Uçağı
+                const bodyGeo = new THREE.CylinderGeometry(11, 14, 46, 20);
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.25 });
+                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                body.position.y = 2;
+                group.add(body);
+
+                const noseGeo = new THREE.ConeGeometry(11, 24, 20);
+                const noseMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.5, roughness: 0.2 });
+                const nose = new THREE.Mesh(noseGeo, noseMat);
+                nose.position.y = 36;
+                nose.name = 'nose';
+                group.add(nose);
+
+                // Geniş Delta Kanatlar
+                const deltaWingGeo = new THREE.BoxGeometry(48, 22, 2.5);
+                const wingMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5, roughness: 0.3 });
+                const deltaWing = new THREE.Mesh(deltaWingGeo, wingMat);
+                deltaWing.position.set(0, -8, 0);
+                deltaWing.name = 'fin';
+                group.add(deltaWing);
+
+                // Kokpit
+                const glassGeo = new THREE.SphereGeometry(6.5, 16, 16);
+                glassGeo.scale(0.85, 1.5, 0.7);
+                const glassMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.5 });
+                const glass = new THREE.Mesh(glassGeo, glassMat);
+                glass.position.set(0, 14, 10);
+                group.add(glass);
+
+                // İkiz Motor Lülesi
+                const nozGeo = new THREE.CylinderGeometry(5.5, 8, 9, 16);
+                const nozMat = new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000, metalness: 0.8 });
+                const nozL = new THREE.Mesh(nozGeo, nozMat);
+                nozL.position.set(-7, -23, 0);
+                nozL.name = 'nozzle';
+                const nozR = new THREE.Mesh(nozGeo, nozMat.clone());
+                nozR.position.set(7, -23, 0);
+                nozR.name = 'nozzle';
+                group.add(nozL, nozR);
+                return group;
+            } else if (shipId === 'starfighter') {
+                // YILDIZ GEZGİNİ - Altın & Beyaz Yüksek Teknoloji Mekiği
+                const bodyGeo = new THREE.CylinderGeometry(14, 17, 44, 24);
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.45, roughness: 0.2 });
+                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                body.position.y = 2;
+                group.add(body);
+
+                const noseGeo = new THREE.ConeGeometry(14, 22, 24);
+                const noseMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.2 });
+                const nose = new THREE.Mesh(noseGeo, noseMat);
+                nose.position.y = 35;
+                nose.name = 'nose';
+                group.add(nose);
+
+                // Yan Güçlendirici Tanklar
+                const boosterGeo = new THREE.CylinderGeometry(5, 6, 32, 16);
+                const boosterMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6 });
+                const bL = new THREE.Mesh(boosterGeo, boosterMat);
+                bL.position.set(-18, -4, 0);
+                const bR = new THREE.Mesh(boosterGeo, boosterMat);
+                bR.position.set(18, -4, 0);
+                group.add(bL, bR);
+
+                const glassGeo = new THREE.SphereGeometry(7, 16, 16);
+                const glassMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.6 });
+                const glass = new THREE.Mesh(glassGeo, glassMat);
+                glass.position.set(0, 10, 14);
+                group.add(glass);
+
+                const nozzleGeo = new THREE.CylinderGeometry(10, 14, 10, 20);
+                const nozzleMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x000000, metalness: 0.8 });
+                const nozzle = new THREE.Mesh(nozzleGeo, nozzleMat);
+                nozzle.position.y = -23;
+                nozzle.name = 'nozzle';
+                group.add(nozzle);
+                return group;
+            } else if (shipId === 'titan') {
+                // KOZMİK TİTAN - Mor Plazma Çekirdekli Süper Uzay Kruvazörü
+                const bodyGeo = new THREE.CylinderGeometry(16, 19, 48, 24);
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x312e81, metalness: 0.7, roughness: 0.2 });
+                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                body.position.y = 2;
+                group.add(body);
+
+                const noseGeo = new THREE.ConeGeometry(16, 24, 24);
+                const noseMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.35, metalness: 0.6 });
+                const nose = new THREE.Mesh(noseGeo, noseMat);
+                nose.position.y = 38;
+                nose.name = 'nose';
+                group.add(nose);
+
+                // Enerji Halkası
+                const ringGeo = new THREE.TorusGeometry(24, 2.5, 12, 32);
+                ringGeo.rotateX(Math.PI / 2);
+                const ringMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.position.y = -6;
+                group.add(ring);
+
+                const nozzleGeo = new THREE.CylinderGeometry(12, 16, 11, 24);
+                const nozzleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x000000, metalness: 0.85 });
+                const nozzle = new THREE.Mesh(nozzleGeo, nozzleMat);
+                nozzle.position.y = -25;
+                nozzle.name = 'nozzle';
+                group.add(nozzle);
+                return group;
+            }
+
+            // KLASİK ROKET MK-I (Varsayılan)
+            const bodyGeo = new THREE.CylinderGeometry(13, 15, 42, 24);
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                metalness: 0.35,
+                roughness: 0.25
+            });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 2;
+            group.add(body);
+
+            // Burun Konisi
+            const noseGeo = new THREE.ConeGeometry(13, 22, 24);
+            const noseMat = new THREE.MeshStandardMaterial({
+                color: 0xdc2626,
+                metalness: 0.3,
+                roughness: 0.3
+            });
+            const nose = new THREE.Mesh(noseGeo, noseMat);
+            nose.position.y = 34;
+            nose.name = 'nose';
+            group.add(nose);
+
+            // Kokpit Penceresi
+            const winFrameGeo = new THREE.CylinderGeometry(7.5, 7.5, 4, 20);
+            winFrameGeo.rotateX(Math.PI / 2);
+            const winFrameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.2 });
+            const winFrame = new THREE.Mesh(winFrameGeo, winFrameMat);
+            winFrame.position.set(0, 7, 13.5);
+            group.add(winFrame);
+
+            const glassGeo = new THREE.SphereGeometry(6, 16, 16);
+            const glassMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.5,
+                metalness: 0.2,
+                roughness: 0.1
+            });
+            const glass = new THREE.Mesh(glassGeo, glassMat);
+            glass.position.set(0, 7, 14);
+            group.add(glass);
+
+            // 4 Adet 3D Kanatçık
+            const finGeo = new THREE.BoxGeometry(14, 18, 2.5);
+            const finMat = new THREE.MeshStandardMaterial({
+                color: 0xef4444,
+                metalness: 0.3,
+                roughness: 0.35
+            });
+            for (let i = 0; i < 4; i++) {
+                const finPivot = new THREE.Group();
+                finPivot.rotation.y = (i * Math.PI) / 2;
+                const fin = new THREE.Mesh(finGeo, finMat);
+                fin.position.set(16, -12, 0);
+                fin.rotation.z = -0.35;
+                fin.name = 'fin';
+                finPivot.add(fin);
+                group.add(finPivot);
+            }
+
+            // Motor Lülesi (Nozzle - Isındıkça kızarır)
+            const nozzleGeo = new THREE.CylinderGeometry(8, 12, 10, 20);
+            const nozzleMat = new THREE.MeshStandardMaterial({
+                color: 0x475569,
+                emissive: 0x000000,
+                metalness: 0.75,
+                roughness: 0.3
+            });
+            const nozzle = new THREE.Mesh(nozzleGeo, nozzleMat);
+            nozzle.position.y = -23;
+            nozzle.name = 'nozzle';
+            group.add(nozzle);
+
+            return group;
+        }
+
+        function rebuildRocket3DMesh() {
+            if (!scene3D) return;
+            if (rocket3DMesh) scene3D.remove(rocket3DMesh);
+            rocket3DMesh = create3DRocketMesh();
+            scene3D.add(rocket3DMesh);
+        }
+
+        function create3DFuelTankMesh() {
+            const group = new THREE.Group();
+
+            // Ana 3D Silindir Yakıt Tankı (Zümrüt Yeşili Metalik)
+            const tankGeo = new THREE.CylinderGeometry(13, 13, 28, 20);
+            const tankMat = new THREE.MeshStandardMaterial({
+                color: 0x10b981,
+                metalness: 0.45,
+                roughness: 0.22,
+                emissive: 0x059669,
+                emissiveIntensity: 0.25
+            });
+            const tank = new THREE.Mesh(tankGeo, tankMat);
+            group.add(tank);
+
+            // Alt ve Üst Metalik Kapak Çemberleri
+            const capGeo = new THREE.CylinderGeometry(14.2, 14.2, 4, 20);
+            const capMat = new THREE.MeshStandardMaterial({
+                color: 0xe2e8f0,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const topCap = new THREE.Mesh(capGeo, capMat);
+            topCap.position.y = 12;
+            const botCap = new THREE.Mesh(capGeo, capMat);
+            botCap.position.y = -12;
+            group.add(topCap, botCap);
+
+            // Ortadaki Parlayan Altın Enerji Şeridi
+            const bandGeo = new THREE.CylinderGeometry(13.6, 13.6, 6, 20);
+            const bandMat = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 0.65,
+                metalness: 0.5,
+                roughness: 0.2
+            });
+            const band = new THREE.Mesh(bandGeo, bandMat);
+            group.add(band);
+
+            // Üst Yakıt Dolum Kapağı & Tutma Kolu
+            const nozzleGeo = new THREE.CylinderGeometry(3.8, 3.8, 6, 12);
+            const nozzle = new THREE.Mesh(nozzleGeo, capMat);
+            nozzle.position.set(5, 16.5, 0);
+            group.add(nozzle);
+
+            const handleGeo = new THREE.BoxGeometry(11, 3.5, 3.5);
+            const handle = new THREE.Mesh(handleGeo, capMat);
+            handle.position.set(-4, 16.5, 0);
+            group.add(handle);
+
+            // Hafif 3D derinlik açısı
+            group.rotation.x = 0.35;
+            group.rotation.z = -0.22;
+
+            return group;
+        }
+
+        function create3DCoinMesh(value) {
+            const group = new THREE.Group();
+            const isHigh = value > 1;
+            const coinGeo = new THREE.CylinderGeometry(13, 13, 4.5, 24);
+            coinGeo.rotateX(Math.PI / 2);
+            const coinMat = new THREE.MeshStandardMaterial({
+                color: isHigh ? 0xf59e0b : 0xfbbf24,
+                emissive: isHigh ? 0xd97706 : 0xb45309,
+                emissiveIntensity: 0.35,
+                metalness: 0.75,
+                roughness: 0.2
+            });
+            const coin = new THREE.Mesh(coinGeo, coinMat);
+            group.add(coin);
+
+            // İç kabartma halkası
+            const innerGeo = new THREE.TorusGeometry(8.5, 1.3, 10, 24);
+            const innerMat = new THREE.MeshStandardMaterial({
+                color: 0xfef08a,
+                metalness: 0.85,
+                roughness: 0.15
+            });
+            const inner = new THREE.Mesh(innerGeo, innerMat);
+            inner.position.z = 2.3;
+            const innerBack = inner.clone();
+            innerBack.position.z = -2.3;
+            group.add(inner, innerBack);
+
+            return group;
+        }
+
+        function create3DCoolantMesh() {
+            const group = new THREE.Group();
+            // Buz Kristali Çekirdek (Oktahedron)
+            const coreGeo = new THREE.OctahedronGeometry(14, 0);
+            const coreMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.55,
+                metalness: 0.3,
+                roughness: 0.15
+            });
+            const core = new THREE.Mesh(coreGeo, coreMat);
+            group.add(core);
+
+            // Dış Yörünge Halkası
+            const ringGeo = new THREE.TorusGeometry(17, 1.5, 10, 24);
+            const ringMat = new THREE.MeshStandardMaterial({
+                color: 0xe0f2fe,
+                emissive: 0x7dd3fc,
+                emissiveIntensity: 0.4
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = 0.6;
+            group.add(ring);
+
+            return group;
+        }
+
+        function create3DObstacleMesh(obsType) {
+            const group = new THREE.Group();
+
+            if (obsType === 'bird') {
+                // 3D Kartal / Kuş Modeli
+                const bodyGeo = new THREE.ConeGeometry(6, 20, 12);
+                bodyGeo.rotateZ(Math.PI / 2);
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 });
+                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                group.add(body);
+
+                const headGeo = new THREE.SphereGeometry(5, 12, 12);
+                const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+                const head = new THREE.Mesh(headGeo, headMat);
+                head.position.set(-9, 2, 0);
+                group.add(head);
+
+                const beakGeo = new THREE.ConeGeometry(2.5, 7, 10);
+                beakGeo.rotateZ(Math.PI / 2);
+                const beakMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b });
+                const beak = new THREE.Mesh(beakGeo, beakMat);
+                beak.position.set(-14, 1.5, 0);
+                group.add(beak);
+
+                // Kanatlar
+                const wingGeo = new THREE.BoxGeometry(10, 2, 18);
+                const leftWing = new THREE.Mesh(wingGeo, bodyMat);
+                leftWing.position.set(0, 2, 10);
+                leftWing.name = 'leftWing';
+                const rightWing = new THREE.Mesh(wingGeo, bodyMat);
+                rightWing.position.set(0, 2, -10);
+                rightWing.name = 'rightWing';
+                group.add(leftWing, rightWing);
+            } else if (obsType === 'balloon') {
+                // 3D Sıcak Hava Balonu
+                const balGeo = new THREE.SphereGeometry(18, 20, 20);
+                balGeo.scale(0.95, 1.2, 0.95);
+                const balMat = new THREE.MeshStandardMaterial({
+                    color: 0xf43f5e,
+                    emissive: 0x9f1239,
+                    emissiveIntensity: 0.2,
+                    roughness: 0.35
+                });
+                const bal = new THREE.Mesh(balGeo, balMat);
+                bal.position.y = 6;
+                group.add(bal);
+
+                const stripeGeo = new THREE.TorusGeometry(17.2, 2.2, 10, 24);
+                stripeGeo.rotateX(Math.PI / 2);
+                const stripeMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24 });
+                const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+                stripe.position.y = 6;
+                group.add(stripe);
+
+                const basketGeo = new THREE.BoxGeometry(10, 8, 10);
+                const basketMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 });
+                const basket = new THREE.Mesh(basketGeo, basketMat);
+                basket.position.y = -18;
+                group.add(basket);
+            } else if (obsType === 'plane') {
+                // 3D Yolcu / Jet Uçağı Modeli (Daha belirgin kanat, kokpit ve kuyruk)
+                const fuseGeo = new THREE.CylinderGeometry(6, 4.5, 44, 18);
+                fuseGeo.rotateZ(Math.PI / 2);
+                const fuseMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.5, roughness: 0.25 });
+                const fuse = new THREE.Mesh(fuseGeo, fuseMat);
+                group.add(fuse);
+
+                // Uçak Burnu
+                const noseGeo = new THREE.ConeGeometry(6, 12, 18);
+                noseGeo.rotateZ(-Math.PI / 2);
+                const noseMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.4, roughness: 0.3 });
+                const nose = new THREE.Mesh(noseGeo, noseMat);
+                nose.position.x = 28;
+                group.add(nose);
+
+                // Kokpit Camı
+                const cockpitGeo = new THREE.SphereGeometry(4.5, 14, 14);
+                cockpitGeo.scale(1.6, 0.8, 1);
+                const cockpitMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.4 });
+                const cockpit = new THREE.Mesh(cockpitGeo, cockpitMat);
+                cockpit.position.set(14, 4, 0);
+                group.add(cockpit);
+
+                // Ana Kanatlar
+                const wingGeo = new THREE.BoxGeometry(13, 2.2, 46);
+                const wingMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5, roughness: 0.3 });
+                const wings = new THREE.Mesh(wingGeo, wingMat);
+                wings.position.x = 2;
+                group.add(wings);
+
+                // Dikey Kuyruk Kanadı
+                const tailGeo = new THREE.BoxGeometry(8, 12, 2.2);
+                const tail = new THREE.Mesh(tailGeo, noseMat);
+                tail.position.set(-18, 6, 0);
+                group.add(tail);
+            } else if (obsType === 'storm_cloud') {
+                // 3D Fırtına Bulutu & Şimşek
+                const cloudMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
+                const puffs = [
+                    [0, 4, 0, 14],
+                    [-13, 0, 2, 11],
+                    [13, 0, -2, 11],
+                    [-7, 8, -3, 10],
+                    [8, 7, 3, 10]
+                ];
+                puffs.forEach(([px, py, pz, r]) => {
+                    const pGeo = new THREE.SphereGeometry(r, 14, 14);
+                    const puff = new THREE.Mesh(pGeo, cloudMat);
+                    puff.position.set(px, py, pz);
+                    group.add(puff);
+                });
+
+                const boltGeo = new THREE.ConeGeometry(4, 16, 6);
+                boltGeo.rotateZ(Math.PI);
+                const boltMat = new THREE.MeshStandardMaterial({
+                    color: 0xfef08a,
+                    emissive: 0xfacc15,
+                    emissiveIntensity: 0.9
+                });
+                const bolt = new THREE.Mesh(boltGeo, boltMat);
+                bolt.position.set(0, -12, 4);
+                group.add(bolt);
+            } else if (obsType === 'asteroid') {
+                // 3D Alevli Göktaşı (Meteor) Modeli
+                const astGeo = new THREE.DodecahedronGeometry(20, 1);
+                const astMat = new THREE.MeshStandardMaterial({
+                    color: 0x7c2d12,
+                    emissive: 0xea580c,
+                    emissiveIntensity: 0.45,
+                    roughness: 0.85,
+                    metalness: 0.2,
+                    flatShading: true
+                });
+                const ast = new THREE.Mesh(astGeo, astMat);
+                group.add(ast);
+
+                // Parlayan Magma Çekirdek Halkası
+                const magmaGeo = new THREE.DodecahedronGeometry(16, 0);
+                const magmaMat = new THREE.MeshStandardMaterial({
+                    color: 0xfbbf24,
+                    emissive: 0xf97316,
+                    emissiveIntensity: 0.9,
+                    wireframe: true
+                });
+                const magma = new THREE.Mesh(magmaGeo, magmaMat);
+                group.add(magma);
+            } else if (obsType === 'satellite') {
+                // 3D Uzay Uydusu
+                const coreGeo = new THREE.CylinderGeometry(8, 8, 18, 16);
+                const coreMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2 });
+                const core = new THREE.Mesh(coreGeo, coreMat);
+                group.add(core);
+
+                const panelGeo = new THREE.BoxGeometry(20, 10, 1.5);
+                const panelMat = new THREE.MeshStandardMaterial({
+                    color: 0x1d4ed8,
+                    emissive: 0x1e40af,
+                    emissiveIntensity: 0.35,
+                    metalness: 0.7,
+                    roughness: 0.2
+                });
+                const leftPanel = new THREE.Mesh(panelGeo, panelMat);
+                leftPanel.position.x = -20;
+                const rightPanel = new THREE.Mesh(panelGeo, panelMat);
+                rightPanel.position.x = 20;
+                group.add(leftPanel, rightPanel);
+
+                const dishGeo = new THREE.ConeGeometry(6, 5, 16, 1, true);
+                const dishMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide });
+                const dish = new THREE.Mesh(dishGeo, dishMat);
+                dish.position.y = 11;
+                group.add(dish);
+            }
+
+            return group;
+        }
+
+        function create3DEntityMesh(ent) {
+            if (ent.type === 'fuel') return create3DFuelTankMesh();
+            if (ent.type === 'coin') return create3DCoinMesh(ent.value);
+            if (ent.type === 'coolant') return create3DCoolantMesh();
+            if (ent.type === 'obstacle') return create3DObstacleMesh(ent.obsType);
+            return null;
+        }
+
+        function clear3DFuels() {
+            if (!scene3D) return;
+            for (const mesh of active3DMeshes.values()) {
+                scene3D.remove(mesh);
+            }
+            active3DMeshes.clear();
+            for (const mesh of activePlanetMeshes.values()) {
+                scene3D.remove(mesh);
+            }
+            activePlanetMeshes.clear();
+            if (renderer3D && camera3D) {
+                renderer3D.render(scene3D, camera3D);
+            }
+        }
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+
+            if (renderer3D && camera3D) {
+                camera3D.left = -width / 2;
+                camera3D.right = width / 2;
+                camera3D.top = height / 2;
+                camera3D.bottom = -height / 2;
+                camera3D.updateProjectionMatrix();
+                renderer3D.setSize(width, height);
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Satın Alınabilir Uzay Araçları (Daha fazla geliştirme kapasitesine sahip uçaklar/roketler)
+        const SHIPS_CATALOG = [
+            {
+                id: 'classic',
+                name: 'Klasik Roket MK-I',
+                icon: '🚀',
+                cost: 0,
+                maxUpgradeCap: 10,
+                bonusHp: 0,
+                speedBonus: 1.0,
+                desc: 'Başlangıç roketi. Tüm parçalar en fazla Seviye 10\'a kadar yükseltilebilir.'
+            },
+            {
+                id: 'falcon',
+                name: 'Şahin Uzay Jeti',
+                icon: '✈️',
+                cost: 220,
+                maxUpgradeCap: 14,
+                bonusHp: 1,
+                speedBonus: 1.08,
+                desc: 'Çift motorlu aerodinamik uzay uçağı! Maksimum geliştirme sınırı Seviye 14\'e çıkar ve +1 ekstra can verir.'
+            },
+            {
+                id: 'starfighter',
+                name: 'Yıldız Gezgini Mekik',
+                icon: '🛸',
+                cost: 650,
+                maxUpgradeCap: 18,
+                bonusHp: 2,
+                speedBonus: 1.15,
+                desc: 'Yan yakıt tanklı ağır keşif mekiği! Maksimum geliştirme sınırı Seviye 18\'e çıkar ve +2 ekstra can sağlar.'
+            },
+            {
+                id: 'titan',
+                name: 'Kozmik Titan Kruvazör',
+                icon: '🌌',
+                cost: 1500,
+                maxUpgradeCap: 22,
+                bonusHp: 3,
+                speedBonus: 1.24,
+                desc: 'Plazma halkalı efsanevi uzay gemisi! Tüm yükseltmeler Seviye 22\'ye kadar açılır ve +3 ekstra can verir.'
+            }
+        ];
+
+        // Kalıcı Oyuncu Verileri
+        const gameData = {
+            coins: 0,
+            bestAltitude: 0,
+            selectedShip: 'classic',
+            unlockedShips: ['classic'],
+            garageTab: 'upgrades',
+            upgrades: {
+                fuel: {
+                    id: 'fuel',
+                    name: 'Yakıt Tankı',
+                    icon: '⛽',
+                    desc: 'Daha fazla benzin kapasitesi ile daha uzun süre yüksel.',
+                    level: 1,
+                    baseCost: 25,
+                    costMult: 1.55
+                },
+                engine: {
+                    id: 'engine',
+                    name: 'Motor Gücü',
+                    icon: '🚀',
+                    desc: 'İtki kuvvetini ve maksimum hızı dengeli şekilde artırır.',
+                    level: 1,
+                    baseCost: 30,
+                    costMult: 1.6
+                },
+                cooling: {
+                    id: 'cooling',
+                    name: 'Soğutma Sistemi',
+                    icon: '❄️',
+                    desc: 'Motor daha geç ısınır ve gazı kesince çok hızlı soğur.',
+                    level: 1,
+                    baseCost: 25,
+                    costMult: 1.55
+                },
+                aero: {
+                    id: 'aero',
+                    name: 'Zırh & Can Kapasitesi',
+                    icon: '❤️',
+                    desc: 'Her seviyede maksimum canını (+1 ❤️) artırır ve manevrayı güçlendirir.',
+                    level: 1,
+                    baseCost: 35,
+                    costMult: 1.65
+                },
+                magnet: {
+                    id: 'magnet',
+                    name: 'Altın Mıknatısı',
+                    icon: '🧲',
+                    desc: 'Yakındaki altınları ve yakıt kapsüllerini kendine çeker.',
+                    level: 1,
+                    baseCost: 35,
+                    costMult: 1.65
+                }
+            }
+        };
+
+        init3DFuelLayer();
+        resizeCanvas();
+
+        function getActiveShip() {
+            return SHIPS_CATALOG.find(s => s.id === gameData.selectedShip) || SHIPS_CATALOG[0];
+        }
+
+        function getMaxHp() {
+            const ship = getActiveShip();
+            // Başlangıçta 2 can + Zırh & Can yükseltmesi (her seviye +1 can) + gemi bonusu
+            return 2 + (gameData.upgrades.aero.level - 1) + ship.bonusHp;
+        }
+
+        function saveGameData() {
+            // Test aşamasında kayıt devre dışı: her başlangıçta seviyeler 1 olarak kalır.
+        }
+
+        function getUpgradeCost(upg) {
+            return Math.floor(upg.baseCost * Math.pow(upg.costMult, upg.level - 1));
+        }
+
+        function getTotalRocketTier() {
+            let sum = 0;
+            for (const k in gameData.upgrades) sum += gameData.upgrades[k].level;
+            return sum;
+        }
+
+        // --- KONTROLLER ---
+        const keys = {
+            left: false,
+            right: false,
+            thrust: false
+        };
+
+        let userHoldingThrust = false;
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                keys.thrust = true;
+                userHoldingThrust = true;
+                if (gameState.mode === 'PLAYING') e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                keys.thrust = false;
+                userHoldingThrust = false;
+            }
+        });
+
+        // Dokunmatik ve Fare Buton Bağlantıları
+        function bindHoldButton(btnId, keyName) {
+            const btn = document.getElementById(btnId);
+            const start = (e) => {
+                e.preventDefault();
+                keys[keyName] = true;
+                if (keyName === 'thrust') userHoldingThrust = true;
+            };
+            const end = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+                if (keyName === 'thrust') userHoldingThrust = false;
+            };
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('touchstart', start, { passive: false });
+            window.addEventListener('mouseup', () => {
+                keys[keyName] = false;
+                if (keyName === 'thrust') userHoldingThrust = false;
+            });
+            btn.addEventListener('touchend', end);
+            btn.addEventListener('touchcancel', end);
+        }
+
+        bindHoldButton('btnLeft', 'left');
+        bindHoldButton('btnRight', 'right');
+        bindHoldButton('btnThrust', 'thrust');
+
+        // --- UÇUŞ FİZİĞİ VE VARLIKLAR ---
+        const gameState = {
+            mode: 'START', // START, PLAYING, CHEST, GARAGE
+            altitude: 0,      // metre cinsinden
+            maxAltitude: 0,
+            vy: 0,            // dikey hız (m/s)
+            vx: 0,            // yatay hız (px/s)
+            x: 0,             // roketin X konumu
+            tilt: 0,          // görsel eğim açısı
+            fuel: 100,
+            maxFuel: 100,
+            hp: 2,
+            maxHp: 2,
+            heat: 0,
+            overheated: false,
+            overheatTimer: 0,
+            outOfFuel: false,
+            stallingTimer: 0, // yakıt bittikten sonra yavaşlayıp durma süreci
+            runCoins: 0,
+            screenShake: 0,
+            invulnTimer: 0,
+            nextSpawnAlt: 40,
+            stars: [],
+            particles: [],
+            entities: [],     // altınlar, yakıt, soğutucu, engeller
+            planets: [],      // Ay, Dev Göktaşı, Mars, Jüpiter, Satürn
+            activeChestPlanet: null,
+            floatingTexts: []
+        };
+
+        // Arka plan yıldızlarını oluştur
+        function initStars() {
+            gameState.stars = [];
+            for (let i = 0; i < 130; i++) {
+                gameState.stars.push({
+                    x: Math.random(),
+                    y: Math.random(),
+                    size: Math.random() * 2.2 + 0.5,
+                    blink: Math.random() * Math.PI * 2
+                });
+            }
+        }
+        initStars();
+
+        function startFlight() {
+            sfx.init();
+            const fuelLvl = gameData.upgrades.fuel.level;
+
+            gameState.mode = 'PLAYING';
+            gameState.altitude = 0;
+            gameState.maxAltitude = 0;
+            gameState.vy = 0;
+            gameState.vx = 0;
+            gameState.x = width / 2;
+            gameState.tilt = 0;
+
+            gameState.maxFuel = 100 + (fuelLvl - 1) * 38;
+            gameState.fuel = gameState.maxFuel;
+            gameState.maxHp = getMaxHp();
+            gameState.hp = gameState.maxHp;
+            gameState.heat = 0;
+            gameState.overheated = false;
+            gameState.overheatTimer = 0;
+            gameState.outOfFuel = false;
+            gameState.stallingTimer = 0;
+            gameState.runCoins = 0;
+            gameState.screenShake = 0;
+            gameState.invulnTimer = 0;
+            gameState.nextSpawnAlt = 35;
+
+            rebuildRocket3DMesh();
+            gameState.particles = [];
+            gameState.entities = [];
+            gameState.planets = PLANET_DEFS.map((p, idx) => ({
+                ...p,
+                x: width * (idx % 2 === 0 ? 0.72 : 0.28),
+                orbitTimer: 0,
+                chestClaimed: false
+            }));
+            gameState.activeChestPlanet = null;
+            gameState.floatingTexts = [];
+            clear3DFuels();
+
+            // Uçuş başlangıcında otomatik kısa bir ateşleme ver ki oyuncu hemen yükselişi hissetsin
+            keys.thrust = true;
+            setTimeout(() => {
+                if (!userHoldingThrust) keys.thrust = false;
+            }, 450);
+
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('garageScreen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('touchControls').classList.remove('hidden');
+            document.getElementById('statusBanner').classList.add('hidden');
+        }
+
+        function addFloatingText(x, y, text, color = '#fbbf24') {
+            gameState.floatingTexts.push({
+                x, y, text, color,
+                life: 1.0,
+                vy: -55
+            });
+        }
+
+        function spawnParticles(x, y, count, type) {
+            for (let i = 0; i < count; i++) {
+                if (type === 'flame') {
+                    const tier = getTotalRocketTier();
+                    let colors = ['#fef08a', '#f97316', '#ef4444'];
+                    if (tier >= 15) colors = ['#e0f2fe', '#38bdf8', '#6366f1'];
+                    else if (tier >= 8) colors = ['#fef08a', '#fb923c', '#ec4899'];
+
+                    gameState.particles.push({
+                        x: x + (Math.random() - 0.5) * 10,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 45,
+                        vy: 120 + Math.random() * 140,
+                        size: 5 + Math.random() * 6,
+                        life: 0.25 + Math.random() * 0.2,
+                        maxLife: 0.45,
+                        color: colors[Math.floor(Math.random() * colors.length)]
+                    });
+                } else if (type === 'smoke') {
+                    gameState.particles.push({
+                        x: x + (Math.random() - 0.5) * 16,
+                        y: y + 6,
+                        vx: (Math.random() - 0.5) * 35,
+                        vy: 40 + Math.random() * 50,
+                        size: 8 + Math.random() * 10,
+                        life: 0.6 + Math.random() * 0.4,
+                        maxLife: 1.0,
+                        color: 'rgba(203, 213, 225, 0.45)'
+                    });
+                } else if (type === 'spark') {
+                    gameState.particles.push({
+                        x: x + (Math.random() - 0.5) * 20,
+                        y: y - 10,
+                        vx: (Math.random() - 0.5) * 180,
+                        vy: (Math.random() - 0.5) * 180,
+                        size: 3 + Math.random() * 3,
+                        life: 0.35 + Math.random() * 0.25,
+                        maxLife: 0.6,
+                        color: Math.random() > 0.5 ? '#f43f5e' : '#fbbf24'
+                    });
+                }
+            }
+        }
+
+        // İrtifaya göre nesne (Altın, Yakıt, Soğutucu, Engel) üretimi
+        function spawnEntitiesAhead() {
+            while (gameState.nextSpawnAlt < gameState.altitude + 220) {
+                const alt = gameState.nextSpawnAlt;
+                const laneX = 50 + Math.random() * (width - 100);
+
+                // Altın dizisi (Kavisli veya dikey hat)
+                if (Math.random() < 0.72) {
+                    const count = 3 + Math.floor(Math.random() * 4);
+                    const pattern = Math.random();
+                    for (let i = 0; i < count; i++) {
+                        let offsetX = 0;
+                        if (pattern < 0.4) offsetX = Math.sin(i * 0.9) * 45;
+                        else if (pattern < 0.7) offsetX = (i - count / 2) * 28;
+
+                        const cx = Math.max(35, Math.min(width - 35, laneX + offsetX));
+                        gameState.entities.push({
+                            type: 'coin',
+                            alt: alt + i * 14,
+                            x: cx,
+                            radius: 14,
+                            value: alt > 3000 ? 5 : (alt > 1000 ? 2 : 1),
+                            collected: false
+                        });
+                    }
+                }
+
+                // Yakıt veya Soğutucu Kapsül
+                if (Math.random() < 0.24) {
+                    const isFuel = Math.random() < 0.62;
+                    gameState.entities.push({
+                        type: isFuel ? 'fuel' : 'coolant',
+                        alt: alt + 25,
+                        x: 45 + Math.random() * (width - 90),
+                        radius: 18,
+                        collected: false
+                    });
+                }
+
+                // İrtifaya uygun engeller (180m'den sonra başlar, daha dengeli sıklıkta)
+                if (alt > 180 && Math.random() < Math.min(0.55, 0.22 + alt / 18000)) {
+                    let obsType = 'bird';
+                    let speedX = (Math.random() > 0.5 ? 1 : -1) * (35 + Math.random() * 40);
+                    let radius = 17;
+
+                    if (alt < 900) {
+                        obsType = Math.random() < 0.6 ? 'bird' : 'balloon';
+                        if (obsType === 'balloon') { speedX *= 0.4; radius = 20; }
+                    } else if (alt < 3500) {
+                        obsType = Math.random() < 0.55 ? 'plane' : 'storm_cloud';
+                        speedX *= 1.3;
+                        radius = 21;
+                    } else {
+                        obsType = Math.random() < 0.65 ? 'asteroid' : 'satellite';
+                        speedX *= 1.15;
+                        radius = 20;
+                    }
+
+                    gameState.entities.push({
+                        type: 'obstacle',
+                        obsType,
+                        alt: alt + 18,
+                        x: 55 + Math.random() * (width - 110),
+                        vx: speedX,
+                        radius,
+                        hit: false,
+                        rot: Math.random() * Math.PI * 2
+                    });
+                }
+
+                gameState.nextSpawnAlt += 55 + Math.random() * 35;
+            }
+        }
+
+        function getAtmosphereInfo(alt) {
+            if (alt < 500) return { name: 'Troposfer (Gökyüzü)', topColor: '#0284c7', botColor: '#7dd3fc', spaceAlpha: 0 };
+            if (alt < 1800) {
+                const t = (alt - 500) / 1300;
+                return { name: 'Stratosfer (Üst Atmosfer)', topColor: '#1e3a8a', botColor: '#0369a1', spaceAlpha: t * 0.35 };
+            }
+            if (alt < 4000) {
+                const t = (alt - 1800) / 2200;
+                return { name: 'Mezosfer (Alacakaranlık)', topColor: '#0f172a', botColor: '#1e1b4b', spaceAlpha: 0.35 + t * 0.5 };
+            }
+            if (alt < 8000) {
+                return { name: 'Termosfer (Uzay Sınırı)', topColor: '#050814', botColor: '#0f172a', spaceAlpha: 0.92 };
+            }
+            return { name: 'Derin Uzay (Yörünge)', topColor: '#02040a', botColor: '#090d16', spaceAlpha: 1.0 };
+        }
+
+        function endFlight(reasonText) {
+            gameState.mode = 'GARAGE';
+            sfx.setThrustSound(false);
+            clear3DFuels();
+
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('touchControls').classList.add('hidden');
+
+            const finalAlt = Math.floor(gameState.maxAltitude);
+            if (finalAlt > gameData.bestAltitude) {
+                gameData.bestAltitude = finalAlt;
+            }
+
+            const altitudeBonus = Math.floor(finalAlt * 0.08);
+            const totalEarned = gameState.runCoins + altitudeBonus;
+            gameData.coins += totalEarned;
+            saveGameData();
+
+            // Özet ekranını doldur
+            document.getElementById('endReasonBadge').textContent = reasonText;
+            document.getElementById('summaryAltitude').textContent = `${finalAlt.toLocaleString('tr-TR')} m`;
+            document.getElementById('summaryBestAlt').textContent = `Rekor: ${gameData.bestAltitude.toLocaleString('tr-TR')} m`;
+            document.getElementById('summaryCollected').textContent = `+${gameState.runCoins}`;
+            document.getElementById('summaryBonus').textContent = `+${altitudeBonus}`;
+
+            renderGarage();
+            document.getElementById('garageScreen').classList.remove('hidden');
+        }
+
+        function renderGarage() {
+            document.getElementById('garageTotalCoins').textContent = gameData.coins.toLocaleString('tr-TR');
+
+            const activeShip = getActiveShip();
+            const maxCap = activeShip.maxUpgradeCap;
+            document.getElementById('rocketTierText').textContent = `Aktif Araç: ${activeShip.name} (Maks. Svy ${maxCap} • ❤️ ${getMaxHp()} Can)`;
+
+            // Sekme buton stillerini güncelle
+            const tabUpg = document.getElementById('tabUpgradesBtn');
+            const tabShips = document.getElementById('tabShipsBtn');
+            if (gameData.garageTab === 'upgrades') {
+                tabUpg.className = 'py-1.5 px-3 rounded-lg font-game text-xs sm:text-sm font-bold bg-sky-500 text-slate-950 transition cursor-pointer';
+                tabShips.className = 'py-1.5 px-3 rounded-lg font-game text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition cursor-pointer';
+            } else {
+                tabShips.className = 'py-1.5 px-3 rounded-lg font-game text-xs sm:text-sm font-bold bg-amber-400 text-slate-950 transition cursor-pointer';
+                tabUpg.className = 'py-1.5 px-3 rounded-lg font-game text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition cursor-pointer';
+            }
+
+            const list = document.getElementById('upgradesList');
+            list.innerHTML = '';
+
+            if (gameData.garageTab === 'ships') {
+                // UZAY ARAÇLARI GALERİSİ
+                SHIPS_CATALOG.forEach((ship) => {
+                    const isUnlocked = gameData.unlockedShips.includes(ship.id);
+                    const isSelected = gameData.selectedShip === ship.id;
+                    const canAfford = !isUnlocked && gameData.coins >= ship.cost;
+
+                    const card = document.createElement('div');
+                    card.className = `rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 border ${
+                        isSelected
+                            ? 'bg-sky-950/60 border-sky-400 shadow-lg shadow-sky-500/10'
+                            : 'bg-slate-800/80 border-slate-700/80'
+                    }`;
+
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold text-sm sm:text-base text-white flex items-center gap-1.5">
+                                    <span class="text-xl">${ship.icon}</span>
+                                    <span>${ship.name}</span>
+                                </span>
+                                <span class="font-game text-xs font-bold px-2 py-0.5 rounded bg-slate-700 text-amber-300">
+                                    Maks Svy ${ship.maxUpgradeCap}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-300 leading-snug mb-2">${ship.desc}</p>
+                            <div class="flex gap-2 text-[11px] font-game">
+                                <span class="px-2 py-0.5 rounded bg-rose-950/80 text-rose-300 border border-rose-700/50">❤️ +${ship.bonusHp} Can</span>
+                                <span class="px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-700/50">⚡ +%${Math.round((ship.speedBonus - 1) * 100)} Hız</span>
+                            </div>
+                        </div>
+                        <button
+                            ${!isUnlocked && !canAfford ? 'disabled' : ''}
+                            class="w-full py-2 px-3 rounded-xl font-game text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+                                isSelected
+                                    ? 'bg-sky-500/20 text-sky-300 border border-sky-400/50 cursor-default'
+                                    : isUnlocked
+                                        ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer active:scale-95'
+                                        : canAfford
+                                            ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 cursor-pointer active:scale-95'
+                                            : 'bg-slate-700/60 text-slate-500 cursor-not-allowed'
+                            }">
+                            ${isSelected ? 'SEÇİLİ ARAÇ ✓' : isUnlocked ? 'ARACI SEÇ 🛸' : `<span>SATIN AL</span> <span>• 🪙 ${ship.cost}</span>`}
+                        </button>
+                    `;
+
+                    const btn = card.querySelector('button');
+                    if (isUnlocked && !isSelected) {
+                        btn.addEventListener('click', () => {
+                            gameData.selectedShip = ship.id;
+                            rebuildRocket3DMesh();
+                            sfx.playUpgrade();
+                            renderGarage();
+                        });
+                    } else if (!isUnlocked && canAfford) {
+                        btn.addEventListener('click', () => {
+                            gameData.coins -= ship.cost;
+                            gameData.unlockedShips.push(ship.id);
+                            gameData.selectedShip = ship.id;
+                            rebuildRocket3DMesh();
+                            sfx.playUpgrade();
+                            renderGarage();
+                        });
+                    }
+
+                    list.appendChild(card);
+                });
+                return;
+            }
+
+            // PARÇA YÜKSELTMELERİ LİSTESİ
+            Object.values(gameData.upgrades).forEach((upg) => {
+                const isMax = upg.level >= maxCap;
+                const cost = getUpgradeCost(upg);
+                const canAfford = !isMax && gameData.coins >= cost;
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5';
+
+                // Seviye çubukları (Seçili geminin maksimum seviyesine göre)
+                let barsHtml = '';
+                for (let i = 1; i <= maxCap; i++) {
+                    barsHtml += `<div class="h-1.5 flex-1 rounded-full ${i <= upg.level ? 'bg-sky-400' : 'bg-slate-700'}"></div>`;
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-sm sm:text-base text-white flex items-center gap-1.5">
+                                <span>${upg.icon}</span>
+                                <span>${upg.name}</span>
+                            </span>
+                            <span class="font-game text-xs font-bold px-2 py-0.5 rounded bg-slate-700 text-sky-300">
+                                Svy ${upg.level}/${maxCap}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-snug mb-2">${upg.desc}</p>
+                        <div class="flex gap-0.5">${barsHtml}</div>
+                    </div>
+                    <button 
+                        data-upg="${upg.id}"
+                        ${!canAfford ? 'disabled' : ''}
+                        class="w-full py-2 px-3 rounded-xl font-game text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+                            isMax 
+                            ? 'bg-emerald-900/40 text-emerald-400 border border-emerald-700/50 cursor-default' 
+                            : canAfford 
+                                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 cursor-pointer active:scale-95' 
+                                : 'bg-slate-700/60 text-slate-500 cursor-not-allowed'
+                        }">
+                        ${isMax ? `ARAÇ LİMİTİ (SVY ${maxCap}) ✓` : `<span>GELİŞTİR</span> <span>• 🪙 ${cost}</span>`}
+                    </button>
+                `;
+
+                const btn = card.querySelector('button');
+                if (canAfford) {
+                    btn.addEventListener('click', () => {
+                        gameData.coins -= cost;
+                        upg.level++;
+                        sfx.playUpgrade();
+                        saveGameData();
+                        renderGarage();
+                    });
+                }
+
+                list.appendChild(card);
+            });
+        }
+
+        // --- ANA GÜNCELLEME DÖNGÜSÜ ---
+        let lastTime = performance.now();
+
+        function openPlanetChestModal(planet) {
+            gameState.mode = 'CHEST';
+            gameState.activeChestPlanet = planet;
+            sfx.setThrustSound(false);
+            sfx.playPowerup();
+
+            document.getElementById('chestIcon').textContent = '🎁';
+            document.getElementById('chestPlanetBadge').textContent = `${planet.name.toUpperCase()} SANDIĞI`;
+            document.getElementById('chestTitle').textContent = `${planet.name} Yörüngesi!`;
+            document.getElementById('chestDesc').textContent = planet.desc;
+            document.getElementById('chestRewardBox').classList.add('hidden');
+            const btn = document.getElementById('chestActionBtn');
+            btn.textContent = 'SANDIĞI AÇ 🔓';
+            btn.dataset.step = 'open';
+
+            document.getElementById('chestModal').classList.remove('hidden');
+        }
+
+        document.getElementById('chestActionBtn').addEventListener('click', () => {
+            const btn = document.getElementById('chestActionBtn');
+            const planet = gameState.activeChestPlanet;
+            if (!planet) return;
+
+            if (btn.dataset.step === 'open') {
+                // Sandığı aç ve ödülleri ver
+                planet.chestClaimed = true;
+                const coinGain = planet.coinReward;
+                const fuelGainPct = Math.round(planet.fuelBonus * 100);
+
+                gameState.runCoins += coinGain;
+                gameState.fuel = Math.min(gameState.maxFuel, gameState.fuel + gameState.maxFuel * planet.fuelBonus);
+                gameState.outOfFuel = false;
+                gameState.heat = 0;
+                gameState.overheated = false;
+                gameState.invulnTimer = 2.0;
+
+                sfx.playCoin();
+                setTimeout(() => sfx.playPowerup(), 120);
+
+                document.getElementById('chestIcon').textContent = '💎';
+                document.getElementById('chestTitle').textContent = 'Sandık Açıldı!';
+                document.getElementById('chestRewardText').innerHTML = `
+                    +${coinGain} Altın 🪙<br>
+                    +%${fuelGainPct} Ekstra Yakıt ⛽ & Tam Soğutma ❄️
+                `;
+                document.getElementById('chestRewardBox').classList.remove('hidden');
+                btn.textContent = 'UÇUŞA DEVAM ET 🚀';
+                btn.dataset.step = 'resume';
+                updateHUD();
+            } else {
+                // Uçuşa geri dön
+                document.getElementById('chestModal').classList.add('hidden');
+                gameState.activeChestPlanet = null;
+                gameState.mode = 'PLAYING';
+                lastTime = performance.now();
+            }
+        });
+
+        function update(dt) {
+            if (gameState.mode !== 'PLAYING') return;
+
+            const activeShip = getActiveShip();
+            const engineLvl = gameData.upgrades.engine.level;
+            const coolingLvl = gameData.upgrades.cooling.level;
+            const aeroLvl = gameData.upgrades.aero.level;
+            const magnetLvl = gameData.upgrades.magnet.level;
+
+            // Motor gücüne dengeli nerf uygulandı (daha kontrollü ve akıcı yükseliş)
+            const thrustPower = (125 + (engineLvl - 1) * 14) * activeShip.speedBonus;
+            const maxSpeed = (205 + (engineLvl - 1) * 24) * activeShip.speedBonus;
+            const fuelBurnRate = 9.0 + (engineLvl - 1) * 0.45;
+            const heatBuildRate = Math.max(10, 32 - (coolingLvl - 1) * 1.8);
+            const heatCoolRate = 24 + (coolingLvl - 1) * 3.8;
+            const airDrag = Math.max(0.14, 0.38 - (aeroLvl - 1) * 0.018);
+            const steerSpeed = 285 + (aeroLvl - 1) * 20;
+            const magnetRange = 45 + (magnetLvl - 1) * 22;
+            // Aşırı ısınma kontrolü
+            if (gameState.overheated) {
+                gameState.overheatTimer -= dt;
+                gameState.heat = Math.max(0, gameState.heat - heatCoolRate * 1.35 * dt);
+                if (gameState.overheatTimer <= 0 && gameState.heat <= 25) {
+                    gameState.overheated = false;
+                }
+            }
+
+            // Motor aktif mi?
+            const canThrust = keys.thrust && !gameState.outOfFuel && !gameState.overheated;
+
+            if (canThrust) {
+                // Yakıt harca
+                gameState.fuel = Math.max(0, gameState.fuel - fuelBurnRate * dt);
+                if (gameState.fuel <= 0) {
+                    gameState.outOfFuel = true;
+                }
+
+                // Isıyı artır
+                gameState.heat = Math.min(100, gameState.heat + heatBuildRate * dt);
+                if (gameState.heat >= 100) {
+                    gameState.overheated = true;
+                    gameState.overheatTimer = 2.2;
+                    gameState.screenShake = 8;
+                    sfx.playOverheat();
+                    spawnParticles(gameState.x, height * 0.72, 18, 'spark');
+                }
+
+                // Hızlanma
+                gameState.vy += thrustPower * dt;
+                if (gameState.vy > maxSpeed) {
+                    gameState.vy = maxSpeed;
+                }
+
+                // Egzoz partikülleri
+                spawnParticles(gameState.x, height * 0.72 + 28, 2, 'flame');
+                if (gameState.altitude < 400) {
+                    spawnParticles(gameState.x, height * 0.72 + 32, 1, 'smoke');
+                }
+                sfx.setThrustSound(true, gameState.heat / 100);
+            } else {
+                // Gaz kesildiğinde veya yakıt bittiğinde motor soğur
+                if (!gameState.overheated) {
+                    gameState.heat = Math.max(0, gameState.heat - heatCoolRate * dt);
+                }
+                sfx.setThrustSound(false);
+            }
+
+            // Yerçekimi ve Hava Direnci (Atmosfer inceldikçe direnç azalır)
+            const atmFactor = Math.max(0.15, 1 - gameState.altitude / 6000);
+            const gravity = 46;
+            const dragForce = gameState.vy * airDrag * atmFactor;
+
+            if (gameState.altitude > 0 || canThrust) {
+                gameState.vy -= (gravity + dragForce) * dt;
+            }
+
+            // Yere çakılmayı engelle (başlangıç rampası)
+            if (gameState.altitude <= 0 && gameState.vy < 0) {
+                gameState.altitude = 0;
+                gameState.vy = 0;
+            }
+
+            // İrtifa güncelle
+            gameState.altitude += gameState.vy * dt;
+            if (gameState.altitude > gameState.maxAltitude) {
+                gameState.maxAltitude = gameState.altitude;
+            }
+
+            // Yatay Yönlendirme (Sağ / Sol)
+            let targetVx = 0;
+            if (keys.left) targetVx -= steerSpeed;
+            if (keys.right) targetVx += steerSpeed;
+
+            gameState.vx += (targetVx - gameState.vx) * Math.min(1, dt * 10);
+            gameState.x += gameState.vx * dt;
+
+            // Ekran sınırları
+            const margin = 32;
+            if (gameState.x < margin) {
+                gameState.x = margin;
+                gameState.vx = 0;
+            } else if (gameState.x > width - margin) {
+                gameState.x = width - margin;
+                gameState.vx = 0;
+            }
+
+            // Roket görsel eğimi
+            gameState.tilt = (gameState.vx / steerSpeed) * 0.28;
+
+            // Dokunulmazlık & Ekran sarsıntısı azaltma
+            if (gameState.invulnTimer > 0) gameState.invulnTimer -= dt;
+            if (gameState.screenShake > 0) gameState.screenShake = Math.max(0, gameState.screenShake - 25 * dt);
+
+            // Yakıt bittiyse ve roket yavaşlayıp durduysa uçuşu bitir
+            if (gameState.outOfFuel && gameState.vy <= 2 && gameState.altitude > 0) {
+                gameState.stallingTimer += dt;
+                if (gameState.stallingTimer >= 1.1) {
+                    endFlight('YAKIT TÜKENDİ');
+                    return;
+                }
+            } else {
+                gameState.stallingTimer = 0;
+            }
+
+            // Yeni nesneler oluştur
+            spawnEntitiesAhead();
+
+            // Roket ekran konumu
+            const rocketScreenY = height * 0.72;
+            const pxPerMeter = 5.5;
+
+            // Gezegen Yörünge Kontrolü (Ay, Göktaşı, Mars, Jüpiter, Satürn)
+            for (const p of gameState.planets) {
+                if (p.chestClaimed) continue;
+                const dyMeters = p.alt - gameState.altitude;
+                const pScreenY = rocketScreenY - dyMeters * pxPerMeter;
+                const dist = Math.hypot(gameState.x - p.x, rocketScreenY - pScreenY);
+
+                // Gezegenin yakın çekim alanına girdiğinde veya yanında yavaşladığında sandık kazan!
+                if (dist < p.radius + 75) {
+                    p.orbitTimer += dt;
+                    // Yakınına geldiğinde veya hızını düşürüp yörüngede 0.35 sn kaldığında sandık açılır
+                    if (dist < p.radius + 25 || p.orbitTimer >= 0.35) {
+                        openPlanetChestModal(p);
+                        return;
+                    }
+                } else {
+                    p.orbitTimer = Math.max(0, p.orbitTimer - dt);
+                }
+            }
+
+            // Varlıkları güncelle ve çarpışmaları kontrol et
+            for (let i = gameState.entities.length - 1; i >= 0; i--) {
+                const ent = gameState.entities[i];
+                const dyMeters = ent.alt - gameState.altitude;
+                const entScreenY = rocketScreenY - dyMeters * pxPerMeter;
+
+                // Engel yatay hareketi
+                if (ent.type === 'obstacle') {
+                    ent.x += ent.vx * dt;
+                    ent.rot += dt * 1.5;
+                    if (ent.x < 35 || ent.x > width - 35) {
+                        ent.vx *= -1;
+                    }
+                }
+
+                // Mıknatıs etkisi (Altın ve kapsüller için)
+                if ((ent.type === 'coin' || ent.type === 'fuel' || ent.type === 'coolant') && !ent.collected) {
+                    const dx = gameState.x - ent.x;
+                    const dy = rocketScreenY - entScreenY;
+                    const dist = Math.hypot(dx, dy);
+
+                    if (dist < magnetRange + 40 && dist > 1) {
+                        ent.x += (dx / dist) * 320 * dt;
+                        ent.alt += ((rocketScreenY - entScreenY) / pxPerMeter) * 4 * dt;
+                    }
+
+                    // Toplama kontrolü
+                    if (dist < ent.radius + 20) {
+                        ent.collected = true;
+                        if (ent.type === 'coin') {
+                            gameState.runCoins += ent.value;
+                            sfx.playCoin();
+                            addFloatingText(ent.x, entScreenY - 12, `+${ent.value} 🪙`, '#fbbf24');
+                        } else if (ent.type === 'fuel') {
+                            const gain = gameState.maxFuel * 0.35;
+                            gameState.fuel = Math.min(gameState.maxFuel, gameState.fuel + gain);
+                            gameState.outOfFuel = false;
+                            sfx.playPowerup();
+                            addFloatingText(ent.x, entScreenY - 12, '+YAKIT ⛽', '#34d399');
+                        } else if (ent.type === 'coolant') {
+                            gameState.heat = Math.max(0, gameState.heat - 45);
+                            gameState.overheated = false;
+                            sfx.playPowerup();
+                            addFloatingText(ent.x, entScreenY - 12, '-ISI ❄️', '#38bdf8');
+                        }
+                    }
+                }
+
+                // Engel çarpışması (Can sistemine bağlı: başlangıç 2 can, zırh ile artar)
+                if (ent.type === 'obstacle' && !ent.hit && gameState.invulnTimer <= 0) {
+                    const dist = Math.hypot(gameState.x - ent.x, rocketScreenY - entScreenY);
+                    if (dist < ent.radius + 14) {
+                        ent.hit = true;
+                        gameState.invulnTimer = 1.6;
+                        gameState.screenShake = 11;
+                        sfx.playHit();
+                        spawnParticles(gameState.x, rocketScreenY, 16, 'spark');
+
+                        gameState.hp = Math.max(0, gameState.hp - 1);
+                        gameState.vy = Math.max(30, gameState.vy * 0.78);
+                        addFloatingText(gameState.x, rocketScreenY - 22, `-1 CAN ❤️ (${gameState.hp}/${gameState.maxHp})`, '#f43f5e');
+
+                        if (gameState.hp <= 0) {
+                            updateHUD();
+                            startDeathSequence();
+                            return;
+                        }
+                    }
+                }
+
+                // Engel çarpışması (Daha dengeli hız kaybı ve daha uzun dokunulmazlık süresi)
+                if (ent.type === 'obstacle' && !ent.hit && gameState.invulnTimer <= 0) {
+                    const dist = Math.hypot(gameState.x - ent.x, rocketScreenY - entScreenY);
+                    if (dist < ent.radius + 14) {
+                        ent.hit = true;
+                        gameState.invulnTimer = 1.5;
+                        gameState.screenShake = 9;
+                        sfx.playHit();
+                        spawnParticles(gameState.x, rocketScreenY, 14, 'spark');
+
+                        const penaltyFactor = Math.max(0.12, 0.32 - (aeroLvl - 1) * 0.025);
+                        gameState.vy = Math.max(25, gameState.vy * (1 - penaltyFactor));
+                        addFloatingText(gameState.x, rocketScreenY - 20, 'SIYIRDI! HAFİF SARSINTI', '#fb7185');
+                    }
+                }
+
+                // Çok aşağıda kalan veya toplanan nesneleri temizle
+                if (ent.collected || entScreenY > height + 120) {
+                    gameState.entities.splice(i, 1);
+                }
+            }
+
+            // Partikülleri güncelle
+            for (let i = gameState.particles.length - 1; i >= 0; i--) {
+                const p = gameState.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) gameState.particles.splice(i, 1);
+            }
+
+            // Uçuşan yazıları güncelle
+            for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = gameState.floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= dt * 1.1;
+                if (ft.life <= 0) gameState.floatingTexts.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+        // --- ROKET PATLAMA / PARÇALANMA SİSTEMİ ---
+        const debrisPieces = [];
+
+        function startDeathSequence() {
+            gameState.mode = 'DYING';
+            gameState.deathTimer = 0;
+            gameState.gameOverShown = false;
+            gameState.explosionStage = 0;
+            sfx.setThrustSound(false);
+            sfx.playHit();
+            setTimeout(() => sfx.playOverheat(), 90);
+            keys.left = keys.right = keys.thrust = false;
+            userHoldingThrust = false;
+            document.getElementById('touchControls').classList.add('hidden');
+
+            const rx = gameState.x;
+            const ry = height * 0.72;
+            gameState.screenShake = 24;
+            gameState.explosion = { x: rx, y: ry, t: 0 };
+
+            // Ateş, kıvılcım ve duman patlaması
+            const cols = ['#fef08a', '#fbbf24', '#f97316', '#ef4444', '#ffffff'];
+            for (let i = 0; i < 70; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 60 + Math.random() * 380;
+                gameState.particles.push({
+                    x: rx, y: ry,
+                    vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                    size: 4 + Math.random() * 9,
+                    life: 0.5 + Math.random() * 0.8, maxLife: 1.3,
+                    color: cols[Math.floor(Math.random() * cols.length)]
+                });
+            }
+            for (let i = 0; i < 18; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 30 + Math.random() * 120;
+                gameState.particles.push({
+                    x: rx, y: ry,
+                    vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30,
+                    size: 14 + Math.random() * 16,
+                    life: 1.0 + Math.random() * 0.8, maxLife: 1.8,
+                    color: 'rgba(71, 85, 105, 0.5)'
+                });
+            }
+
+            // Roketin 3D parçalarını ayır ve savur
+            if (rocket3DMesh && scene3D) {
+                rocket3DMesh.visible = true;
+                rocket3DMesh.updateMatrixWorld(true);
+                const meshes = [];
+                rocket3DMesh.traverse((c) => { if (c.isMesh) meshes.push(c); });
+                meshes.forEach((m) => {
+                    const piece = m.clone();
+                    piece.material = m.material.clone();
+                    piece.material.transparent = true;
+                    const p = new THREE.Vector3();
+                    const q = new THREE.Quaternion();
+                    const s = new THREE.Vector3();
+                    m.matrixWorld.decompose(p, q, s);
+                    piece.position.copy(p);
+                    piece.quaternion.copy(q);
+                    piece.scale.copy(s);
+                    scene3D.add(piece);
+
+                    const cx = rocket3DMesh.position.x;
+                    const cy = rocket3DMesh.position.y;
+                    debrisPieces.push({
+                        mesh: piece,
+                        vx: (p.x - cx) * 7 + (Math.random() - 0.5) * 260,
+                        vy: (p.y - cy) * 4 + 120 + Math.random() * 280,
+                        vz: (Math.random() - 0.5) * 120,
+                        rx: (Math.random() - 0.5) * 12,
+                        ry: (Math.random() - 0.5) * 12,
+                        rz: (Math.random() - 0.5) * 12
+                    });
+                });
+                rocket3DMesh.visible = false;
+            }
+        }
+
+        function updateDeath(dt) {
+            gameState.deathTimer += dt;
+            const t = gameState.deathTimer;
+
+            if (gameState.screenShake > 0) gameState.screenShake = Math.max(0, gameState.screenShake - 18 * dt);
+            if (gameState.explosion) gameState.explosion.t += dt;
+
+            // Ardı ardına ikincil patlamalar
+            const stages = [0.18, 0.38];
+            if (gameState.explosionStage < stages.length && t >= stages[gameState.explosionStage]) {
+                gameState.explosionStage++;
+                gameState.screenShake = 12;
+                sfx.playHit();
+                const ex = gameState.x + (Math.random() - 0.5) * 70;
+                const ey = height * 0.72 + (Math.random() - 0.5) * 70;
+                for (let i = 0; i < 28; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const sp = 50 + Math.random() * 260;
+                    gameState.particles.push({
+                        x: ex, y: ey,
+                        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                        size: 4 + Math.random() * 7,
+                        life: 0.4 + Math.random() * 0.5, maxLife: 0.9,
+                        color: ['#fef08a', '#f97316', '#ef4444'][Math.floor(Math.random() * 3)]
+                    });
+                }
+            }
+
+            // Parçaları hareket ettir (yerçekimi + dönme + solma)
+            for (const d of debrisPieces) {
+                d.vy -= 520 * dt;
+                d.mesh.position.x += d.vx * dt;
+                d.mesh.position.y += d.vy * dt;
+                d.mesh.position.z += d.vz * dt;
+                d.mesh.rotation.x += d.rx * dt;
+                d.mesh.rotation.y += d.ry * dt;
+                d.mesh.rotation.z += d.rz * dt;
+                if (t > 1.4) d.mesh.material.opacity = Math.max(0, 1 - (t - 1.4) / 0.8);
+                if (t < 1.6 && Math.random() < 0.35) {
+                    gameState.particles.push({
+                        x: d.mesh.position.x + width / 2,
+                        y: height / 2 - d.mesh.position.y,
+                        vx: (Math.random() - 0.5) * 30, vy: 20 + Math.random() * 30,
+                        size: 5 + Math.random() * 6,
+                        life: 0.4 + Math.random() * 0.3, maxLife: 0.7,
+                        color: Math.random() > 0.5 ? 'rgba(148, 163, 184, 0.5)' : '#f97316'
+                    });
+                }
+            }
+
+            // Partikülleri güncelle
+            for (let i = gameState.particles.length - 1; i >= 0; i--) {
+                const p = gameState.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) gameState.particles.splice(i, 1);
+            }
+
+            // Uçuşan yazılar
+            for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = gameState.floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= dt * 1.1;
+                if (ft.life <= 0) gameState.floatingTexts.splice(i, 1);
+            }
+
+            if (t >= 2.2 && !gameState.gameOverShown) showGameOver();
+        }
+
+        function showGameOver() {
+            gameState.gameOverShown = true;
+            for (const d of debrisPieces) scene3D.remove(d.mesh);
+            debrisPieces.length = 0;
+            gameState.explosion = null;
+            document.getElementById('goAltitude').textContent = `${Math.floor(gameState.maxAltitude).toLocaleString('tr-TR')} m`;
+            document.getElementById('goCoins').textContent = `🪙 ${gameState.runCoins}`;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        document.getElementById('gameOverBtn').addEventListener('click', () => {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            endFlight('GÖVDE HASAR ALDI (CAN BİTTİ)');
+        });
+        function updateHUD() {
+            const alt = Math.floor(gameState.altitude);
+            const speedKmh = Math.max(0, Math.floor(gameState.vy * 3.6));
+            const fuelPct = Math.max(0, Math.round((gameState.fuel / gameState.maxFuel) * 100));
+            const heatPct = Math.round(gameState.heat);
+
+            document.getElementById('hudAltitude').textContent = `${alt.toLocaleString('tr-TR')} m`;
+            document.getElementById('hudSpeed').textContent = `${speedKmh.toLocaleString('tr-TR')} km/s`;
+            document.getElementById('hudZone').textContent = getAtmosphereInfo(alt).name;
+
+            // Can (Kalp) Göstergesi
+            const heartsEl = document.getElementById('hudHearts');
+            if (gameState.maxHp <= 6) {
+                heartsEl.textContent = '❤️'.repeat(gameState.hp) + '🖤'.repeat(Math.max(0, gameState.maxHp - gameState.hp));
+            } else {
+                heartsEl.textContent = `❤️ ${gameState.hp} / ${gameState.maxHp}`;
+            }
+
+            document.getElementById('hudFuelText').textContent = `${fuelPct}%`;
+            const fuelBar = document.getElementById('hudFuelBar');
+            fuelBar.style.width = `${fuelPct}%`;
+            if (fuelPct <= 20) {
+                fuelBar.className = 'h-full bg-rose-500 animate-pulse rounded-full';
+            } else {
+                fuelBar.className = 'h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full';
+            }
+
+            document.getElementById('hudHeatText').textContent = `${heatPct}%`;
+            const heatBar = document.getElementById('hudHeatBar');
+            heatBar.style.width = `${heatPct}%`;
+            const heatLabel = document.getElementById('hudHeatLabel');
+            if (heatPct >= 80 || gameState.overheated) {
+                heatLabel.classList.add('animate-warning');
+            } else {
+                heatLabel.classList.remove('animate-warning');
+            }
+
+            document.getElementById('hudCoins').textContent = (gameData.coins + gameState.runCoins).toLocaleString('tr-TR');
+
+            // Durum Uyarı Bandı
+            const banner = document.getElementById('statusBanner');
+            if (gameState.outOfFuel) {
+                banner.textContent = '⚠️ BENZİN BİTTİ! ROKET YAVAŞLIYOR...';
+                banner.className = 'mx-auto mt-2 px-5 py-2 rounded-full font-game font-bold text-xs sm:text-sm tracking-wide shadow-xl border bg-amber-950/90 text-amber-300 border-amber-500 animate-pulse';
+                banner.classList.remove('hidden');
+            } else if (gameState.overheated) {
+                banner.textContent = '🔥 MOTOR AŞIRI ISINDI! SOĞUMASI BEKLENİYOR...';
+                banner.className = 'mx-auto mt-2 px-5 py-2 rounded-full font-game font-bold text-xs sm:text-sm tracking-wide shadow-xl border bg-rose-950/90 text-rose-300 border-rose-500 animate-warning';
+                banner.classList.remove('hidden');
+            } else if (heatPct >= 82) {
+                banner.textContent = '⚠️ MOTOR ÇOK SICAK! GAZI KES!';
+                banner.className = 'mx-auto mt-2 px-5 py-1.5 rounded-full font-game font-bold text-xs sm:text-sm tracking-wide shadow-xl border bg-orange-950/85 text-orange-300 border-orange-500';
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // --- ÇİZİM (RENDER) FONKSİYONLARI ---
+        function drawRocket(x, y, tilt) {
+            if (!rocket3DMesh || !scene3D) return;
+            if (gameState.mode === 'DYING') { rocket3DMesh.visible = false; return; }
+            // Dokunulmazlık yanıp sönme efekti
+            if (gameState.invulnTimer > 0 && Math.floor(gameState.invulnTimer * 16) % 2 === 0) {
+                rocket3DMesh.visible = false;
+                return;
+            }
+            rocket3DMesh.visible = true;
+
+            const tier = getTotalRocketTier();
+            const heatRatio = gameState.heat / 100;
+
+            // Seviyeye göre burun ve kanat renkleri + Motor ısısı kızarması (Klasik roket için)
+            if (gameData.selectedShip === 'classic') {
+                const noseColor = tier >= 15 ? 0x0284c7 : (tier >= 8 ? 0xd97706 : 0xdc2626);
+                const finColor = tier >= 15 ? 0x38bdf8 : (tier >= 8 ? 0xf59e0b : 0xef4444);
+
+                rocket3DMesh.traverse((child) => {
+                    if (child.name === 'nose') child.material.color.setHex(noseColor);
+                    if (child.name === 'fin') child.material.color.setHex(finColor);
+                });
+            }
+
+            rocket3DMesh.traverse((child) => {
+                if (child.name === 'nozzle') {
+                    child.material.emissive.setRGB(heatRatio * 0.95, heatRatio * 0.15, 0);
+                    child.material.emissiveIntensity = 0.4 + heatRatio * 1.4;
+                }
+            });
+
+            // 3D roketi 2D tuval koordinatlarıyla hizala ve hafif 3D dönüş ver
+            rocket3DMesh.position.set(x - width / 2, height / 2 - y, 20);
+            rocket3DMesh.rotation.z = -tilt;
+            rocket3DMesh.rotation.y = Math.sin(performance.now() * 0.0025) * 0.25 + tilt * 0.8;
+        }
+
+        function drawEntity(ent, screenY) {
+            ctx.save();
+            ctx.translate(ent.x, screenY);
+
+            // 3D objelerin arkasında derinlik ve parlama veren yumuşak 2D ışık haleleri
+            if (ent.type === 'coin') {
+                const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+                glow.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+                glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(0, 0, 20, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (ent.type === 'fuel') {
+                const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 26);
+                glow.addColorStop(0, 'rgba(16, 185, 129, 0.45)');
+                glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(0, 0, 26, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (ent.type === 'coolant') {
+                const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 24);
+                glow.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+                glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.save();
+
+            // Ekran sarsıntısı
+            if (gameState.screenShake > 0) {
+                const sx = (Math.random() - 0.5) * gameState.screenShake;
+                const sy = (Math.random() - 0.5) * gameState.screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            const atm = getAtmosphereInfo(gameState.altitude);
+
+            // Gökyüzü / Uzay Arka Plan Gradyanı
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, atm.topColor);
+            bgGrad.addColorStop(1, atm.botColor);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Yıldızlar (Yükseldikçe belirginleşir)
+            if (atm.spaceAlpha > 0.05) {
+                ctx.fillStyle = '#ffffff';
+                const now = performance.now() * 0.002;
+                for (const s of gameState.stars) {
+                    const alpha = atm.spaceAlpha * (0.4 + 0.6 * Math.abs(Math.sin(now + s.blink)));
+                    ctx.globalAlpha = alpha;
+                    const sy = ((s.y * height + gameState.altitude * 0.4) % height + height) % height;
+                    ctx.beginPath();
+                    ctx.arc(s.x * width, sy, s.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            const rocketScreenY = height * 0.72;
+            const pxPerMeter = 5.5;
+
+            // Sol Kenar İrtifa Cetveli (Her 100 metrede bir çizgi)
+            const startMark = Math.floor((gameState.altitude - 100) / 100) * 100;
+            const endMark = Math.ceil((gameState.altitude + 200) / 100) * 100;
+            ctx.font = '600 11px "Chakra Petch", sans-serif';
+            ctx.textAlign = 'left';
+
+            for (let m = Math.max(100, startMark); m <= endMark; m += 100) {
+                const markY = rocketScreenY - (m - gameState.altitude) * pxPerMeter;
+                if (markY > -20 && markY < height + 20) {
+                    const isMajor = m % 500 === 0;
+                    ctx.strokeStyle = isMajor ? 'rgba(56, 189, 248, 0.45)' : 'rgba(255, 255, 255, 0.16)';
+                    ctx.lineWidth = isMajor ? 2 : 1;
+                    ctx.beginPath();
+                    ctx.moveTo(0, markY);
+                    ctx.lineTo(isMajor ? 45 : 22, markY);
+                    ctx.stroke();
+
+                    if (isMajor) {
+                        ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
+                        ctx.fillText(`${m}m`, 50, markY + 4);
+                    }
+                }
+            }
+
+            // Fırlatma Rampası ve Zemin (0m civarındayken görünür)
+            const groundY = rocketScreenY + 34 + gameState.altitude * pxPerMeter;
+            if (groundY < height + 100) {
+                // Çimen ve Toprak
+                const groundGrad = ctx.createLinearGradient(0, groundY, 0, height + 100);
+                groundGrad.addColorStop(0, '#15803d');
+                groundGrad.addColorStop(0.25, '#166534');
+                groundGrad.addColorStop(1, '#0f172a');
+                ctx.fillStyle = groundGrad;
+                ctx.fillRect(0, groundY, width, height - groundY + 100);
+
+                // Beton Fırlatma Platformu
+                const padW = 140;
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(width / 2 - padW / 2, groundY - 6, padW, 10);
+                ctx.fillStyle = '#f59e0b';
+                ctx.fillRect(width / 2 - padW / 2, groundY - 6, 16, 4);
+                ctx.fillRect(width / 2 + padW / 2 - 16, groundY - 6, 16, 4);
+            }
+
+            // Egzoz Partikülleri (Alev ve Duman)
+            for (const p of gameState.particles) {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Varlıkları Çiz (Altınlar, Kapsüller, Engeller - Hepsi 3D!)
+            const visibleEntityIds = new Set();
+            const visiblePlanetIds = new Set();
+            const nowMs = performance.now();
+
+            // Gezegenleri Çiz ve 3D Modellerini Güncelle
+            for (const p of gameState.planets) {
+                const dyMeters = p.alt - gameState.altitude;
+                const pScreenY = rocketScreenY - dyMeters * pxPerMeter;
+
+                if (pScreenY > -180 && pScreenY < height + 180) {
+                    visiblePlanetIds.add(p);
+
+                    // Gezegen etrafında keşif yörünge halkası ve etiket
+                    ctx.save();
+                    ctx.translate(p.x, pScreenY);
+                    ctx.strokeStyle = p.chestClaimed ? 'rgba(52, 211, 153, 0.35)' : 'rgba(251, 191, 36, 0.65)';
+                    ctx.lineWidth = 2.5;
+                    ctx.setLineDash([8, 6]);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.radius + 55, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Gezegen İsmi ve Sandık Durumu
+                    ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillText(`🪐 ${p.name}`, 0, -p.radius - 24);
+
+                    ctx.font = 'bold 11px "Inter", sans-serif';
+                    ctx.fillStyle = p.chestClaimed ? '#34d399' : '#fbbf24';
+                    ctx.fillText(
+                        p.chestClaimed ? '✓ KEŞFEDİLDİ' : '🎁 SANDIK İÇİN YAKLAŞ!',
+                        0,
+                        p.radius + 34
+                    );
+                    ctx.restore();
+
+                    if (scene3D) {
+                        let pMesh = activePlanetMeshes.get(p);
+                        if (!pMesh) {
+                            pMesh = create3DPlanetMesh(p);
+                            scene3D.add(pMesh);
+                            activePlanetMeshes.set(p, pMesh);
+                        }
+                        pMesh.position.set(p.x - width / 2, height / 2 - pScreenY, -40);
+                        pMesh.rotation.y = nowMs * 0.0008 + p.alt;
+                    }
+                }
+            }
+
+            if (scene3D) {
+                for (const [p, pMesh] of activePlanetMeshes.entries()) {
+                    if (!visiblePlanetIds.has(p)) {
+                        scene3D.remove(pMesh);
+                        activePlanetMeshes.delete(p);
+                    }
+                }
+            }
+
+            for (const ent of gameState.entities) {
+                const dyMeters = ent.alt - gameState.altitude;
+                const entScreenY = rocketScreenY - dyMeters * pxPerMeter;
+                if (entScreenY > -70 && entScreenY < height + 70) {
+                    drawEntity(ent, entScreenY);
+
+                    if (!ent.collected && scene3D) {
+                        visibleEntityIds.add(ent);
+                        let mesh = active3DMeshes.get(ent);
+                        if (!mesh) {
+                            mesh = create3DEntityMesh(ent);
+                            if (mesh) {
+                                scene3D.add(mesh);
+                                active3DMeshes.set(ent, mesh);
+                            }
+                        }
+
+                        if (mesh) {
+                            mesh.position.set(ent.x - width / 2, height / 2 - entScreenY, 0);
+
+                            if (ent.type === 'fuel') {
+                                mesh.rotation.y = nowMs * 0.0035 + ent.alt;
+                                const pulse = 1 + Math.sin(nowMs * 0.007 + ent.alt) * 0.08;
+                                mesh.scale.set(pulse, pulse, pulse);
+                            } else if (ent.type === 'coin') {
+                                mesh.rotation.y = nowMs * 0.005 + ent.alt * 0.2;
+                                mesh.rotation.x = Math.sin(nowMs * 0.004 + ent.alt) * 0.25;
+                            } else if (ent.type === 'coolant') {
+                                mesh.rotation.y = nowMs * 0.004;
+                                mesh.rotation.z = nowMs * 0.003;
+                            } else if (ent.type === 'obstacle') {
+                                if (ent.obsType === 'bird') {
+                                    mesh.scale.x = ent.vx > 0 ? -1 : 1;
+                                    mesh.rotation.y = 0.25;
+                                    const flap = Math.sin(nowMs * 0.015 + ent.alt) * 0.55;
+                                    mesh.traverse((c) => {
+                                        if (c.name === 'leftWing') c.rotation.x = flap;
+                                        if (c.name === 'rightWing') c.rotation.x = -flap;
+                                    });
+                                } else if (ent.obsType === 'plane') {
+                                    // Uçağın burnu gittiği yöne (sağa veya sola) bakar
+                                    mesh.scale.x = ent.vx < 0 ? -1 : 1;
+                                    mesh.rotation.x = 0.35 + Math.sin(nowMs * 0.005) * 0.1;
+                                } else if (ent.obsType === 'balloon') {
+                                    mesh.rotation.y = nowMs * 0.0015;
+                                    mesh.rotation.z = Math.sin(nowMs * 0.003 + ent.alt) * 0.12;
+                                } else if (ent.obsType === 'storm_cloud') {
+                                    mesh.rotation.y = Math.sin(nowMs * 0.002 + ent.alt) * 0.25;
+                                } else if (ent.obsType === 'asteroid') {
+                                    mesh.rotation.x = ent.rot * 1.4;
+                                    mesh.rotation.y = ent.rot * 1.1;
+                                    mesh.rotation.z = ent.rot * 0.7;
+                                } else if (ent.obsType === 'satellite') {
+                                    mesh.rotation.y = nowMs * 0.0025 + ent.alt;
+                                    mesh.rotation.z = 0.35;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Roketi 3D Sahnesinde Güncelle
+            const rx = gameState.mode === 'START' ? width / 2 : gameState.x;
+            drawRocket(rx, rocketScreenY, gameState.tilt);
+
+            // Ekrandan çıkan veya toplanan 3D objeleri temizle
+            if (scene3D && renderer3D && camera3D) {
+                for (const [ent, mesh] of active3DMeshes.entries()) {
+                    if (!visibleEntityIds.has(ent)) {
+                        scene3D.remove(mesh);
+                        active3DMeshes.delete(ent);
+                    }
+                }
+                renderer3D.render(scene3D, camera3D);
+            }
+
+            // Uçuşan Bilgilendirme Yazıları (+1 Altın, +Yakıt vb.)
+            for (const ft of gameState.floatingTexts) {
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.fillStyle = ft.color;
+                ctx.font = 'bold 14px "Chakra Petch", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            update(dt);
+         if (gameState.mode === 'DYING') updateDeath(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- BUTON OLAYLARI ---
+        document.getElementById('startBtn').addEventListener('click', startFlight);
+        document.getElementById('relaunchBtn').addEventListener('click', startFlight);
+
+        document.getElementById('tabUpgradesBtn').addEventListener('click', () => {
+            gameData.garageTab = 'upgrades';
+            renderGarage();
+        });
+
+        document.getElementById('tabShipsBtn').addEventListener('click', () => {
+            gameData.garageTab = 'ships';
+            renderGarage();
+        });
+
+        document.getElementById('muteBtn').addEventListener('click', () => {
+            sfx.init();
+            const isMuted = sfx.toggleMute();
+            document.getElementById('muteBtn').textContent = isMuted ? '🔇' : '🔊';
+        });
+
+        // Başlangıç konumu ayarla ve döngüyü başlat
+        window.onload = function () {
+            gameState.x = width / 2;
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
