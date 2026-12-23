@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#101719" />
+<meta name="description" content="DesaDriving — açık arazi sürüşü, gelişmiş araç fiziği ve mobil/klavye desteği." />
+<title>DesaDriving — DesaGames</title>
+<style>
+:root{--glass:rgba(10,16,17,.76);--line:rgba(255,255,255,.16);--white:#f3f5f2;--muted:#aab6b2;--accent:#d8ad69;--green:#a9c28d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111819;color:var(--white);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;user-select:none;touch-action:none}#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.screen{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,rgba(6,12,13,.91),rgba(6,12,13,.5)),radial-gradient(circle at 70% 38%,rgba(166,132,83,.2),transparent 42%);padding:20px}.screen.hidden{display:none}.start-card{width:min(780px,96vw);padding:clamp(22px,4.5vw,48px);border:1px solid rgba(255,255,255,.17);background:linear-gradient(145deg,rgba(16,26,27,.94),rgba(11,17,18,.84));box-shadow:0 30px 100px rgba(0,0,0,.5);backdrop-filter:blur(20px);border-radius:20px;position:relative;overflow:hidden}.start-card:after{content:"";position:absolute;width:340px;height:340px;border:1px solid rgba(213,166,91,.14);border-radius:50%;right:-160px;top:-190px;box-shadow:0 0 0 34px rgba(213,166,91,.035),0 0 0 70px rgba(213,166,91,.025);pointer-events:none}.eyebrow{font-size:10px;letter-spacing:.31em;color:var(--accent);font-weight:900;margin-bottom:14px}h1{font-size:clamp(40px,8vw,76px);line-height:.86;letter-spacing:-.07em;margin:0 0 18px;font-weight:950}h1 span{color:var(--accent)}.intro{max-width:610px;color:#bdc7c2;font-size:13px;line-height:1.65;margin:0 0 20px}.feature-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 23px}.feature{border:1px solid var(--line);border-radius:999px;padding:8px 11px;font-size:10px;color:#dce3de;background:rgba(255,255,255,.035)}.primary{border:0;border-radius:9px;padding:15px 23px;background:var(--accent);color:#171a17;font-weight:950;letter-spacing:.08em;font-size:12px;cursor:pointer;box-shadow:0 8px 24px rgba(213,166,91,.2)}.primary:active{transform:translateY(1px)}.small-note{font-size:10px;color:#91a099;margin-top:13px;line-height:1.55}
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#101719;color:#e9eee9;font-size:12px;letter-spacing:.12em}#loading.hidden{display:none}.loader-mark{width:44px;height:44px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 17px}@keyframes spin{to{transform:rotate(360deg)}}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}#hud.visible{display:block}.topbar{position:absolute;top:max(12px,env(safe-area-inset-top));left:13px;right:13px;display:flex;align-items:flex-start;justify-content:space-between;gap:9px}.brand{padding:9px 12px;background:var(--glass);border:1px solid var(--line);border-radius:9px;backdrop-filter:blur(14px)}.brand strong{font-size:11px;letter-spacing:.2em;display:block}.brand small{display:block;font-size:8px;letter-spacing:.16em;color:var(--muted);margin-top:4px}.stats{display:flex;gap:6px;align-items:stretch}.stat{min-width:76px;padding:8px 10px;border-radius:9px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);text-align:right}.stat label{display:block;color:var(--muted);font-size:7px;letter-spacing:.17em;text-transform:uppercase}.stat b{display:block;font-size:18px;line-height:1.25;font-variant-numeric:tabular-nums}.stat em{font-size:8px;color:var(--accent);font-style:normal;margin-left:3px}.hud-btn{pointer-events:auto;min-width:40px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--glass);color:white;font-size:10px;font-weight:900;letter-spacing:.05em;cursor:pointer;backdrop-filter:blur(12px)}.hud-btn:active{background:rgba(216,173,105,.8);color:#101719}.bottom-info{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:15px;padding:9px 12px;background:var(--glass);border:1px solid var(--line);border-radius:8px;color:#c1cbc5;font-size:9px;letter-spacing:.08em;backdrop-filter:blur(12px)}.bottom-info b{color:var(--accent)}
+#touchControls{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}.touch-cluster{display:flex;gap:8px;pointer-events:auto;align-items:flex-end}.touch-btn{width:58px;height:58px;border-radius:17px;border:1px solid rgba(255,255,255,.25);background:rgba(13,20,21,.62);color:#fff;backdrop-filter:blur(12px);font-size:22px;font-weight:900;display:grid;place-items:center;touch-action:none;box-shadow:0 7px 22px rgba(0,0,0,.23)}.touch-btn:active,.touch-btn.active{background:rgba(216,173,105,.88);color:#101719;border-color:rgba(255,255,255,.5)}.pedal{width:65px;height:73px;font-size:9px;letter-spacing:.1em;border-radius:13px;line-height:1.35}.pedal span{font-size:18px;display:block;letter-spacing:0}.touch-btn.handbrake{width:51px;height:51px;font-size:8px;letter-spacing:.04em;border-radius:13px}.mini-tools{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto}.mini-tools button{border:1px solid var(--line);background:var(--glass);color:white;border-radius:8px;padding:9px 12px;font-size:9px;font-weight:900;backdrop-filter:blur(12px)}
+#mapPanel{position:fixed;z-index:6;right:14px;top:66px;width:min(230px,34vw);padding:7px;border:1px solid var(--line);border-radius:12px;background:rgba(9,15,16,.77);backdrop-filter:blur(14px);pointer-events:none}#mapPanel canvas{display:block;width:100%;height:auto;aspect-ratio:1.2}#mapLabel{font-size:8px;letter-spacing:.18em;color:#d3d9d2;padding:3px 5px 1px}#bigMap{position:fixed;z-index:9;inset:7%;display:none;place-items:center;background:rgba(4,8,9,.86);border:1px solid var(--line);border-radius:15px;padding:12px;backdrop-filter:blur(14px)}#bigMap.show{display:grid}#bigMapInner{width:min(900px,100%);height:100%;display:flex;flex-direction:column;gap:8px}#bigMapHead{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.16em;color:var(--accent);font-weight:900}#bigMap canvas{width:100%;height:calc(100% - 35px);object-fit:contain}
+#pauseLayer{position:fixed;inset:0;z-index:8;display:none;place-items:center;background:rgba(4,8,9,.6);backdrop-filter:blur(9px);padding:20px}#pauseLayer.show{display:grid}.pause-card{width:min(360px,90vw);background:rgba(15,23,23,.96);border:1px solid var(--line);border-radius:16px;padding:27px;text-align:center;box-shadow:0 25px 70px #0008}.pause-card h2{margin:0 0 7px;font-size:26px;letter-spacing:-.04em}.pause-card p{margin:0 0 20px;color:var(--muted);font-size:12px;line-height:1.5}.secondary{margin-top:9px;background:transparent;color:#d6dfd8;border:1px solid var(--line);border-radius:9px;padding:12px 18px;width:100%;font-weight:700;cursor:pointer}#errorBox{position:fixed;z-index:30;inset:0;display:none;place-items:center;background:#101719;padding:24px;text-align:center;color:#fff}#errorBox.show{display:grid}#errorBox p{max-width:560px;color:#bcc8c2;line-height:1.6;font-size:13px}
+@media (pointer:coarse),(max-width:800px){#touchControls{display:flex}.bottom-info{display:none}.stat{min-width:65px;padding:7px 8px}.stat b{font-size:16px}.brand{padding:8px 9px}.brand strong{font-size:9px}.brand small{font-size:7px}.touch-btn{width:52px;height:52px;border-radius:15px}.pedal{height:65px;width:56px}#mapPanel{top:62px;width:132px;right:9px}.hud-btn{min-width:34px;height:36px;padding:0 7px;font-size:9px}.stats{gap:4px}.mini-tools{bottom:auto;top:65px;left:50%;transform:translateX(-50%)} }
+@media (max-width:450px){.topbar{left:7px;right:7px;gap:4px}.stats{gap:3px}.stat{min-width:55px;padding:6px}.stat label{font-size:6px}.stat b{font-size:14px}.brand strong{letter-spacing:.09em}.brand small{letter-spacing:.07em}.hud-btn{font-size:8px;min-width:30px;padding:0 5px}#mapPanel{width:112px;top:59px}}
+#toast{position:fixed;z-index:7;left:50%;top:22%;transform:translate(-50%,-8px);padding:12px 26px;border:1px solid var(--line);border-radius:10px;background:var(--glass);backdrop-filter:blur(14px);font-weight:900;letter-spacing:.28em;font-size:13px;color:var(--accent);opacity:0;pointer-events:none;transition:opacity .6s,transform .6s}#toast.show{opacity:1;transform:translate(-50%,0)}
+
+
+/* In-game graphics settings: independent overlay, no changes to vehicle or world assets. */
+.settings-overlay{position:fixed;inset:0;z-index:18;display:none;place-items:center;padding:18px;background:rgba(3,8,9,.76);backdrop-filter:blur(12px);pointer-events:auto;touch-action:pan-y}
+.settings-overlay.show{display:grid}
+.settings-card{width:min(520px,96vw);border:1px solid rgba(216,173,105,.32);border-radius:17px;background:linear-gradient(145deg,rgba(19,29,29,.99),rgba(7,13,14,.99));box-shadow:0 28px 90px rgba(0,0,0,.65);color:#edf2ed;overflow:hidden}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 21px;border-bottom:1px solid rgba(255,255,255,.09)}
+.settings-head .eyebrow{margin:0 0 7px;font-size:9px}.settings-head h2{font-size:22px;letter-spacing:-.04em;margin:0}.settings-close{width:36px;height:36px;border:1px solid rgba(255,255,255,.15);border-radius:9px;background:rgba(255,255,255,.04);color:#fff;font-size:17px}
+.settings-content{padding:18px 21px;display:flex;flex-direction:column;gap:13px}
+.settings-field{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.025)}
+.settings-field span{display:flex;flex-direction:column;gap:5px;min-width:0}.settings-field b{font-size:12px}.settings-field small{font-size:9px;color:#8f9e97;line-height:1.4}
+.settings-field select{width:190px;max-width:48%;padding:10px 28px 10px 10px;border:1px solid rgba(216,173,105,.3);border-radius:8px;background:#172221;color:#f2f4ef;font-size:11px;outline:none;touch-action:manipulation}
+.settings-hint{font-size:9px;line-height:1.5;color:#91a098;padding:2px 3px}
+.settings-actions{display:flex;justify-content:space-between;gap:9px;padding:13px 21px 19px;border-top:1px solid rgba(255,255,255,.08)}
+.settings-actions button{padding:11px 15px;border-radius:8px;font-size:9px;font-weight:900;letter-spacing:.08em;cursor:pointer}
+.settings-reset{border:1px solid rgba(255,255,255,.15);background:transparent;color:#d8e0db}.settings-apply{border:0;background:linear-gradient(145deg,#e2c18b,#c99c5d);color:#17201d;min-width:110px}
+.settings-hud-btn{font-size:17px!important;line-height:1}
+@media(max-width:520px){.settings-overlay{padding:9px}.settings-head{padding:15px}.settings-content{padding:13px;gap:9px}.settings-field{align-items:flex-start;flex-direction:column}.settings-field select{max-width:none;width:100%}.settings-actions{padding:12px 13px 15px}.settings-head h2{font-size:19px}}
+@media(max-width:520px){.topbar{justify-content:flex-end}.brand{display:none}.stats{width:100%;justify-content:flex-end;flex-wrap:wrap;gap:3px}.stats .stat{min-width:52px}.stats .hud-btn{min-width:31px;padding:0 6px}}
+
+/* DesaDriving independent in-car radio / infotainment module */
+#radioSystem{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,9,.72);backdrop-filter:blur(12px);pointer-events:auto;touch-action:pan-y}
+#radioSystem.show{display:flex}
+.radio-shell{width:min(880px,96vw);max-height:min(690px,92dvh);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(219,181,119,.34);border-radius:19px;background:linear-gradient(145deg,rgba(18,28,29,.985),rgba(7,13,15,.985));box-shadow:0 32px 110px rgba(0,0,0,.68),inset 0 1px rgba(255,255,255,.06);color:#edf2ed}
+.radio-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 19px;border-bottom:1px solid rgba(255,255,255,.09);background:linear-gradient(90deg,rgba(213,173,105,.09),transparent 65%)}
+.radio-brand{display:flex;align-items:center;gap:11px}.radio-brand-mark{width:37px;height:37px;display:grid;place-items:center;border:1px solid rgba(216,173,105,.48);border-radius:11px;color:#e0bd82;font-size:19px;background:rgba(216,173,105,.08)}
+.radio-brand strong{display:block;font-size:12px;letter-spacing:.2em}.radio-brand small{display:block;margin-top:4px;color:#91a09a;font-size:8px;letter-spacing:.17em}
+.radio-head-actions{display:flex;align-items:center;gap:8px}.radio-power{display:flex;align-items:center;gap:7px;color:#96a49d;font-size:9px;letter-spacing:.13em}.radio-led{width:7px;height:7px;border-radius:50%;background:#65716c;box-shadow:0 0 0 3px rgba(101,113,108,.13)}.radio-led.on{background:#9cca87;box-shadow:0 0 12px #8fcf79,0 0 0 3px rgba(143,207,121,.14)}
+.radio-close{width:37px;height:37px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.04);color:#e8eee9;font-size:17px;cursor:pointer}
+.radio-layout{min-height:0;display:grid;grid-template-columns:minmax(220px,.82fr) minmax(300px,1.18fr);flex:1}
+.radio-side{min-height:0;padding:15px;border-right:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:11px}
+.radio-side-top{display:flex;align-items:center;justify-content:space-between;color:#aab7b0;font-size:9px;letter-spacing:.16em;font-weight:850}
+.radio-search{width:100%;padding:11px 12px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(0,0,0,.23);color:#f1f4f0;font-size:12px;outline:none;touch-action:manipulation}
+.radio-search:focus{border-color:rgba(216,173,105,.65)}
+.radio-stations{overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding-right:3px;touch-action:pan-y}
+.radio-station{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border:1px solid transparent;border-radius:10px;background:rgba(255,255,255,.025);color:#e9efea;text-align:left;cursor:pointer;min-height:58px}
+.radio-station:hover{background:rgba(255,255,255,.055)}.radio-station.active{border-color:rgba(216,173,105,.48);background:rgba(216,173,105,.09)}
+.radio-station-logo{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(145deg,#303d3b,#111a1b);border:1px solid rgba(255,255,255,.12);font-size:10px;font-weight:950;color:#dfbd83;letter-spacing:-.04em}
+.radio-station-copy{min-width:0;flex:1}.radio-station-copy b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.radio-station-copy small{display:block;margin-top:4px;color:#8f9d96;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio-station-type{font-size:7px;letter-spacing:.1em;color:#9fac9f;border:1px solid rgba(255,255,255,.12);padding:4px 5px;border-radius:5px}
+.radio-main{padding:22px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.radio-display{position:relative;min-height:185px;display:flex;flex-direction:column;justify-content:space-between;padding:17px 18px;border:1px solid rgba(216,173,105,.2);border-radius:13px;overflow:hidden;background:radial-gradient(ellipse at 82% 15%,rgba(89,125,109,.22),transparent 38%),linear-gradient(135deg,#111e20,#071012 70%);box-shadow:inset 0 0 35px rgba(0,0,0,.32)}
+.radio-display:after{content:"";position:absolute;right:-48px;bottom:-100px;width:250px;height:250px;border:1px solid rgba(216,173,105,.11);border-radius:50%;box-shadow:0 0 0 18px rgba(216,173,105,.025),0 0 0 38px rgba(216,173,105,.018);pointer-events:none}
+.radio-display-top,.radio-display-bottom{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#9eaaa4;font-size:8px;letter-spacing:.18em}
+.radio-live{display:inline-flex;align-items:center;gap:6px;color:#a9ca92}.radio-live:before{content:"";width:6px;height:6px;border-radius:50%;background:#a9ca92;box-shadow:0 0 9px #a9ca92}
+.radio-station-title{position:relative;z-index:1;margin:13px 0 4px;font-size:clamp(24px,4vw,36px);font-weight:920;letter-spacing:-.055em;line-height:1.02;overflow-wrap:anywhere}
+.radio-station-sub{position:relative;z-index:1;color:#a9b7af;font-size:11px;line-height:1.5}
+.radio-wave{display:flex;align-items:center;gap:3px;height:23px}.radio-wave i{display:block;width:3px;height:5px;border-radius:3px;background:#d6b477;opacity:.7}.radio-display.playing .radio-wave i{animation:radioBars .8s ease-in-out infinite alternate}.radio-display.playing .radio-wave i:nth-child(3n){animation-delay:-.5s}.radio-display.playing .radio-wave i:nth-child(2n){animation-delay:-.25s}@keyframes radioBars{to{height:19px;opacity:1}}
+.radio-status{min-height:15px;color:#a8b4ad;font-size:9px;letter-spacing:.08em}.radio-status.error{color:#e5a18e}.radio-status.live{color:#a9ca92}
+.radio-controls{display:flex;align-items:center;justify-content:center;gap:12px}.radio-control{width:43px;height:43px;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:rgba(255,255,255,.045);color:#eaf0ea;font-size:15px;cursor:pointer}.radio-control.main{width:58px;height:58px;background:linear-gradient(145deg,#e2c18b,#c99c5d);color:#14201d;border:0;font-size:20px;box-shadow:0 8px 25px rgba(201,156,93,.18)}.radio-control:active,.radio-close:active{transform:scale(.96)}
+.radio-volume{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:11px;color:#aeb9b3;font-size:9px;letter-spacing:.13em}.radio-volume input{width:100%;accent-color:#d8ad69;touch-action:pan-x}.radio-volume output{min-width:35px;text-align:right;font-variant-numeric:tabular-nums;color:#e0c18b}
+.radio-foot{display:flex;align-items:center;justify-content:space-between;gap:9px;color:#76867f;font-size:8px;line-height:1.5}.radio-fav{border:1px solid rgba(216,173,105,.28);border-radius:8px;background:rgba(216,173,105,.06);color:#dbba83;padding:8px 10px;font-size:9px;font-weight:850;cursor:pointer}.radio-fav.active{background:rgba(216,173,105,.18);color:#f0d4a2}
+.radio-bottom-note{padding:10px 17px;border-top:1px solid rgba(255,255,255,.07);color:#75847d;font-size:8px;line-height:1.5}
+@media(max-width:650px){#radioSystem{padding:8px;align-items:center}.radio-shell{width:100%;max-height:94dvh;border-radius:14px}.radio-head{padding:12px}.radio-layout{grid-template-columns:1fr;grid-template-rows:minmax(145px,.85fr) minmax(280px,1.15fr);overflow:hidden}.radio-side{border-right:0;border-bottom:1px solid rgba(255,255,255,.08);padding:10px;gap:8px}.radio-side-top{font-size:8px}.radio-search{padding:9px}.radio-stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(53px,auto);gap:5px}.radio-station{min-height:52px;padding:7px;gap:7px}.radio-station-logo{width:30px;height:30px;flex-basis:30px;font-size:8px}.radio-station-copy b{font-size:9px}.radio-station-copy small{font-size:7px}.radio-station-type{display:none}.radio-main{padding:12px;gap:11px}.radio-display{min-height:135px;padding:12px}.radio-station-title{font-size:26px;margin-top:7px}.radio-station-sub{font-size:9px}.radio-controls{gap:10px}.radio-control{width:38px;height:38px}.radio-control.main{width:51px;height:51px}.radio-bottom-note{padding:8px 11px;font-size:7px}}
+@media(prefers-reduced-motion:reduce){.radio-display.playing .radio-wave i{animation:none;height:8px}}
+
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="DESADRIVING sürüş oyunu"></canvas>
+<div id="loading"><div><div class="loader-mark"></div>DESADRIVING 3D MOTORU HAZIRLANIYOR</div></div>
+<div id="errorBox"><div><h2>3D motor başlatılamadı</h2><p>Oyun Three.js 3D motorunu internet üzerinden yüklüyor. İnternet bağlantını kontrol edip sayfayı yenile. Tarayıcında WebGL donanım hızlandırması açık olmalı.</p></div></div>
+<div id="startScreen" class="screen hidden"><div class="start-card">
+  <div class="eyebrow">DESAGAMES PRESENTS · OPEN WORLD OFF-ROAD</div><h1>DESA<span>DRIVING</span><br>4X4</h1>
+  <p class="intro">Dar bir koridora mahkûm değilsin. Dağların, taşlık düzlüklerin ve geniş vadilerin içinde serbestçe dolaş; istersen 30 kilometrelik virajlı ana rotaya gir. Keskin U dönüşleri, uzun virajlar ve S kıvrımları olan rota yaklaşık 15 dakikalık bir tam tur için tasarlandı.</p>
+  <div class="feature-row"><span class="feature">SERBEST AÇIK ALAN</span><span class="feature">30 KM DÖNGÜLÜ ROTA</span><span class="feature">U DÖNÜŞLERİ + S VİRAJLARI</span><span class="feature">GÜN / GECE</span><span class="feature">DEĞİŞKEN HAVA</span><span class="feature">4 FARKLI BÖLGE</span><span class="feature">3 KAMERA</span><span class="feature">MOBİL + PC</span></div>
+  <button id="startBtn" class="primary">ARACIN BAŞINA GEÇ&nbsp; →</button>
+  <div class="small-note">Sürüş: WASD / yön tuşları · El freni: Space · Kamera: C · Harita: M<br>V: araç rengi · N: +3 saat · H: havayı değiştir · Radyo: R · Ayarlar: O<br>Mouse: ekranda yön ver, sol tık gaz, sağ tık fren · Mobil: direksiyon ve pedal tuşları</div>
+</div></div>
+<div id="toast"></div>
+<div id="hud">
+  <div class="topbar"><div class="brand"><strong>DESADRIVING <span style="color:var(--accent)">4X4</span></strong><small>DESAGAMES · OPEN TERRAIN</small></div>
+    <div class="stats"><div class="stat"><label>HIZ</label><b id="speedVal">0<em>KM/H</em></b></div><div class="stat"><label>MESAFE</label><b id="distanceVal">0.0<em>KM</em></b></div><div class="stat" style="min-width:86px"><label>SAAT · HAVA</label><b id="envTime">16:18<em>AÇIK</em></b></div><div class="stat"><label>VİTES</label><b id="gearVal">N</b></div><button class="hud-btn" id="cameraBtn">CAM 1</button><button class="hud-btn" id="mapBtn">HARİTA</button><button class="hud-btn" id="radioHudBtn" title="Araç radyosu (R)" aria-label="Araç radyosunu aç">♫</button><button class="hud-btn settings-hud-btn" id="settingsBtn" title="Görüntü ayarları (O)" aria-label="Görüntü ayarlarını aç">⚙</button><button class="hud-btn" id="pauseBtn">Ⅱ</button></div>
+  </div>
+  <div class="bottom-info">DİREKSİYON <b>A / D</b> · <b>WASD</b> / OKLAR · SPACE EL FRENİ · C KAMERA</div>
+  <div id="mapPanel"><div id="mapLabel">ROTA PLANI · 30 KM</div><canvas id="miniMap" width="420" height="350"></canvas><div id="lapVal" style="font-size:8px;letter-spacing:.12em;color:#d6c29c;padding:3px 5px 2px">TUR 1 · 00:00</div></div>
+  <div id="touchControls"><div class="touch-cluster"><button class="touch-btn" data-control="left" aria-label="Sola dön">◀</button><button class="touch-btn" data-control="right" aria-label="Sağa dön">▶</button></div><div class="touch-cluster"><button class="touch-btn handbrake" data-control="handbrake">EL<br>FRENİ</button><button class="touch-btn pedal" data-control="brake"><span>▼</span>FREN</button><button class="touch-btn pedal" data-control="gas"><span>▲</span>GAZ</button></div></div>
+</div>
+<div id="bigMap"><div id="bigMapInner"><div id="bigMapHead"><span>DESADRIVING · ROTA HARİTASI</span><button class="hud-btn" id="closeMapBtn">KAPAT ✕</button></div><canvas id="largeMap" width="1400" height="1100"></canvas></div></div>
+<div id="settingsPanel" class="settings-overlay" aria-hidden="true">
+  <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <header class="settings-head"><div><div class="eyebrow">DESADRIVING · DISPLAY</div><h2 id="settingsTitle">GÖRÜNTÜ AYARLARI</h2></div><button class="settings-close" id="settingsClose" aria-label="Ayarları kapat">✕</button></header>
+    <div class="settings-content">
+      <label class="settings-field" for="graphicsQuality"><span><b>Grafik kalitesi</b><small>Gölgeler ve görüntü işleme yükü</small></span><select id="graphicsQuality"><option value="high">Yüksek</option><option value="medium">Orta</option><option value="low">Düşük · Performans</option></select></label>
+      <label class="settings-field" for="renderResolution"><span><b>İşleme çözünürlüğü</b><small>Ekran boyutu korunur, GPU yükü azalır</small></span><select id="renderResolution"><option value="1">%100 · Tam</option><option value="0.85">%85 · Dengeli</option><option value="0.7">%70 · Performans</option><option value="0.55">%55 · Maksimum performans</option></select></label>
+      <div class="settings-hint" id="settingsHint">Yüksek kalite seçili. Değişiklikler anında uygulanır ve kaydedilir.</div>
+    </div>
+    <footer class="settings-actions"><button class="settings-reset" id="settingsReset">VARSAYILANLAR</button><button class="settings-apply" id="settingsDone">TAMAM</button></footer>
+  </section>
+</div>
+<div id="pauseLayer"><div class="pause-card"><div class="eyebrow">DESADRIVING</div><h2>Duraklatıldı</h2><p>Geniş arazi seni bekliyor. Hazır olduğunda sürüşe devam et.</p><button class="primary" id="resumeBtn" style="width:100%">DEVAM ET</button><button class="secondary" id="restartBtn">BAŞTAN BAŞLAT</button><button class="secondary" id="menuBtn">ANA MENÜ</button></div></div>
+<script>
+/* Offline/blocked-CDN compatibility mode. It keeps the game playable rather than leaving a blank loading screen. */
+function startCompatibilityMode(reason) {
+  console.warn('DesaDriving compatibility mode:', reason);
+  window.__RIDGE_COMPAT_ACTIVE__ = true;
+  let canvas = document.getElementById('game');
+  let ctx = canvas.getContext('2d');
+  if (!ctx) { const fresh = document.createElement('canvas'); fresh.id='game'; fresh.setAttribute('aria-label','DESADRIVING sürüş oyunu'); canvas.replaceWith(fresh); canvas=fresh; ctx=canvas.getContext('2d'); }
+  const $ = id => document.getElementById(id);
+  if (!ctx) { $('loading').classList.add('hidden'); $('errorBox').classList.add('show'); return; }
+  $('loading').classList.add('hidden'); $('errorBox').classList.remove('show'); $('startScreen').classList.remove('hidden');
+  const note = document.querySelector('.small-note');
+  if (note) note.innerHTML = 'WASD / OKLAR: sürüş · SPACE: el freni · C: kamera · M: harita<br>3D motor bağlantısı yok: çevrimdışı uyumluluk modu etkin.';
+  const keys = new Set(), input = {left:false,right:false,gas:false,brake:false,handbrake:false};
+  const waypoints = [[0,0],[450,-500],[1100,-700],[1700,-350],[2100,250],[1900,950],[1300,1250],[650,1050],[150,1450],[-500,1850],[-1200,1650],[-1700,1050],[-1550,400],[-900,100],[-500,-500],[-1000,-1100],[-1800,-1450],[-2700,-1150],[-3100,-500],[-2850,300],[-2300,850],[-2550,1450],[-3300,1900],[-3900,1500],[-4100,600],[-3700,-200],[-3000,-650],[-2400,-1300],[-1600,-1850],[-600,-2100],[400,-1900],[1200,-1550],[2000,-1800],[3000,-2100],[3800,-1650],[4200,-850],[3800,0],[3100,500],[2500,1100],[2700,1900],[3400,2400],[4200,2200],[4700,1500],[4650,500],[4200,-150],[3400,-500],[2800,-250],[2100,-800],[1500,-1350],[800,-1100],[300,-600]];
+  let started=false, paused=false, speed=0, steer=0, steerTarget=0, lateral=0, distance=0, time=0, cameraMode=0, mapOpen=false, lastFrame=0, width=0, height=0, dpr=1, fallbackScale=1, fallbackSettingsOpen=false;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function resize(){dpr=Math.min(window.devicePixelRatio||1,1.5)*fallbackScale;width=window.innerWidth;height=window.innerHeight;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width=width+'px';canvas.style.height=height+'px';ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function roundedRect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);}
+  function drawVehicle(c, cx, cy, scale, tilt){
+    c.save();c.translate(cx,cy);c.rotate(tilt);c.scale(scale,scale);
+    // Ground shadow and chunky all-terrain tyres.
+    c.fillStyle='rgba(0,0,0,.42)';c.beginPath();c.ellipse(0,28,116,38,0,0,Math.PI*2);c.fill();
+    for(const x of [-83,83])for(const y of [-5,63]){
+      const g=c.createLinearGradient(x-15,0,x+17,0);g.addColorStop(0,'#080b0b');g.addColorStop(.35,'#303535');g.addColorStop(.7,'#080a0a');
+      c.fillStyle=g;roundedRect(c,x-17,y-36,34,75,12);c.fill();c.strokeStyle='#59605e';c.lineWidth=2;c.stroke();
+      c.strokeStyle='rgba(210,215,208,.24)';c.lineWidth=2;for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(x-13,y-24+k*12);c.lineTo(x+13,y-18+k*12);c.stroke();}
+      c.fillStyle='#929a94';c.beginPath();c.arc(x,y+1,10,0,Math.PI*2);c.fill();c.fillStyle='#242b29';c.beginPath();c.arc(x,y+1,5,0,Math.PI*2);c.fill();
+    }
+    // Rear silhouette, sculpted fenders and tailgate.
+    const body=c.createLinearGradient(-100,-55,100,105);body.addColorStop(0,'#56605e');body.addColorStop(.18,'#202929');body.addColorStop(.53,'#0c1213');body.addColorStop(.84,'#2a3432');body.addColorStop(1,'#090d0e');
+    c.fillStyle=body;c.beginPath();c.moveTo(-91,-53);c.lineTo(-78,-91);c.quadraticCurveTo(-67,-106,-43,-108);c.lineTo(43,-108);c.quadraticCurveTo(67,-106,78,-91);c.lineTo(91,-53);c.lineTo(102,76);c.quadraticCurveTo(101,95,80,100);c.lineTo(-80,100);c.quadraticCurveTo(-101,95,-102,76);c.closePath();c.fill();
+    c.strokeStyle='#87918b';c.globalAlpha=.6;c.lineWidth=2;c.stroke();c.globalAlpha=1;
+    // Rear window and roof rack.
+    const glass=c.createLinearGradient(0,-99,0,-43);glass.addColorStop(0,'#23383d');glass.addColorStop(.55,'#101d20');glass.addColorStop(1,'#536466');c.fillStyle=glass;roundedRect(c,-62,-94,124,48,12);c.fill();c.strokeStyle='#84918c';c.lineWidth=2;c.stroke();
+    c.strokeStyle='#8f9993';c.lineWidth=4;roundedRect(c,-79,-114,158,20,5);c.stroke();c.lineWidth=2;for(let x=-55;x<=55;x+=22){c.beginPath();c.moveTo(x,-111);c.lineTo(x,-96);c.stroke();}
+    // Tailgate panel, spare wheel, bolt ring and tread detail.
+    c.fillStyle='#101616';roundedRect(c,-48,-36,96,89,9);c.fill();c.strokeStyle='#5c6863';c.lineWidth=2;c.stroke();
+    c.fillStyle='#080b0c';c.beginPath();c.arc(0,8,39,0,Math.PI*2);c.fill();c.strokeStyle='#77817c';c.lineWidth=5;c.stroke();
+    c.fillStyle='#262e2c';c.beginPath();c.arc(0,8,30,0,Math.PI*2);c.fill();c.strokeStyle='#8a928c';c.lineWidth=3;c.stroke();
+    c.fillStyle='#a5aaa2';c.beginPath();c.arc(0,8,12,0,Math.PI*2);c.fill();c.fillStyle='#222a28';c.beginPath();c.arc(0,8,6,0,Math.PI*2);c.fill();
+    for(let i=0;i<20;i++){const a=i*Math.PI/10;c.strokeStyle='#59605c';c.lineWidth=3;c.beginPath();c.moveTo(Math.cos(a)*33,8+Math.sin(a)*33);c.lineTo(Math.cos(a)*39,8+Math.sin(a)*39);c.stroke();}
+    // Vertical LED tail lamps and metal bumper/recovery points.
+    for(const x of [-83,83]){c.fillStyle='#151b1a';roundedRect(c,x-10,-28,20,63,5);c.fill();c.fillStyle='#b72a20';roundedRect(c,x-6,-23,12,26,4);c.fill();c.fillStyle='#e5b35f';roundedRect(c,x-6,7,12,9,3);c.fill();}
+    c.fillStyle='#111717';roundedRect(c,-109,84,218,23,7);c.fill();c.strokeStyle='#929a94';c.lineWidth=3;c.stroke();c.fillStyle='#777f78';roundedRect(c,-30,88,60,10,3);c.fill();
+    c.strokeStyle='#b6a47c';c.lineWidth=3;for(const x of [-66,66]){c.beginPath();c.moveTo(x,93);c.lineTo(x,108);c.stroke();}
+    // Small hardware, hinges and utility details.
+    c.fillStyle='#9ba39d';for(const x of [-70,-61,61,70]){c.beginPath();c.arc(x,59,2.2,0,Math.PI*2);c.fill();}
+    c.strokeStyle='rgba(255,255,255,.2)';c.lineWidth=2;c.beginPath();c.moveTo(-68,-43);c.lineTo(-68,70);c.moveTo(68,-43);c.lineTo(68,70);c.stroke();
+    c.restore();
+  }
+  function drawRoad(c, w, h, now){
+    const horizon=h*.42;
+    const sky=c.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#91a9ad');sky.addColorStop(.65,'#d2d3c6');sky.addColorStop(1,'#e8d8b7');c.fillStyle=sky;c.fillRect(0,0,w,horizon);
+    // distant layered mountain range
+    for(let layer=0;layer<3;layer++){c.beginPath();c.moveTo(0,horizon);for(let x=0;x<=w+30;x+=30){const y=horizon-30-layer*24-Math.sin(x*.008+layer*1.7)*18-Math.cos(x*.019+layer)*12;c.lineTo(x,y);}c.lineTo(w, horizon+20);c.lineTo(0,horizon+20);c.closePath();c.fillStyle=['#6c7770','#7d8175','#989080'][layer];c.fill();}
+    const ground=c.createLinearGradient(0,horizon,0,h);ground.addColorStop(0,'#6b704f');ground.addColorStop(.55,'#777354');ground.addColorStop(1,'#8b805e');c.fillStyle=ground;c.fillRect(0,horizon,w,h-horizon);
+    // Road perspective. Its center bends independently of the car's lateral position.
+    const carShift=lateral*w*.23;
+    function roadCenter(t){const z=(1-t);return w*.5 + Math.sin(now*.12+z*4.5)*w*.16*z + Math.sin(now*.045+z*10)*w*.045*z - carShift;}
+    const left=[],right=[];for(let i=0;i<=42;i++){const t=i/42,y=horizon+Math.pow(t,1.55)*(h-horizon);const half=(14+Math.pow(t,1.18)*w*.42)*(cameraMode===2?1.12:1);const center=roadCenter(t);left.push([center-half,y]);right.push([center+half,y]);}
+    c.beginPath();left.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));for(let i=right.length-1;i>=0;i--)c.lineTo(right[i][0],right[i][1]);c.closePath();c.fillStyle='#373b39';c.fill();
+    // Loose gravel shoulder and edge strips
+    c.strokeStyle='#c1ad87';c.lineWidth=4;c.beginPath();left.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();c.beginPath();right.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();
+    // Broken center markings
+    for(let i=0;i<13;i++){const t=((i/13 + now*.035)%1);if(t<.035)continue;const y=horizon+Math.pow(t,1.55)*(h-horizon);const half=(14+Math.pow(t,1.18)*w*.42);const center=roadCenter(t);c.fillStyle='rgba(226,220,194,.8)';c.fillRect(center-1.5,y,3,Math.max(2,t*25));}
+    // Scattered brush/rock silhouettes at the edges.
+    for(let i=0;i<28;i++){const t=((i/28+now*.012)%1);const y=horizon+Math.pow(t,1.6)*(h-horizon);const center=roadCenter(t),half=14+Math.pow(t,1.18)*w*.42;for(const s of [-1,1]){const x=center+s*(half+12+t*32);c.fillStyle=i%3?'#414a36':'#655d48';c.beginPath();c.ellipse(x,y,3+t*13,2+t*8,-.3,0,Math.PI*2);c.fill();}}
+  }
+  function drawMap(c, large=false){const w=c.canvas.clientWidth||c.canvas.width,h=c.canvas.clientHeight||c.canvas.height;c.clearRect(0,0,w,h);c.fillStyle='#17201e';c.fillRect(0,0,w,h);const xs=waypoints.map(p=>p[0]),zs=waypoints.map(p=>p[1]),minX=Math.min(...xs)-500,maxX=Math.max(...xs)+500,minZ=Math.min(...zs)-500,maxZ=Math.max(...zs)+500,s=Math.min((w-36)/(maxX-minX),(h-36)/(maxZ-minZ));const map=p=>[w/2+(p[0]-(minX+maxX)/2)*s,h/2+(p[1]-(minZ+maxZ)/2)*s];c.strokeStyle='#b9a27a';c.lineWidth=large?3:2;c.beginPath();waypoints.forEach((p,i)=>{const q=map(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});c.closePath();c.stroke();const pos=map([lateral*250,0]);c.fillStyle='#f2c16c';c.beginPath();c.arc(pos[0],pos[1],large?6:4,0,Math.PI*2);c.fill();}
+  function render(now){const w=width,h=height;ctx.clearRect(0,0,w,h);drawRoad(ctx,w,h,now);if(cameraMode===1){const hood=ctx.createLinearGradient(0,h*.76,0,h);hood.addColorStop(0,'#26302e');hood.addColorStop(1,'#080d0e');ctx.fillStyle=hood;ctx.beginPath();ctx.moveTo(w*.16,h);ctx.lineTo(w*.31,h*.82);ctx.lineTo(w*.69,h*.82);ctx.lineTo(w*.84,h);ctx.fill();ctx.strokeStyle='#65716b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(w*.31,h*.82);ctx.lineTo(w*.69,h*.82);ctx.stroke();}else{drawVehicle(ctx,w*.5+steer*15,h*.84,Math.min(w/1000,1.08),steer*.055);}
+    if(started&&!paused){const vignette=ctx.createRadialGradient(w*.5,h*.53,h*.12,w*.5,h*.53,h*.82);vignette.addColorStop(.55,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.22)');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);}
+  }
+  function updateHud(){ $('speedVal').innerHTML=Math.round(Math.abs(speed)*3.6)+'<em>KM/H</em>'; $('distanceVal').innerHTML=(distance/1000).toFixed(1)+'<em>KM</em>'; const k=speed*3.6;$('gearVal').textContent=speed<-.2?'R':speed<.5?'N':k<25?'1':k<50?'2':k<80?'3':k<110?'4':'5';$('cameraBtn').textContent='CAM '+(cameraMode+1);$('lapVal').textContent='SERBEST SÜRÜŞ';if(mapOpen)drawMap($('largeMap').getContext('2d'),true);drawMap($('miniMap').getContext('2d'));}
+  function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.04,Math.max(0,(ts-lastFrame)/1000||0));lastFrame=ts;if(started&&!paused&&!fallbackSettingsOpen){const steerInput=(keys.has('KeyD')||keys.has('ArrowRight')||input.right?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')||input.left?1:0);steerTarget=steerInput;steer+=(steerTarget-steer)*(1-Math.exp(-dt*5.5));const gas=keys.has('KeyW')||keys.has('ArrowUp')||input.gas;const brake=keys.has('KeyS')||keys.has('ArrowDown')||input.brake;const hb=keys.has('Space')||input.handbrake;if(gas)speed=Math.min(40,speed+(speed<8?8:4.7)*dt);else speed=Math.max(0,speed-(.28+Math.abs(speed)*.018)*dt);if(brake){if(speed>0)speed=Math.max(0,speed-13*dt);else speed=Math.max(-7,speed-3*dt);}if(hb)speed*=Math.exp(-2*dt);lateral=clamp(lateral+steer*Math.abs(speed)*dt*.0018,-1.7,1.7);if(Math.abs(lateral)>1.12)speed=Math.max(0,speed-2.5*dt);distance+=Math.abs(speed)*dt;time+=dt;updateHud();}render(ts/1000);}
+  function start(){started=true;paused=false;speed=0;steer=0;lateral=0;distance=0;time=0;$('startScreen').classList.add('hidden');$('pauseLayer').classList.remove('show');$('hud').classList.add('visible');}
+  function togglePause(){if(!started)return;paused=!paused;$('pauseLayer').classList.toggle('show',paused);}
+  $('startBtn').addEventListener('click',start);
+  const settingsPanel=$('settingsPanel'),qualitySelect=$('graphicsQuality'),resolutionSelect=$('renderResolution');
+  try{const saved=JSON.parse(localStorage.getItem('ridgeGraphicsSettings')||'{}');if(qualitySelect&&['high','medium','low'].includes(saved.quality))qualitySelect.value=saved.quality;if(resolutionSelect&&[1,.85,.7,.55].includes(Number(saved.scale)))resolutionSelect.value=String(saved.scale);}catch(_){}
+  const closeSettings=()=>{fallbackSettingsOpen=false;settingsPanel.classList.remove('show');settingsPanel.setAttribute('aria-hidden','true');};
+  const applyFallbackSettings=()=>{fallbackScale=resolutionSelect?Number(resolutionSelect.value):1;resize();const hint=$('settingsHint');if(hint)hint.textContent='Uyumluluk modu · İşleme çözünürlüğü '+Math.round(fallbackScale*100)+'%. Grafik kalitesi 3D motor olmadığında değiştirilemez.';try{localStorage.setItem('ridgeGraphicsSettings',JSON.stringify({quality:qualitySelect?qualitySelect.value:'high',scale:fallbackScale}));}catch(_){}};
+  $('settingsBtn').addEventListener('click',()=>{fallbackSettingsOpen=true;settingsPanel.classList.add('show');settingsPanel.setAttribute('aria-hidden','false');applyFallbackSettings();});
+  $('settingsClose').addEventListener('click',closeSettings);$('settingsDone').addEventListener('click',closeSettings);
+  $('settingsReset').addEventListener('click',()=>{if(qualitySelect)qualitySelect.value='high';if(resolutionSelect)resolutionSelect.value='1';applyFallbackSettings();});
+  if(qualitySelect)qualitySelect.addEventListener('change',applyFallbackSettings);if(resolutionSelect)resolutionSelect.addEventListener('change',applyFallbackSettings);
+  settingsPanel.addEventListener('click',e=>{if(e.target===settingsPanel)closeSettings();});
+  $('pauseBtn').addEventListener('click',togglePause);$('resumeBtn').addEventListener('click',togglePause);$('restartBtn').addEventListener('click',start);$('menuBtn').addEventListener('click',()=>{started=false;paused=false;$('hud').classList.remove('visible');$('pauseLayer').classList.remove('show');$('startScreen').classList.remove('hidden');});$('cameraBtn').addEventListener('click',()=>{cameraMode=(cameraMode+1)%3;updateHud();});$('mapBtn').addEventListener('click',()=>{mapOpen=!mapOpen;$('bigMap').classList.toggle('show',mapOpen);updateHud();});$('closeMapBtn').addEventListener('click',()=>{$('bigMap').classList.remove('show');mapOpen=false;});
+  window.addEventListener('keydown',e=>{if(fallbackSettingsOpen&&e.code==='Escape'){e.preventDefault();closeSettings();return;}keys.add(e.code);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(!e.repeat&&e.code==='KeyC'){cameraMode=(cameraMode+1)%3;updateHud();}if(!e.repeat&&e.code==='KeyM'){$('mapBtn').click();}if(e.code==='Escape'&&started)togglePause();});window.addEventListener('keyup',e=>{if(!window.__RIDGE_COMPAT_ACTIVE__)keys.delete(e.code);});window.addEventListener('blur',()=>{keys.clear();for(const k in input)input[k]=false;});
+  document.querySelectorAll('[data-control]').forEach(btn=>{const name=btn.dataset.control;const down=e=>{e.preventDefault();input[name]=true;btn.classList.add('active');};const up=e=>{e.preventDefault();input[name]=false;btn.classList.remove('active');};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);});
+  window.addEventListener('resize',()=>{resize();});resize();drawMap($('miniMap').getContext('2d'));requestAnimationFrame(frame);
+}
+</script>
+
+<script>
+/* Local-file-safe loader: classic scripts are allowed from file:// in browsers where module imports are blocked. */
+window.__RIDGE_THREE_READY__ = new Promise((resolve, reject) => {
+  // r159 is the last compatible release line that includes the classic global THREE build.
+  // r160/r161 removed build/three.min.js, which made the previous file fall into its 2D placeholder.
+  const urls = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js',
+    'https://unpkg.com/three@0.159.0/build/three.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js'
+  ];
+  let index = 0;
+  const tryNext = () => {
+    if (window.THREE && window.THREE.WebGLRenderer && window.THREE.REVISION) { resolve(window.THREE); return; }
+    if (index >= urls.length) { reject(new Error('Three.js could not be loaded from the available CDNs.')); return; }
+    const script = document.createElement('script');
+    script.src = urls[index++];
+    script.async = true;
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true; script.remove(); tryNext();
+    }, 6500);
+    script.onload = () => {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (window.THREE && window.THREE.WebGLRenderer && window.THREE.REVISION) resolve(window.THREE);
+      else tryNext();
+    };
+    script.onerror = () => {
+      if (done) return;
+      done = true; clearTimeout(timer); script.remove(); tryNext();
+    };
+    document.head.appendChild(script);
+  };
+  tryNext();
+});
+</script>
+<script>
+(async function bootRidgeline(){
+let THREE;
+try { THREE = await window.__RIDGE_THREE_READY__; }
+catch (loadError) { startCompatibilityMode(loadError); return; }
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const canvas=$('game');
+let renderer,scene,camera,car,clock,sunLight,routeCurve,routeLength=30000,routeSamples=[],roadMesh,roadLineMesh,roadDashMesh,treesMesh,rocksMesh,scrubMesh;
+let settingsOpen=false,graphicsQuality='high',renderScale=1;
+try{const saved=JSON.parse(localStorage.getItem('ridgeGraphicsSettings')||'{}');if(['high','medium','low'].includes(saved.quality))graphicsQuality=saved.quality;if([1,.85,.7,.55].includes(Number(saved.scale)))renderScale=Number(saved.scale);}catch(_){}
+const settingsPanel=$('settingsPanel'),qualitySelect=$('graphicsQuality'),resolutionSelect=$('renderResolution'),settingsHint=$('settingsHint');
+if(qualitySelect)qualitySelect.value=graphicsQuality;if(resolutionSelect)resolutionSelect.value=String(renderScale);
+function applyGraphicsSettings(save=true){
+ if(!renderer)return;
+ graphicsQuality=qualitySelect?qualitySelect.value:graphicsQuality;renderScale=resolutionSelect?Number(resolutionSelect.value):renderScale;
+ const cap=Math.min(window.devicePixelRatio||1,window.innerWidth<800?1.2:1.5);
+ renderer.setPixelRatio(Math.max(.45,cap*renderScale));renderer.setSize(window.innerWidth,window.innerHeight,false);
+ renderer.shadowMap.enabled=graphicsQuality!=='low';
+ renderer.shadowMap.type=graphicsQuality==='high'?THREE.PCFSoftShadowMap:THREE.BasicShadowMap;
+ if(camera){camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();}
+ const text=graphicsQuality==='high'?'Yüksek grafik · yumuşak gölgeler':graphicsQuality==='medium'?'Orta grafik · daha hafif gölgeler':'Düşük grafik · gölgeler kapalı';
+ if(settingsHint)settingsHint.textContent=text+' · İşleme çözünürlüğü '+Math.round(renderScale*100)+'%. Değişiklikler anında uygulanır.';
+ if(save){try{localStorage.setItem('ridgeGraphicsSettings',JSON.stringify({quality:graphicsQuality,scale:renderScale}));}catch(_){}}
+}
+function openSettings(){if(!settingsPanel)return;settingsOpen=true;if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();if(mapOpen){mapOpen=false;$('bigMap').classList.remove('show');}settingsPanel.classList.add('show');settingsPanel.setAttribute('aria-hidden','false');applyGraphicsSettings(false);}
+function closeSettings(){if(!settingsPanel)return;settingsOpen=false;settingsPanel.classList.remove('show');settingsPanel.setAttribute('aria-hidden','true');if(clock)clock.getDelta();}
+
+let running=false,paused=false,speed=0,odometer=0,routeProgress=0,heading=0,steerAngle=0,steerVisual=0,driveTime=0,lapCount=0,lapStart=0,lastLap=0;
+let camMode=0,mapOpen=false,mouseX=0,mouseActive=false,pointerLocked=false,mouseDelta=0,lastMouseMove=0,nearestRoadDistance=0,lastRouteU=0,hudTimer=0,lateralSpeed=0;
+const input={left:false,right:false,gas:false,brake:false,handbrake:false},keys=new Set(),mouseButtons={left:false,right:false};
+const WORLD_HALF=5200,ROAD_WIDTH=18,MAX_SPEED=40,TAU=Math.PI*2;
+function terrainHeight(x,z){return Math.sin(x*.00072+Math.sin(z*.00031)*.65)*13+Math.cos(z*.00083-x*.00016)*10+Math.sin((x-z)*.00118)*5+Math.cos((x+z)*.0021)*1.8;}
+const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+function noiseTexture(base,amount=20,size=512){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,size,size);const im=x.getImageData(0,0,size,size);for(let i=0;i<im.data.length;i+=4){const n=(Math.random()-.5)*amount;im.data[i]=clamp(im.data[i]+n,0,255);im.data[i+1]=clamp(im.data[i+1]+n,0,255);im.data[i+2]=clamp(im.data[i+2]+n,0,255);}x.putImageData(im,0,0);for(let i=0;i<size*size/85;i++){x.fillStyle=Math.random()>.5?'rgba(255,255,255,.045)':'rgba(0,0,0,.075)';x.fillRect(Math.random()*size,Math.random()*size,1+Math.random()*3,1+Math.random()*2);}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;}
+const asphaltTex=noiseTexture('#343a3b',22),dirtTex=noiseTexture('#77715f',37);asphaltTex.repeat.set(1,1);dirtTex.repeat.set(90,90);
+const asphaltMat=new THREE.MeshStandardMaterial({map:asphaltTex,color:0xffffff,roughness:.94,metalness:.015,side:THREE.DoubleSide});
+const dirtMat=new THREE.MeshStandardMaterial({map:dirtTex,color:0xb3a58b,roughness:1});
+const darkMetal=mat(0x101617,.31,.78),steel=mat(0x929b96,.28,.82),rubber=mat(0x0b0e0e,.96,.015),bodyMat=new THREE.MeshPhysicalMaterial({color:0x111719,metalness:.52,roughness:.27,clearcoat:1,clearcoatRoughness:.12}),bodyTrim=mat(0x252d2d,.34,.62),glass=new THREE.MeshPhysicalMaterial({color:0x1a3036,metalness:.12,roughness:.12,transparent:true,opacity:.78,side:THREE.DoubleSide,clearcoat:1}),headlight=new THREE.MeshStandardMaterial({color:0xfff4d9,emissive:0xffe0a6,emissiveIntensity:2.0,roughness:.1}),tailLight=new THREE.MeshStandardMaterial({color:0xe0261e,emissive:0x9a1008,emissiveIntensity:1.45}),amber=new THREE.MeshStandardMaterial({color:0xe59a39,emissive:0x67320c,emissiveIntensity:.65});
+const grassMat=mat(0x737657,1,0),rockMat=mat(0x756e61,1,0),treeMat=mat(0x536047,1,0),mountainMat=mat(0x716b60,1,0),railMat=mat(0x87918b,.48,.65);
+function addMesh(p,g,m,x=0,y=0,z=0,cast=true,receive=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=receive;p.add(o);return o;}
+function box(p,w,h,d,m,x,y,z,cast=true){return addMesh(p,new THREE.BoxGeometry(w,h,d),m,x,y,z,cast,true);}
+function tube(p,pts,r,m){const c=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(...v)));return addMesh(p,new THREE.TubeGeometry(c,Math.max(12,pts.length*4),r,8,false),m,0,0,0,true,true);}
+function cylinder(p,r1,r2,h,m,x,y,z,n=24){return addMesh(p,new THREE.CylinderGeometry(r1,r2,h,n),m,x,y,z,true,true);}
+function roundedBox(parent,w,h,d,r,material,x=0,y=0,z=0,rotation=null,cast=true){
+ const rr=Math.min(r,w*.24,h*.24),s=new THREE.Shape();
+ s.moveTo(-w/2+rr,-h/2);s.lineTo(w/2-rr,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+rr);
+ s.lineTo(w/2,h/2-rr);s.quadraticCurveTo(w/2,h/2,w/2-rr,h/2);s.lineTo(-w/2+rr,h/2);
+ s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-rr);s.lineTo(-w/2,-h/2+rr);s.quadraticCurveTo(-w/2,-h/2,-w/2+rr,-h/2);
+ const g=new THREE.ExtrudeGeometry(s,{depth:d,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:Math.min(.035,rr*.28),bevelThickness:Math.min(.035,rr*.28),curveSegments:5});
+ g.translate(0,0,-d/2);g.computeVertexNormals();const o=addMesh(parent,g,material,x,y,z,cast,true);if(rotation)o.rotation.set(rotation.x||0,rotation.y||0,rotation.z||0);return o;
+}
+function makeWheel(parent,x,y,z){
+ const wheel=new THREE.Group();wheel.position.set(x,y,z);parent.add(wheel);
+ // Steering pivot (outer group) is separate from wheel spin (inner group).
+ // This prevents Euler-axis coupling that can make the front tyres visibly twitch.
+ const spinGroup=new THREE.Group();wheel.add(spinGroup);
+ const tire=addMesh(spinGroup,new THREE.CylinderGeometry(.79,.79,.66,56,1,false),rubber,0,0,0,true,true);tire.rotation.z=Math.PI/2;
+ const treadGeo=new THREE.BoxGeometry(.68,.135,.19),treadMat=mat(0x090c0c,.98,.01),tread=new THREE.InstancedMesh(treadGeo,treadMat,48),dummy=new THREE.Object3D();
+ for(let i=0;i<48;i++){const a=i/48*TAU;dummy.position.set(0,.79*Math.cos(a),.79*Math.sin(a));dummy.rotation.set(a,0,(i%2?-.045:.045));dummy.updateMatrix();tread.setMatrixAt(i,dummy.matrix);}tread.castShadow=true;spinGroup.add(tread);
+ for(const side of [-1,1]){
+  const sidewall=addMesh(spinGroup,new THREE.TorusGeometry(.635,.026,8,56),mat(0x343b39,.88,.02),side*.326,0,0,false,true);sidewall.rotation.y=Math.PI/2;
+  const rimLip=addMesh(spinGroup,new THREE.TorusGeometry(.445,.035,9,48),steel,side*.34,0,0,true,true);rimLip.rotation.y=Math.PI/2;
+ }
+ const rim=cylinder(spinGroup,.45,.45,.64,darkMetal,0,0,0,48);rim.rotation.z=Math.PI/2;
+ const face=cylinder(spinGroup,.385,.385,.67,mat(0x6e7773,.32,.84),0,0,0,48);face.rotation.z=Math.PI/2;
+ const inset=cylinder(spinGroup,.31,.31,.69,darkMetal,0,0,0,40);inset.rotation.z=Math.PI/2;
+ for(let i=0;i<10;i++){const a=i/10*TAU;const spoke=roundedBox(spinGroup,.09,.30,.075,.025,steel,0,.20*Math.cos(a),.20*Math.sin(a),{x:a});spoke.rotation.x=a;const lug=cylinder(spinGroup,.032,.032,.72,steel,0,.285*Math.cos(a),.285*Math.sin(a),10);lug.rotation.z=Math.PI/2;}
+ const hub=cylinder(spinGroup,.135,.135,.75,mat(0xc1c7c1,.2,.92),0,0,0,32);hub.rotation.z=Math.PI/2;
+ const cap=cylinder(spinGroup,.075,.075,.77,darkMetal,0,0,0,24);cap.rotation.z=Math.PI/2;
+ wheel.userData={spinGroup,baseY:y,localX:x,localZ:z};return wheel;
+}
+function createVehicle(){
+ const root=new THREE.Group();scene.add(root);const chassis=new THREE.Group();root.add(chassis);const wheels=[];
+ // A shaped lower body with real wheel-arch cut-outs instead of a solid rectangular block.
+ const profile=new THREE.Shape();profile.moveTo(-2.18,.79);profile.lineTo(-2.18,1.48);profile.quadraticCurveTo(-2.15,1.78,-1.89,1.78);profile.lineTo(1.89,1.78);profile.quadraticCurveTo(2.18,1.78,2.18,1.49);profile.lineTo(2.18,.79);
+ for(let i=0;i<=30;i++){const a=i/30*Math.PI;profile.lineTo(1.47+.79*Math.cos(a),.79+.79*Math.sin(a));}
+ profile.lineTo(-.68,.79);
+ for(let i=0;i<=30;i++){const a=i/30*Math.PI;profile.lineTo(-1.47+.79*Math.cos(a),.79+.79*Math.sin(a));}
+ profile.closePath();const shellGeo=new THREE.ExtrudeGeometry(profile,{depth:2.48,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.035,bevelThickness:.035,curveSegments:8});shellGeo.rotateY(Math.PI/2);shellGeo.computeVertexNormals();addMesh(chassis,shellGeo,bodyMat,-1.24,0,0,true,true);
+ // Reinforced ladder frame, transfer case and skid plates.
+ roundedBox(chassis,2.28,.22,4.35,.10,darkMetal,0,.73,.02);roundedBox(chassis,2.42,.12,3.82,.06,steel,0,.58,.08);
+ // Sculpted hood, front wings and rear quarter shoulder surfaces.
+ roundedBox(chassis,2.43,.34,1.30,.13,bodyMat,0,1.88,-1.54);
+ roundedBox(chassis,2.42,.22,.75,.09,bodyTrim,0,1.82,1.77);
+ for(const s of [-1,1]){
+  roundedBox(chassis,.11,.16,1.40,.04,bodyTrim,s*1.22,1.72,-1.52);
+  roundedBox(chassis,.11,.16,1.18,.04,bodyTrim,s*1.22,1.72,1.66);
+ }
+ // Four-door Wrangler-like cabin, broad roof and glazed windows.
+ roundedBox(chassis,2.48,.22,2.34,.12,bodyMat,0,3.08,.02);
+ roundedBox(chassis,2.34,.10,2.20,.08,darkMetal,0,3.205,.02,false);
+ // Windscreen and rear screen with subtle rake.
+ const wind=roundedBox(chassis,2.14,.76,.045,.055,glass,0,2.61,-1.075,null,false);wind.rotation.x=-.16;
+ const rear=roundedBox(chassis,2.10,.70,.045,.05,glass,0,2.59,1.12,null,false);rear.rotation.x=.16;
+ // Side glass panels and body-colour door frames.
+ for(const s of [-1,1]){
+  for(const [z,w] of [[-.49,.82],[.48,.82]]){const pane=roundedBox(chassis,w,.64,.035,.055,glass,s*1.245,2.62,z,{y:Math.PI/2},false);}
+  // A, B and C pillars plus upper door rails.
+  tube(chassis,[[s*1.16,1.94,-1.10],[s*1.17,2.64,-1.10],[s*1.14,3.12,-.94]],.083,bodyMat);
+  tube(chassis,[[s*1.22,1.94,-.04],[s*1.22,2.68,-.04],[s*1.22,3.12,-.04]],.075,bodyMat);
+  tube(chassis,[[s*1.17,1.94,1.08],[s*1.17,2.63,1.08],[s*1.14,3.12,.99]],.083,bodyMat);
+  tube(chassis,[[s*1.14,3.10,-.96],[s*1.14,3.13,.99]],.07,bodyTrim);
+  // Door skins, panel seams, handles and heavy hinges.
+  roundedBox(chassis,.89,.53,.075,.045,bodyTrim,s*1.255,1.49,-.48,{y:Math.PI/2});
+  roundedBox(chassis,.89,.53,.075,.045,bodyTrim,s*1.255,1.49,.53,{y:Math.PI/2});
+  for(const z of [-.78,.23,.92]){const hinge=cylinder(chassis,.052,.052,.14,steel,s*1.31,1.72,z,12);hinge.rotation.z=Math.PI/2;}
+  for(const z of [-.72,.28]){roundedBox(chassis,.22,.055,.035,.02,darkMetal,s*1.31,1.76,z,{y:Math.PI/2},false);roundedBox(chassis,.12,.025,.025,.01,steel,s*1.335,1.78,z,{y:Math.PI/2},false);}
+  // Side mirrors, rock sliders and wing-mounted markers.
+  roundedBox(chassis,.22,.17,.22,.05,bodyMat,s*1.47,2.45,-.93,{y:Math.PI/2});tube(chassis,[[s*1.28,2.43,-.91],[s*1.46,2.46,-.91]],.035,steel);
+  roundedBox(chassis,.25,.08,1.45,.035,darkMetal,s*1.36,.87,.03);
+  roundedBox(chassis,.13,.06,1.24,.025,steel,s*1.39,.79,.03,false);
+  roundedBox(chassis,.04,.13,.24,.02,amber,s*1.25,1.66,-1.84,null,false);
+  // Wide bolt-on flares follow the actual tyre arches.
+  for(const zc of [-1.47,1.47]){const pts=[];for(let i=0;i<=28;i++){const a=i/28*Math.PI;pts.push([s*1.34,.80+.84*Math.sin(a),zc+.84*Math.cos(a)]);}tube(chassis,pts,.105,darkMetal);const lip=[];for(let i=0;i<=28;i++){const a=i/28*Math.PI;lip.push([s*1.36,.80+.79*Math.sin(a),zc+.79*Math.cos(a)]);}tube(chassis,lip,.025,steel);}
+ }
+ // Hood centre crease, heat-extractor vents and bonnet latches.
+ roundedBox(chassis,.62,.035,.72,.035,bodyTrim,0,2.075,-1.56,false);
+ for(const s of [-1,1]){roundedBox(chassis,.26,.045,.58,.025,darkMetal,s*.86,2.075,-1.56,false);for(let i=0;i<5;i++)roundedBox(chassis,.035,.02,.43,.01,steel,s*.86+(i-2)*.052,2.105,-1.56,false);roundedBox(chassis,.08,.05,.12,.02,steel,s*1.08,2.05,-1.04,false);}
+ // Seven-slot grille, round LED projector headlamps, DRLs and indicators.
+ roundedBox(chassis,1.55,.66,.13,.07,darkMetal,0,1.73,-2.225);
+ for(let i=-3;i<=3;i++)roundedBox(chassis,.115,.48,.045,.05,steel,i*.195,1.73,-2.305);
+ for(const s of [-1,1]){
+  const bezel=cylinder(chassis,.255,.255,.11,darkMetal,s*.94,1.90,-2.31,40);bezel.rotation.x=Math.PI/2;
+  const ring=addMesh(chassis,new THREE.TorusGeometry(.205,.028,10,48),steel,s*.94,1.90,-2.38,true,true);ring.rotation.x=Math.PI/2;
+  const lens=cylinder(chassis,.182,.182,.055,headlight,s*.94,1.90,-2.38,40);lens.rotation.x=Math.PI/2;
+  roundedBox(chassis,.18,.085,.045,.025,amber,s*1.22,1.61,-2.31,null,false);
+  roundedBox(chassis,.48,.075,.08,.035,headlight,s*.73,2.19,-2.28,null,false);
+ }
+ // Heavy off-road bumper, bull bar, recovery shackles and a visible winch.
+ roundedBox(chassis,2.88,.32,.34,.12,darkMetal,0,1.15,-2.43);
+ roundedBox(chassis,2.52,.095,.39,.035,steel,0,1.00,-2.48);
+ tube(chassis,[[-1.38,1.10,-2.46],[-1.43,1.47,-2.55],[-1.22,1.68,-2.55],[0,1.72,-2.57],[1.22,1.68,-2.55],[1.43,1.47,-2.55],[1.38,1.10,-2.46]],.075,darkMetal);
+ for(const s of [-1,1]){tube(chassis,[[s*1.03,1.04,-2.48],[s*1.03,.84,-2.59],[s*1.17,.84,-2.59]],.045,amber);}
+ roundedBox(chassis,.72,.32,.36,.07,darkMetal,0,1.23,-2.66);
+ const winch=cylinder(chassis,.15,.15,.52,steel,0,1.22,-2.84,28);winch.rotation.x=Math.PI/2;
+ roundedBox(chassis,.17,.11,.07,.025,amber,0,1.38,-2.88,false);
+ // Roof expedition rack, crossbars, four spotlights and external safety cage.
+ roundedBox(chassis,2.18,.075,1.78,.06,darkMetal,0,3.245,.08);
+ for(const s of [-1,1])tube(chassis,[[s*1.13,2.06,-1.03],[s*1.17,3.08,-1.03],[s*1.17,3.34,-.78],[s*1.17,3.34,.82],[s*1.17,3.10,1.08],[s*1.13,2.06,1.08]],.055,steel);
+ for(const z of [-.72,-.16,.42,.82])tube(chassis,[[-1.15,3.34,z],[0,3.37,z],[1.15,3.34,z]],.04,darkMetal);
+ for(let i=-1;i<=1;i++){const bar=cylinder(chassis,.035,.035,2.15,steel,0,3.39,i*.52,12);bar.rotation.z=Math.PI/2;}
+ for(let i=-2;i<=2;i++){const spot=cylinder(chassis,.105,.105,.075,headlight,i*.43,3.39,-.82,24);spot.rotation.x=Math.PI/2;}
+ // Snorkel, antenna and roof-side utility equipment.
+ tube(chassis,[[-1.17,1.95,-1.16],[-1.38,2.44,-1.16],[-1.39,3.12,-1.16],[-1.33,3.42,-1.16]],.075,darkMetal);
+ tube(chassis,[[1.02,3.14,.78],[1.06,3.48,.85],[1.10,3.65,.9]],.018,steel);
+ for(const s of [-1,1]){roundedBox(chassis,.23,.40,.28,.05,bodyTrim,s*1.40,1.43,1.36,{y:Math.PI/2});const cap=cylinder(chassis,.105,.105,.055,steel,s*1.53,1.45,1.36,20);cap.rotation.z=Math.PI/2;}
+ // Rear gate, full-size spare, tail lamps, tow hitch and exhaust outlets.
+ roundedBox(chassis,1.45,.90,.075,.06,bodyTrim,0,1.39,2.20);
+ const spare=makeWheel(chassis,0,2.05,2.32);spare.rotation.y=Math.PI/2;spare.scale.set(.82,.82,.82);
+ for(const s of [-1,1]){roundedBox(chassis,.18,.48,.12,.04,tailLight,s*1.12,1.55,2.27);roundedBox(chassis,.10,.12,.06,.02,amber,s*1.12,1.20,2.29);}
+ roundedBox(chassis,2.82,.25,.31,.08,darkMetal,0,1.16,2.37);roundedBox(chassis,.24,.16,.32,.04,steel,0,.99,2.55);
+ for(const s of [-1,1]){tube(chassis,[[s*.73,.84,2.37],[s*.73,.62,2.48],[s*.73,.54,2.33]],.04,steel);const exhaust=cylinder(chassis,.08,.09,.32,steel,s*.92,.76,2.29,18);exhaust.rotation.x=Math.PI/2;}
+ // Visible interior: dashboard, two seats, headrests, steering wheel and console.
+ roundedBox(chassis,1.82,.10,.25,.035,darkMetal,0,2.20,-.72);
+ for(const s of [-1,1]){
+  roundedBox(chassis,.62,.16,.58,.08,darkMetal,s*.52,1.98,.33);
+  roundedBox(chassis,.58,.54,.15,.07,bodyTrim,s*.52,2.30,.60);
+  roundedBox(chassis,.40,.18,.14,.05,darkMetal,s*.52,2.66,.61);
+ }
+ const steeringWheel=new THREE.Group();steeringWheel.position.set(-.48,2.42,-.58);chassis.add(steeringWheel);addMesh(steeringWheel,new THREE.TorusGeometry(.22,.025,8,36),darkMetal,0,0,0,true,true);const steeringHub=cylinder(steeringWheel,.055,.055,.07,steel,0,0,0,16);steeringHub.rotation.x=Math.PI/2;
+ roundedBox(chassis,.25,.20,.35,.04,darkMetal,.40,1.95,-.22);
+ // Integrated RIDGELINE infotainment display. Its canvas texture is updated by the independent radio module.
+ const radioCanvas=document.createElement('canvas');radioCanvas.width=512;radioCanvas.height=288;
+ const radioCtx=radioCanvas.getContext('2d');radioCtx.fillStyle='#071013';radioCtx.fillRect(0,0,512,288);
+ const radioTex=new THREE.CanvasTexture(radioCanvas);radioTex.colorSpace=THREE.SRGBColorSpace;
+ roundedBox(chassis,.76,.49,.10,.055,darkMetal,.43,2.30,-.88);
+ const radioScreen=addMesh(chassis,new THREE.PlaneGeometry(.665,.365),new THREE.MeshBasicMaterial({map:radioTex,toneMapped:false}),.43,2.30,-.936,false,false);
+ radioScreen.renderOrder=3;
+ const radioDisplay={canvas:radioCanvas,ctx:radioCtx,texture:radioTex,mesh:radioScreen};
+ // The radio UI can initialise before or after the 3D model; publish a safe hand-off either way.
+ window.__RIDGE_RADIO_SCREEN__=radioDisplay;
+ window.dispatchEvent(new Event('ridge-radio-screen-ready'));
+ // Long-travel springs and dampers, positioned visibly behind the wheel wells.
+ for(const s of [-1,1])for(const z of [-1.47,1.47]){const x=s*1.26;const pts=[];for(let i=0;i<=22;i++){const a=i/22*TAU*3;pts.push([x+.105*Math.cos(a),.44+i/22*.62,z+.105*Math.sin(a)]);}tube(chassis,pts,.026,steel);tube(chassis,[[x+.18,.42,z],[x+.18,1.23,z]],.045,darkMetal);}
+ // Four independent all-terrain wheels with steerable front axle.
+ wheels.push(makeWheel(chassis,-1.43,.82,-1.47),makeWheel(chassis,1.43,.82,-1.47),makeWheel(chassis,-1.43,.82,1.47),makeWheel(chassis,1.43,.82,1.47));
+ root.userData={chassis,wheels,steeringWheel,radioDisplay};return root;
+}
+function seeded(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+const rawWaypoints=[[0,0],[450,-500],[1100,-700],[1700,-350],[2100,250],[1900,950],[1300,1250],[650,1050],[150,1450],[-500,1850],[-1200,1650],[-1700,1050],[-1550,400],[-900,100],[-500,-500],[-1000,-1100],[-1800,-1450],[-2700,-1150],[-3100,-500],[-2850,300],[-2300,850],[-2550,1450],[-3300,1900],[-3900,1500],[-4100,600],[-3700,-200],[-3000,-650],[-2400,-1300],[-1600,-1850],[-600,-2100],[400,-1900],[1200,-1550],[2000,-1800],[3000,-2100],[3800,-1650],[4200,-850],[3800,0],[3100,500],[2500,1100],[2700,1900],[3400,2400],[4200,2200],[4700,1500],[4650,500],[4200,-150],[3400,-500],[2800,-250],[2100,-800],[1500,-1350],[800,-1100],[300,-600]];
+function buildRoute(){const raw=rawWaypoints.map(([x,z])=>new THREE.Vector3(x,0,z));const c0=new THREE.CatmullRomCurve3(raw,true,'centripetal',.5);const scale=routeLength/c0.getLength();const pts=raw.map(p=>p.clone().multiplyScalar(scale));routeCurve=new THREE.CatmullRomCurve3(pts,true,'centripetal',.5);routeLength=routeCurve.getLength();routeSamples=[];const count=3200;for(let i=0;i<count;i++){const t=i/count;const p=routeCurve.getPointAt(t);const tan=routeCurve.getTangentAt(t);routeSamples.push({x:p.x,z:p.z,tx:tan.x,tz:tan.z,u:t});}}
+function pathSide(tangent){return new THREE.Vector3(tangent.z,0,-tangent.x).normalize();}
+function createRoad(){const steps=3000,verts=[],uv=[],idx=[],shoulderVerts=[],shoulderUV=[],shoulderIdx=[];for(let i=0;i<=steps;i++){const u=i/steps,p=routeCurve.getPointAt(u),tan=routeCurve.getTangentAt(u),side=pathSide(tan);for(const [arr,width,offset] of [[verts,ROAD_WIDTH/2,.11],[shoulderVerts,ROAD_WIDTH*.95,.025]]){const lx=p.x-side.x*width,lz=p.z-side.z*width,rx=p.x+side.x*width,rz=p.z+side.z*width;arr.push(lx,terrainHeight(lx,lz)+offset,lz,rx,terrainHeight(rx,rz)+offset,rz);}uv.push(0,u*70,1,u*70);shoulderUV.push(0,u*70,1,u*70);if(i<steps){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);shoulderIdx.push(a,a+2,a+1,a+1,a+2,a+3);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();roadMesh=addMesh(scene,g,asphaltMat,0,0,0,false,true);const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(shoulderVerts,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(shoulderUV,2));sg.setIndex(shoulderIdx);sg.computeVertexNormals();const shoulder=addMesh(scene,sg,dirtMat,0,0,0,false,true);shoulder.material.side=THREE.DoubleSide;
+ // Dashed centre line plus continuous road-edge strips
+ const dummy=new THREE.Object3D(),dashCount=1100;roadDashMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.22,.035,8),mat(0xe8e6dc,.8,.02),dashCount);for(let i=0;i<dashCount;i++){const u=i/dashCount,p=routeCurve.getPointAt(u),t=routeCurve.getTangentAt(u);dummy.position.set(p.x,terrainHeight(p.x,p.z)+.19,p.z);dummy.rotation.set(0,Math.atan2(-t.x,-t.z),0);dummy.updateMatrix();roadDashMesh.setMatrixAt(i,dummy.matrix);}roadDashMesh.instanceMatrix.needsUpdate=true;scene.add(roadDashMesh);
+ const edgeCount=steps*2,edgeGeo=new THREE.BufferGeometry(),edgePos=new Float32Array(edgeCount*2*3),edgeIdx=[];for(let i=0;i<steps;i++){const p=routeCurve.getPointAt(i/steps),t=routeCurve.getTangentAt(i/steps),s=pathSide(t);for(let side of [-1,1]){const k=(i*2+(side===1?1:0))*6,ex=p.x+s.x*side*(ROAD_WIDTH/2-.38),ez=p.z+s.z*side*(ROAD_WIDTH/2-.38);edgePos[k]=ex;edgePos[k+1]=.08;edgePos[k+2]=ez;edgePos[k+3]=ex+s.x*.16;edgePos[k+4]=.08;edgePos[k+5]=ez+s.z*.16;} } // slim painted shoulders are provided by the road's edge dash instances below
+ const edgeDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,.035,11),mat(0xc7c7b8,.88,0),steps*2);let n=0;for(let i=0;i<steps;i++){const p=routeCurve.getPointAt(i/steps),t=routeCurve.getTangentAt(i/steps),s=pathSide(t);for(const side of [-1,1]){const ex=p.x+s.x*side*(ROAD_WIDTH/2-.48),ez=p.z+s.z*side*(ROAD_WIDTH/2-.48);dummy.position.set(ex,terrainHeight(ex,ez)+.19,ez);dummy.rotation.set(0,Math.atan2(-t.x,-t.z),0);dummy.updateMatrix();edgeDashes.setMatrixAt(n++,dummy.matrix);}}edgeDashes.instanceMatrix.needsUpdate=true;scene.add(edgeDashes);
+ // Reflector posts only at selected bends: the route remains completely open between them.
+ const postGeo=new THREE.BoxGeometry(.14,.76,.16),posts=new THREE.InstancedMesh(postGeo,railMat,760),reflectors=new THREE.InstancedMesh(new THREE.BoxGeometry(.08,.18,.08),amber,760);let j=0;for(let i=0;i<380;i++){const u=i/380,p=routeCurve.getPointAt(u),t=routeCurve.getTangentAt(u),s=pathSide(t);for(const side of [-1,1]){const px=p.x+s.x*side*11,pz=p.z+s.z*side*11,py=terrainHeight(px,pz);dummy.position.set(px,py+.38,pz);dummy.rotation.set(0,Math.atan2(-t.x,-t.z),0);dummy.updateMatrix();posts.setMatrixAt(j,dummy.matrix);dummy.position.y=py+.72;dummy.scale.set(1,1,1);dummy.updateMatrix();reflectors.setMatrixAt(j,dummy.matrix);j++;}}posts.instanceMatrix.needsUpdate=true;reflectors.instanceMatrix.needsUpdate=true;scene.add(posts,reflectors);}
+function createWorld(){scene=new THREE.Scene();scene.background=new THREE.Color(0xb9c7c9);scene.fog=new THREE.Fog(0xb9c7c9,560,5000);
+ // A hand-painted equirectangular sky gives the black paint and glazing real environment reflections.
+ const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;const ec=envCanvas.getContext('2d');
+ const skyGrad=ec.createLinearGradient(0,0,0,256);skyGrad.addColorStop(0,'#81999e');skyGrad.addColorStop(.42,'#c6c9bd');skyGrad.addColorStop(.72,'#e4d7bb');skyGrad.addColorStop(1,'#77735f');ec.fillStyle=skyGrad;ec.fillRect(0,0,512,256);
+ for(let i=0;i<34;i++){const x=(i*83)%512,y=35+(i*47)%125;ec.fillStyle=`rgba(255,245,220,${.018+(i%4)*.012})`;ec.beginPath();ec.ellipse(x,y,24+(i%5)*12,4+(i%3)*3,0,0,TAU);ec.fill();}
+ const sunGlow=ec.createRadialGradient(352,76,4,352,76,76);sunGlow.addColorStop(0,'rgba(255,246,218,.95)');sunGlow.addColorStop(.18,'rgba(255,232,190,.40)');sunGlow.addColorStop(1,'rgba(255,224,180,0)');ec.fillStyle=sunGlow;ec.fillRect(260,0,180,170);
+ const envTex=new THREE.CanvasTexture(envCanvas);envTex.mapping=THREE.EquirectangularReflectionMapping;envTex.colorSpace=THREE.SRGBColorSpace;scene.environment=envTex;
+ const hemi=new THREE.HemisphereLight(0xeaf3ef,0x77634b,1.65);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe3bd,2.65);sunLight=sun;sun.position.set(-180,260,-120);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<800?1024:2048,innerWidth<800?1024:2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.camera.far=650;sun.shadow.bias=-.00025;scene.add(sun);scene.add(sun.target);const fill=new THREE.DirectionalLight(0xc7d9e0,.52);fill.position.set(200,80,190);scene.add(fill);
+ const grid=210,span=11000,terrainGeo=new THREE.BufferGeometry(),terrainVerts=[],terrainUV=[],terrainIdx=[];for(let iz=0;iz<=grid;iz++){const z=(iz/grid-.5)*span;for(let ix=0;ix<=grid;ix++){const x=(ix/grid-.5)*span;terrainVerts.push(x,terrainHeight(x,z),z);terrainUV.push(ix/grid*95,iz/grid*95);if(ix<grid&&iz<grid){const a=iz*(grid+1)+ix,b=a+grid+1;terrainIdx.push(a,b,a+1,b,b+1,a+1);}}}terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(terrainVerts,3));terrainGeo.setAttribute('uv',new THREE.Float32BufferAttribute(terrainUV,2));terrainGeo.setIndex(terrainIdx);terrainGeo.computeVertexNormals();addMesh(scene,terrainGeo,dirtMat,0,0,0,false,true);
+ // Dense procedural scenery. All repeated props use InstancedMesh to keep draw calls low.
+ const dummy=new THREE.Object3D();
+ const density=graphicsQuality==='low'?.58:graphicsQuality==='medium'?.82:1;
+ const rockCount=Math.round(2350*density),pebbleCount=Math.round(4200*density),scrubCount=Math.round(14500*density),grassCount=Math.round(11500*density),treeCount=Math.round(2450*density),logCount=Math.round(520*density);
+ const rockPalette=[0x8a8576,0x756e61,0x927e69,0x9b9380];
+ rocksMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),rockMat,rockCount);
+ for(let i=0;i<rockCount;i++){
+  const x=(seeded(i*3+2)-.5)*9800,z=(seeded(i*7+11)-.5)*9800,r=.55+seeded(i*13+3)*4.2;
+  dummy.position.set(x,terrainHeight(x,z)-.03+r*.25,z);dummy.rotation.set(seeded(i+3)*1.4,seeded(i+8)*TAU,seeded(i+13)*1.2);dummy.scale.set(r*1.25,r*.58,r);dummy.updateMatrix();rocksMesh.setMatrixAt(i,dummy.matrix);
+  if(rocksMesh.setColorAt)rocksMesh.setColorAt(i,new THREE.Color(rockPalette[Math.floor(seeded(i*5+41)*rockPalette.length)]));
+ }
+ rocksMesh.instanceMatrix.needsUpdate=true;if(rocksMesh.instanceColor)rocksMesh.instanceColor.needsUpdate=true;scene.add(rocksMesh);
+ const pebbleMat=mat(0x817968,.98,0),pebbles=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),pebbleMat,pebbleCount);
+ for(let i=0;i<pebbleCount;i++){
+  const x=(seeded(i*37+5)-.5)*9900,z=(seeded(i*41+17)-.5)*9900,r=.10+seeded(i*13+8)*.38;
+  dummy.position.set(x,terrainHeight(x,z)+r*.28,z);dummy.rotation.set(seeded(i+91),seeded(i+31)*TAU,seeded(i+71));dummy.scale.set(r*1.35,r*.72,r);dummy.updateMatrix();pebbles.setMatrixAt(i,dummy.matrix);
+  if(pebbles.setColorAt){const c=new THREE.Color(0x827967).lerp(new THREE.Color(0xb1a48e),seeded(i*3+19)*.5);pebbles.setColorAt(i,c);}
+ }
+ pebbles.instanceMatrix.needsUpdate=true;if(pebbles.instanceColor)pebbles.instanceColor.needsUpdate=true;scene.add(pebbles);
+ scrubMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),grassMat,scrubCount);
+ const scrubPalette=[0x8b855d,0x68724c,0x77764f,0x9b875c,0x64724c,0x9c6846];
+ for(let i=0;i<scrubCount;i++){
+  const x=(seeded(i*19+9)-.5)*10000,z=(seeded(i*23+4)-.5)*10000,r=.28+seeded(i*17+2)*1.15;
+  dummy.position.set(x,terrainHeight(x,z)+r*.35-.05,z);dummy.rotation.set(seeded(i*2)*2,seeded(i*5)*TAU,seeded(i*7)*2);dummy.scale.set(r*1.05,r*.57,r*.86);dummy.updateMatrix();scrubMesh.setMatrixAt(i,dummy.matrix);
+  if(scrubMesh.setColorAt)scrubMesh.setColorAt(i,new THREE.Color(scrubPalette[Math.floor(seeded(i*11+6)*scrubPalette.length)]));
+ }
+ scrubMesh.instanceMatrix.needsUpdate=true;if(scrubMesh.instanceColor)scrubMesh.instanceColor.needsUpdate=true;scene.add(scrubMesh);
+ const grassGeometry=new THREE.ConeGeometry(.16,.82,5,1),grassMaterial=mat(0x747d4e,1,0),grassMesh=new THREE.InstancedMesh(grassGeometry,grassMaterial,grassCount);
+ const grassPalette=[0x7d8954,0x9b9662,0x66764b,0xa18b59,0x87915a];
+ for(let i=0;i<grassCount;i++){
+  const x=(seeded(i*43+12)-.5)*10000,z=(seeded(i*47+22)-.5)*10000,h=.52+seeded(i*29+8)*1.25;
+  dummy.position.set(x,terrainHeight(x,z)+h*.46-.02,z);dummy.rotation.set((seeded(i*13)-.5)*.22,seeded(i*17)*TAU,(seeded(i*19)-.5)*.22);dummy.scale.set(.65+seeded(i*3)*.8,h,.65+seeded(i*7)*.8);dummy.updateMatrix();grassMesh.setMatrixAt(i,dummy.matrix);
+  if(grassMesh.setColorAt)grassMesh.setColorAt(i,new THREE.Color(grassPalette[Math.floor(seeded(i*31+4)*grassPalette.length)]));
+ }
+ grassMesh.instanceMatrix.needsUpdate=true;if(grassMesh.instanceColor)grassMesh.instanceColor.needsUpdate=true;scene.add(grassMesh);
+ const trunkMat=mat(0x554838,.98,0),trunkMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.22,1,8),trunkMat,treeCount);treesMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,9,3),treeMat,treeCount);const crown2=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,9,2),mat(0x65734e,1,0),treeCount);
+ const treePalette=[0x5d6c49,0x738052,0x4d6244,0xa85f35,0x9a7d4c,0x36594a];
+ for(let i=0;i<treeCount;i++){
+  const x=(seeded(i*31+15)-.5)*9900,z=(seeded(i*29+8)-.5)*9900,h=5+seeded(i*11)*12,base=terrainHeight(x,z),shade=new THREE.Color(treePalette[Math.floor(seeded(i*23+4)*treePalette.length)]);
+  dummy.position.set(x,base+h*.28,z);dummy.rotation.y=seeded(i*5)*6;dummy.scale.set(.72,h*.58,.72);dummy.updateMatrix();trunkMesh.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(x,base+h*.69,z);dummy.scale.set(1.55+seeded(i)*1.7,h*.64,1.55+seeded(i*2)*1.7);dummy.updateMatrix();treesMesh.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(x,base+h*.48,z);dummy.scale.set(1.25+seeded(i*3),h*.52,1.25+seeded(i*4));dummy.updateMatrix();crown2.setMatrixAt(i,dummy.matrix);
+  if(treesMesh.setColorAt)treesMesh.setColorAt(i,shade);if(crown2.setColorAt)crown2.setColorAt(i,shade.clone().multiplyScalar(.88));
+ }
+ trunkMesh.instanceMatrix.needsUpdate=true;treesMesh.instanceMatrix.needsUpdate=true;crown2.instanceMatrix.needsUpdate=true;if(treesMesh.instanceColor)treesMesh.instanceColor.needsUpdate=true;if(crown2.instanceColor)crown2.instanceColor.needsUpdate=true;scene.add(trunkMesh,treesMesh,crown2);
+ const logMat=mat(0x60462f,.98,0),logs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.18,1,7),logMat,logCount);
+ for(let i=0;i<logCount;i++){
+  const x=(seeded(i*53+7)-.5)*9700,z=(seeded(i*59+9)-.5)*9700,len=1.4+seeded(i*61+2)*3.2;
+  dummy.position.set(x,terrainHeight(x,z)+.16,z);dummy.rotation.set(Math.PI/2+(seeded(i*3)-.5)*.12,seeded(i*7)*TAU,(seeded(i*11)-.5)*.2);dummy.scale.set(.8+seeded(i*13)*.5,len,.8+seeded(i*17)*.5);dummy.updateMatrix();logs.setMatrixAt(i,dummy.matrix);
+ }
+ logs.instanceMatrix.needsUpdate=true;scene.add(logs);
+ // Distant rocky ridges frame the open world without boxing in the playable area.
+ const mountains=new THREE.InstancedMesh(new THREE.ConeGeometry(1,2,8,2),mountainMat,150);for(let i=0;i<150;i++){const a=i/150*TAU,r=4800+(seeded(i+5)-.5)*360,h=145+seeded(i*3)*250;dummy.position.set(Math.cos(a)*r,h*.45,Math.sin(a)*r);dummy.rotation.y=seeded(i*7)*TAU;dummy.scale.set(180+seeded(i*8)*240,h,160+seeded(i*9)*240);dummy.updateMatrix();mountains.setMatrixAt(i,dummy.matrix);}mountains.instanceMatrix.needsUpdate=true;scene.add(mountains);
+ // A distant continuous boundary fence: open driving is allowed everywhere inside it.
+ const wallMat=mat(0x626e69,.8,.35),fenceMat=mat(0x9ba39b,.6,.45);const wallGroup=new THREE.Group();scene.add(wallGroup);const wallH=8,wallY=3.5,half=5100;box(wallGroup,half*2,wallH,13,wallMat,0,wallY,-half);box(wallGroup,half*2,wallH,13,wallMat,0,wallY,half);box(wallGroup,13,wallH,half*2,wallMat,-half,wallY,0);box(wallGroup,13,wallH,half*2,wallMat,half,wallY,0);for(let i=0;i<80;i++){for(const side of [-1,1]){box(wallGroup,1.1,10,.22,fenceMat,i*127-5000,5,side*half,false);box(wallGroup,.22,10,1.1,fenceMat,side*half,5,i*127-5000,false);}}}
+function nearestRoad(x,z){let best=Infinity,bestU=0;for(let i=0;i<routeSamples.length;i+=2){const p=routeSamples[i],dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;if(d<best){best=d;bestU=p.u;}}return {distance:Math.sqrt(best),u:bestU};}
+function drawMap(canvasId){const c=$(canvasId),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#17201e';ctx.fillRect(0,0,w,h);ctx.strokeStyle='rgba(220,226,211,.09)';ctx.lineWidth=1;for(let i=1;i<10;i++){ctx.beginPath();ctx.moveTo(i*w/10,0);ctx.lineTo(i*w/10,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*h/10);ctx.lineTo(w,i*h/10);ctx.stroke();}
+ const pad=42,scale=Math.min((w-pad*2)/(WORLD_HALF*2),(h-pad*2)/(WORLD_HALF*2));const map=(x,z)=>[w/2+x*scale,h/2+z*scale];ctx.beginPath();routeSamples.forEach((p,i)=>{const [x,y]=map(p.x,p.z);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();ctx.strokeStyle='#b7a27c';ctx.lineWidth=Math.max(2,w/420*2.7);ctx.stroke();ctx.beginPath();const [sx,sy]=map(routeSamples[0].x,routeSamples[0].z);ctx.arc(sx,sy,w*.012,0,TAU);ctx.fillStyle='#e7d4a6';ctx.fill();const [cx,cy]=map(car?car.position.x:0,car?car.position.z:0);ctx.save();ctx.translate(cx,cy);ctx.rotate(heading);ctx.beginPath();ctx.moveTo(0,-w*.025);ctx.lineTo(w*.014,w*.02);ctx.lineTo(-w*.014,w*.02);ctx.closePath();ctx.fillStyle='#f2c16c';ctx.fill();ctx.restore();ctx.strokeStyle='rgba(255,255,255,.28)';ctx.strokeRect(pad,pad,w-pad*2,h-pad*2);}
+function updateHud(){ $('speedVal').innerHTML=`${Math.round(Math.abs(speed)*3.6)}<em>KM/H</em>`;$('distanceVal').innerHTML=`${(odometer/1000).toFixed(1)}<em>KM</em>`;const kmh=speed*3.6;$('gearVal').textContent=speed<-.2?'R':speed<.5?'N':kmh<25?'1':kmh<50?'2':kmh<80?'3':kmh<110?'4':'5';$('cameraBtn').textContent=`CAM ${camMode+1}`;const elapsed=Math.max(0,driveTime-lapStart),mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');$('lapVal').textContent=`TUR ${lapCount+1} · ${mm}:${ss}`;drawMap('miniMap');if(mapOpen)drawMap('largeMap');}
+function resize(){if(!renderer)return;applyGraphicsSettings(false);}
+/* ===== GRAFİK PAKETİ: gün/gece · hava · bölgeler · bariyerler · araç detayları · parçacıklar ===== */
+const sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+const BIO=[{n:'ÇAYIR VADİSİ',g:0x6f8f4a,t:0x4f7a3a,s:0x7d9a50,d:0x9a8a66},{n:'ÇÖL KANYONU',g:0xcf9c5c,t:0xb89a5a,s:0xb48c50,d:0xdcb985},{n:'SONBAHAR ORMANI',g:0x8d6b36,t:0xc9601c,s:0xa05a26,d:0x8c6c48},{n:'KAR DAĞLARI',g:0xe8eff3,t:0x2e4b3d,s:0xbac8ce,d:0xf2f6f8}];
+const ROCKC=[0x8a8576,0xb9784a,0x7d6a55,0xc9d0d4];
+function biomeW(x,z){const b1=Math.sin(x*.00062+z*.00035+.4),b2=Math.cos(z*.00055-x*.00028+1.1),wd=sm(.15,.55,b1),wa=sm(.15,.55,-b1)*(1-wd),ws=sm(.2,.6,-b2),wm=Math.max(0,1-wd-wa);return [wm*(1-ws),wd*(1-ws),wa*(1-ws),ws];}
+const WX={clear:{cl:.12,rn:0,fg:0,dk:0,n:'AÇIK'},cloudy:{cl:.8,rn:0,fg:.08,dk:.3,n:'BULUTLU'},rain:{cl:.95,rn:.65,fg:.25,dk:.5,n:'YAĞMUR'},storm:{cl:1,rn:1,fg:.4,dk:.8,n:'FIRTINA'},fog:{cl:.6,rn:0,fg:1,dk:.2,n:'SİS'}};
+const PAINTS=[[0x2f4b3a,0xe8dcc0],[0xc4571e,0x15191a],[0xe9eceb,0x1a1f21],[0x1d3f78,0xd8d8d8],[0x111719,0xd8ad69]];
+const W={cl:.12,rn:0,fg:0,dk:0},cTop=new THREE.Color(),cHor=new THREE.Color(),cA=new THREE.Color(),cB=new THREE.Color(),sunDir=new THREE.Vector3(),tv=new THREE.Vector3(),tq=new THREE.Quaternion();
+let envHour=16.3,wxKey='clear',wxTimer=35,wetness=0,flash=0,flashT=6,hudT=0,bioIdx=-1,bioHold=0,toastT=0,dustAcc=0,snowMix=0,paintI=0,prevD=0,rainLast=0;
+let dome,skyU,sunSpr,moonSpr,stars,clouds=[],rainMesh,snowMesh,dust,heads=[],beams=[],lightBar,stripeMat,hemiL,fillL,terrainMat,envMats=[],railN=0;
+const DUST_N=260,dP=new Float32Array(DUST_N*3),dA=new Float32Array(DUST_N),dS=new Float32Array(DUST_N),dC=new Float32Array(DUST_N*3),dV=new Float32Array(DUST_N*3),dL=new Float32Array(DUST_N),dM=new Float32Array(DUST_N).fill(1);
+function softTex(draw,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function railOn(u){const n=railN,i=Math.floor(u*n);return u>.012&&Math.sin(i/n*TAU*11+.7)>.15;}
+function pickWx(){const ks=Object.keys(WX).filter(k=>k!==wxKey);wxKey=ks[Math.floor(Math.random()*ks.length)];wxTimer=45+Math.random()*40;}
+function ENV_init(){
+ scene.background=new THREE.Color(0x9fb8c8);scene.fog.color.set(0x9fb8c8);
+ // --- gökyüzü kubbesi, güneş, ay, yıldızlar, bulutlar
+ skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},glow:{value:new THREE.Color(0xffc78a)},sunDir:{value:sunDir},glowK:{value:1}};
+ dome=new THREE.Mesh(new THREE.SphereGeometry(6000,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 top;uniform vec3 hor;uniform vec3 glow;uniform vec3 sunDir;uniform float glowK;varying vec3 vP;void main(){vec3 d=normalize(vP);float h=max(d.y,0.);vec3 c=mix(hor,top,pow(h,.5));float s=max(dot(d,sunDir),0.);c+=glow*(pow(s,6.)*.22+pow(s,40.)*.5)*glowK;c=mix(c,hor*.85,smoothstep(0.,-.25,d.y));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'}));
+ dome.renderOrder=-10;dome.frustumCulled=false;scene.add(dome);
+ const glowTex=softTex((x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.14,'rgba(255,255,255,.95)');g.addColorStop(.22,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h);},256,256);
+ const spr=(c,s)=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,transparent:true,depthWrite:false,fog:false,toneMapped:false}));o.scale.set(s,s,1);o.renderOrder=-9;scene.add(o);return o;};
+ sunSpr=spr(0xfff0c8,620);moonSpr=spr(0xcfdcff,300);
+ const sp=new Float32Array(1800*3);for(let i=0;i<1800;i++){const a=seeded(i*3+1)*TAU,b=Math.acos(seeded(i*5+2)*.98+.02),r=5700;sp[i*3]=Math.sin(b)*Math.cos(a)*r;sp[i*3+1]=Math.cos(b)*r;sp[i*3+2]=Math.sin(b)*Math.sin(a)*r;}
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false,toneMapped:false}));stars.frustumCulled=false;stars.renderOrder=-9;scene.add(stars);
+ const cloudTex=softTex((x,w,h)=>{for(let i=0;i<18;i++){const cx=w*(.14+.72*seeded(i+1)),cy=h*(.4+.25*seeded(i+9)),r=h*(.22+.32*seeded(i+17)),g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h);}},512,192);
+ for(let i=0;i<46;i++){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,fog:false,toneMapped:false,opacity:0}));const a=seeded(i*7+3)*TAU,r=900+seeded(i*11+5)*3200,s=900+seeded(i*13+1)*1500;o.scale.set(s,s*.36,1);o.userData={ox:Math.cos(a)*r,oz:Math.sin(a)*r,y:420+seeded(i*17+2)*520,i};o.renderOrder=-8;scene.add(o);clouds.push(o);}
+ // --- yağmur, kar, toz/su parçacıkları
+ const RN=2600,rp=new Float32Array(RN*6);for(let i=0;i<RN;i++){const x=(Math.random()-.5)*90,y=Math.random()*38,z=(Math.random()-.5)*90;rp.set([x,y,z,x-.05,y-1.1,z+.03],i*6);}
+ const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(rp,3));rainMesh=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xb4c8dc,transparent:true,opacity:0,depthWrite:false}));rainMesh.frustumCulled=false;scene.add(rainMesh);
+ const SN=2200,np=new Float32Array(SN*3);for(let i=0;i<SN;i++)np.set([(Math.random()-.5)*90,Math.random()*38,(Math.random()-.5)*90],i*3);
+ const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.BufferAttribute(np,3));snowMesh=new THREE.Points(ng,new THREE.PointsMaterial({color:0xffffff,size:.28,transparent:true,opacity:0,depthWrite:false}));snowMesh.frustumCulled=false;scene.add(snowMesh);
+ const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dP,3));dg.setAttribute('alpha',new THREE.BufferAttribute(dA,1));dg.setAttribute('psize',new THREE.BufferAttribute(dS,1));dg.setAttribute('color',new THREE.BufferAttribute(dC,3));
+ dust=new THREE.Points(dg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uL:{value:1}},vertexShader:'attribute float alpha;attribute float psize;attribute vec3 color;varying float vA;varying vec3 vC;void main(){vA=alpha;vC=color;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=psize*(380./-mv.z);gl_Position=projectionMatrix*mv;}',fragmentShader:'uniform float uL;varying float vA;varying vec3 vC;void main(){float r=length(gl_PointCoord-.5);float a=smoothstep(.5,.05,r)*vA;if(a<.01)discard;gl_FragColor=vec4(vC*uL,a);}'}));dust.frustumCulled=false;scene.add(dust);
+ // --- bölgeler: zemin renkleri, bitki örtüsü, kayalar
+ scene.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position.count>40000){const pos=o.geometry.attributes.position,col=new Float32Array(pos.count*3),c=new THREE.Color(),t=new THREE.Color();for(let i=0;i<pos.count;i++){const w=biomeW(pos.getX(i),pos.getZ(i));c.setRGB(0,0,0);for(let k=0;k<4;k++){t.set(BIO[k].g);c.r+=t.r*w[k];c.g+=t.g*w[k];c.b+=t.b*w[k];}const v=(.8+.4*seeded(i*3.1))*(1+Math.max(0,pos.getY(i)-14)*.025*w[3]);col[i*3]=c.r*v*1.3;col[i*3+1]=c.g*v*1.3;col[i*3+2]=c.b*v*1.3;}
+  o.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));const tx=noiseTexture('#d2d2d2',46);tx.repeat.set(40,40);terrainMat=new THREE.MeshStandardMaterial({map:tx,vertexColors:true,roughness:1});o.material=terrainMat;}});
+ const m4=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),cc=new THREE.Color(),tc=new THREE.Color();
+ scene.traverse(o=>{if(!o.isInstancedMesh)return;const gt=o.geometry.type,trunk=gt==='CylinderGeometry'&&o.count===520,tree=gt==='ConeGeometry',scrub=gt==='IcosahedronGeometry',rock=gt==='DodecahedronGeometry';if(!(trunk||tree||scrub||rock))return;
+  if(o.material&&o.material.color&&!trunk)o.material.color.set(0xffffff);
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);m4.decompose(p,q,s);const w=biomeW(p.x,p.z);if((trunk||tree)&&w[1]>.5){s.setScalar(.0001);m4.compose(p,q,s);o.setMatrixAt(i,m4);}
+   if(!trunk){cc.setRGB(0,0,0);for(let k=0;k<4;k++){tc.set(rock?ROCKC[k]:BIO[k][tree?'t':'s']);cc.r+=tc.r*w[k];cc.g+=tc.g*w[k];cc.b+=tc.b*w[k];}cc.multiplyScalar(.8+.4*seeded(i*5.3));o.setColorAt(i,cc);}}
+  o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;});
+ // --- yol kenarı bariyerleri (bazı kesimlerde, çarpılabilir)
+ railN=Math.floor(routeLength/4.2);const beam=new THREE.InstancedMesh(new THREE.BoxGeometry(.1,.3,4.3),mat(0xc3cacc,.35,.8),railN*2),post=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.85,.12),mat(0x4b5256,.6,.5),railN*2),band=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,.08,4.3),mat(0xd8452e,.5,.2,{emissive:0x401008,emissiveIntensity:.4}),railN*2),dm=new THREE.Object3D();let n=0;
+ for(let i=0;i<railN;i++){const u=i/railN;if(!railOn(u+1e-6))continue;const pt=routeCurve.getPointAt(u),t=routeCurve.getTangentAt(u),sd=pathSide(t);for(const side of [-1,1]){const px=pt.x+sd.x*side*10.4,pz=pt.z+sd.z*side*10.4,py=terrainHeight(px,pz);dm.rotation.set(0,Math.atan2(-t.x,-t.z),0);dm.position.set(px,py+.78,pz);dm.updateMatrix();beam.setMatrixAt(n,dm.matrix);dm.position.y=py+.5;dm.updateMatrix();post.setMatrixAt(n,dm.matrix);dm.position.y=py+.78;dm.position.x+=sd.x*side*.07;dm.position.z+=sd.z*side*.07;dm.updateMatrix();band.setMatrixAt(n,dm.matrix);n++;}}
+ for(const o of [beam,post,band]){o.count=n;o.instanceMatrix.needsUpdate=true;o.castShadow=true;scene.add(o);}
+ // --- araç: boya, şeritler, far ışıkları, bar, çamurluk
+ const ch=car.userData.chassis;stripeMat=mat(0xe8dcc0,.45,.1);
+ for(const s of [-1,1])box(ch,.2,.02,1.28,stripeMat,s*.3,2.06,-1.54,false);
+ box(ch,.8,.1,.5,bodyMat,0,2.1,-1.25);box(ch,.5,.025,.4,mat(0x050707,.8,0),0,2.16,-1.25,false);
+ lightBar=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff0cc,emissiveIntensity:.3,roughness:.3});box(ch,1.9,.1,.14,lightBar,0,3.47,-1.0,false);
+ for(const s of [-1,1])box(ch,.7,.5,.05,rubber,s*1.43,.62,2.42);
+ heads=[-1,1].map(s=>{const l=new THREE.SpotLight(0xfff0d2,0,190,.5,.7,2),t=new THREE.Object3D();l.position.set(s*.85,1.5,-2.8);t.position.set(s*.85,.4,-46);car.add(l,t);l.target=t;const b=new THREE.Mesh(new THREE.ConeGeometry(6.5,42,24,1,true),new THREE.MeshBasicMaterial({color:0xfff0d2,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));b.rotation.x=Math.PI/2;b.position.set(s*.85,1.4,-23.8);car.add(b);beams.push(b);return l;});
+ applyPaint(0);hemiL=scene.children.find(o=>o.isHemisphereLight);fillL=scene.children.find(o=>o.isDirectionalLight&&o!==sunLight);
+ scene.traverse(o=>{const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)if(m&&m.isMeshStandardMaterial&&!envMats.includes(m))envMats.push(m);});
+ window.addEventListener('keydown',e=>{if(e.repeat||!running)return;if(e.code==='KeyV')applyPaint(paintI+1);if(e.code==='KeyN')envHour=(envHour+3)%24;if(e.code==='KeyH')pickWx();});
+ ENV_update(0,{distance:99,u:0},false,false,false,false);
+}
+function applyPaint(i){paintI=i%PAINTS.length;bodyMat.color.set(PAINTS[paintI][0]);stripeMat.color.set(PAINTS[paintI][1]);}
+function preciseRoad(x,z,u0){let best=1e9,bu=u0;for(let k=-8;k<=8;k++){const u=(u0+k*.00004+1)%1,p=routeCurve.getPointAt(u),d=(p.x-x)*(p.x-x)+(p.z-z)*(p.z-z);if(d<best){best=d;bu=u;}}return {d:Math.sqrt(best),u:bu};}
+function ENV_update(dt,road,onRoad,shoulder,brake,handbrake){
+ envHour=(envHour+dt*24/420)%24;wxTimer-=dt;if(wxTimer<=0)pickWx();
+ const T=WX[wxKey],kk=1-Math.exp(-dt*.35);for(const a in W)W[a]+=(T[a]-W[a])*kk;
+ const cp=camera.position,th=(envHour-6)/24*TAU,elev=Math.sin(th);sunDir.set(Math.cos(th)*.9,elev,-.38).normalize();
+ const d=sm(-.12,.28,elev),tw=Math.exp(-Math.pow(elev/.17,2)),cov=clamp(W.cl*.55+W.dk*.5+W.fg*.4,0,1);
+ cTop.set(0x040812).lerp(cA.set(0x3d78c2),d).lerp(cB.set(0x4a5a90),tw*.55);cHor.set(0x0e1a30).lerp(cA.set(0xbad5e8),d).lerp(cB.set(0xf28c55),tw*.8);
+ cA.set(0x78838c).multiplyScalar(.2+.8*d);cTop.lerp(cA,cov*.85);cHor.lerp(cA.multiplyScalar(1.1),cov*.8);
+ flash=Math.max(0,flash-dt*5);if(W.rn>.8){flashT-=dt;if(flashT<0){flash=1;flashT=4+Math.random()*9;}}
+ if(flash>0){cHor.lerp(cA.set(0xdfe8ff),flash*.6);cTop.lerp(cA,flash*.4);}
+ skyU.top.value.copy(cTop);skyU.hor.value.copy(cHor);skyU.glow.value.set(0xffd9a0).lerp(cA.set(0xff7a3a),tw);skyU.glowK.value=(1-cov*.85)*(d*.6+tw*.9);
+ const vis=clamp(W.fg+W.rn*.45+W.dk*.1,0,.9);scene.fog.color.copy(cHor);scene.fog.near=lerp(560,8,vis);scene.fog.far=lerp(5000,420,Math.pow(vis,.6));scene.background.copy(cHor);
+ dome.position.copy(cp);stars.position.copy(cp);stars.material.opacity=(1-d)*(1-cov)*.95;
+ sunSpr.position.copy(cp).addScaledVector(sunDir,5500);sunSpr.material.opacity=clamp(1-cov*.9,0,1)*sm(-.12,.05,elev);sunSpr.material.color.set(0xfff4d0).lerp(cA.set(0xff8a40),tw);
+ moonSpr.position.copy(cp).addScaledVector(sunDir,-5500);moonSpr.material.opacity=(1-d)*(1-cov*.9)*sm(-.05,.1,-elev);
+ for(const c of clouds){const u=c.userData;u.ox+=dt*7;if(u.ox>4200)u.ox-=8400;c.position.set(cp.x+u.ox,u.y,cp.z+u.oz);const show=clamp((W.cl*1.15-u.i/46)*4,0,1);c.material.opacity=show*(.55+.3*W.dk);c.material.color.copy(cHor).lerp(cA.set(0xffffff),.45*d*(1-W.dk)).multiplyScalar(.55+.5*d);}
+ // ışıklar
+ const sunI=2.9*d*(1-.78*cov),moonI=.55*(1-d)*(1-cov*.5),dayLight=sunI>=moonI;
+ sunLight.color.set(0xffe3bd).lerp(cA.set(0xff9a58),tw*.9);if(!dayLight)sunLight.color.set(0x8aa6ff);sunLight.intensity=Math.max(sunI,moonI)+flash*1.2;
+ tv.copy(sunDir);if(!dayLight)tv.negate();if(tv.y<.12)tv.y=.12;tv.normalize();sunLight.position.copy(car.position).addScaledVector(tv,320);sunLight.target.position.copy(car.position);
+ if(hemiL){hemiL.intensity=lerp(.22,1.65,d)*(1-.4*cov)+flash*1.6;hemiL.color.copy(cHor).lerp(cA.set(0xffffff),.35);}if(fillL)fillL.intensity=.5*d+.08;
+ renderer.toneMappingExposure=lerp(.95,1.08,d)+flash*.5;const ei=.08+.92*d*(1-.35*cov);for(const m of envMats)m.envMapIntensity=ei;bodyMat.envMapIntensity=.3+.8*d;glass.envMapIntensity=.3+.8*d;
+ const night=1-sm(-.1,.22,elev),dim=Math.max(night,W.dk*.7);for(const h of heads)h.intensity=dim>.15?2600*dim:0;for(const b of beams)b.material.opacity=dim*.07*(1+W.fg*2);
+ headlight.emissiveIntensity=.6+2.4*dim;lightBar.emissiveIntensity=.2+3*dim;amber.emissiveIntensity=.65+1.6*night;tailLight.emissiveIntensity=1+.8*night+(brake||handbrake?2.4:0);
+ // bölge + yağış türü
+ const w=biomeW(car.position.x,car.position.z);let bi=0;for(let k=1;k<4;k++)if(w[k]>w[bi])bi=k;
+ snowMix+=((w[3]>.5?1:0)-snowMix)*Math.min(1,dt*.8);const precip=W.rn>.05||(W.cl>.9&&w[3]>.5)?Math.max(W.rn,w[3]>.5?.5*W.cl:0):0,snowing=snowMix>.5&&precip>0;
+ wetness=clamp(wetness+((W.rn>.2&&!snowing)?dt*.12:-dt*.025),0,1);asphaltMat.roughness=lerp(.94,.3,wetness);asphaltMat.metalness=lerp(.015,.18,wetness);asphaltMat.color.setScalar(1-.4*wetness);if(terrainMat)terrainMat.color.setScalar(1-.35*wetness);
+ rainMesh.position.copy(cp);snowMesh.position.copy(cp);rainMesh.material.opacity=snowing?0:Math.min(.5,precip*.55);snowMesh.material.opacity=snowing?Math.min(.95,.5+precip):0;
+ if(!snowing&&precip>.05){const a=rainMesh.geometry.attributes.position,ar=a.array,fall=42*dt;for(let i=0;i<ar.length;i+=6){ar[i+1]-=fall;ar[i+4]-=fall;if(ar[i+4]<-2){ar[i+1]+=40;ar[i+4]+=40;}}a.needsUpdate=true;}
+ if(snowing){const a=snowMesh.geometry.attributes.position,ar=a.array;for(let i=0;i<ar.length;i+=3){ar[i+1]-=3.4*dt;ar[i]+=Math.sin(driveTime+i)*.6*dt;if(ar[i+1]<-2)ar[i+1]+=40;}a.needsUpdate=true;}
+ // toz / çamur / su sıçraması
+ const surf=handbrake?.9:onRoad?(wetness>.4?.5:0):shoulder?.45:.95,sp=Math.abs(speed);dustAcc+=dt*sp*surf*.9;const wheelsW=[-1.43,1.43];
+ while(dustAcc>=1){dustAcc-=1;for(let j=0;j<DUST_N;j++)if(dL[j]<=0){car.localToWorld(tv.set(wheelsW[j&1],.35,1.5));dP[j*3]=tv.x;dP[j*3+1]=tv.y;dP[j*3+2]=tv.z;const fx=-Math.sin(heading),fz=-Math.cos(heading);dV[j*3]=-fx*speed*.12+(Math.random()-.5)*2.2;dV[j*3+1]=1+Math.random()*1.8;dV[j*3+2]=-fz*speed*.12+(Math.random()-.5)*2.2;dL[j]=dM[j]=1.1+Math.random()*1.3;const wet=onRoad&&wetness>.4;cA.set(wet?0xc8d4dc:snowMix>.5?0xf2f6f8:BIO[bi].d);dC[j*3]=cA.r;dC[j*3+1]=cA.g;dC[j*3+2]=cA.b;break;}}
+ for(let j=0;j<DUST_N;j++){if(dL[j]<=0){dA[j]=0;continue;}dL[j]-=dt;const a=1-dL[j]/dM[j];dP[j*3]+=dV[j*3]*dt;dP[j*3+1]+=dV[j*3+1]*dt;dP[j*3+2]+=dV[j*3+2]*dt;dV[j*3+1]-=.5*dt;dV[j*3]*=.98;dV[j*3+2]*=.98;dS[j]=2.2+a*8;dA[j]=.5*(1-a)*(1-a);}
+ const dg=dust.geometry.attributes;dg.position.needsUpdate=dg.alpha.needsUpdate=dg.psize.needsUpdate=dg.color.needsUpdate=true;dust.material.uniforms.uL.value=.3+.7*d*(1-.4*cov);
+ // bariyer çarpışması
+ if(road.distance<30){const r=preciseRoad(car.position.x,car.position.z,road.u);if(railOn(r.u)&&r.d>9.4&&r.d<11.4){const pt=routeCurve.getPointAt(r.u),t=routeCurve.getTangentAt(r.u),sd=pathSide(t),side=Math.sign((car.position.x-pt.x)*sd.x+(car.position.z-pt.z)*sd.z)||1,dd=prevD<10.4?9.3:11.5;car.position.x=pt.x+sd.x*side*dd;car.position.z=pt.z+sd.z*side*dd;/* Non-destructive rail contact: keep speed and vehicle state unchanged. */}prevD=r.d;}else prevD=30;
+ // HUD + bölge bildirimi
+ hudT-=dt;if(hudT<=0){hudT=.25;const hh=Math.floor(envHour),mm=Math.floor((envHour%1)*60),e=document.getElementById('envTime');if(e)e.innerHTML=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}<em>${snowing?'KAR':T.n}</em>`;}
+ if(bi!==bioIdx){bioHold+=dt;if(bioHold>1.2||bioIdx<0){bioIdx=bi;bioHold=0;const tEl=document.getElementById('toast');if(tEl&&running){tEl.textContent=BIO[bi].n;tEl.classList.add('show');toastT=3.4;}}}else bioHold=0;
+ if(toastT>0){toastT-=dt;if(toastT<=0){const tEl=document.getElementById('toast');if(tEl)tEl.classList.remove('show');}}
+}
+
+function init(){try{if(!canvas)throw new Error('Ana oyun tuvali bulunamadı');renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1.15:1.5));renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.setClearColor(0x9da9a7);camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,7000);applyGraphicsSettings(false);buildRoute();createWorld();createRoad();car=createVehicle();ENV_init();const p=routeCurve.getPointAt(0),t=routeCurve.getTangentAt(0);heading=Math.atan2(-t.x,-t.z);car.position.set(p.x,terrainHeight(p.x,p.z),p.z);car.rotation.y=heading;camera.position.set(p.x+Math.sin(heading)*10,car.position.y+5,p.z+Math.cos(heading)*10);camera.lookAt(p.x,car.position.y+1.7,p.z);clock=new THREE.Clock();window.addEventListener('resize',resize);resize();$('loading').classList.add('hidden');$('startScreen').classList.remove('hidden');drawMap('miniMap');requestAnimationFrame(animate);}catch(e){console.error(e);$('loading').classList.add('hidden');startCompatibilityMode(e);}}
+function resetGame(){speed=0;odometer=0;routeProgress=0;driveTime=0;lapCount=0;lastLap=0;lapStart=0;lastRouteU=0;hudTimer=0;lateralSpeed=0;steerAngle=0;steerVisual=0;input.left=input.right=input.gas=input.brake=input.handbrake=false;const p=routeCurve.getPointAt(0),t=routeCurve.getTangentAt(0);heading=Math.atan2(-t.x,-t.z);car.position.set(p.x,terrainHeight(p.x,p.z),p.z);car.rotation.set(0,heading,0);car.userData.chassis.rotation.set(0,0,0);for(const w of car.userData.wheels){w.rotation.set(0,0,0);if(w.userData.spinGroup)w.userData.spinGroup.rotation.set(0,0,0);w.position.y=w.userData.baseY;}updateHud();}
+function startGame(){if(window.__RIDGE_COMPAT_ACTIVE__||!car)return;resetGame();running=true;paused=false;$('startScreen').classList.add('hidden');$('pauseLayer').classList.remove('show');$('hud').classList.add('visible');clock.getDelta();}
+function pauseGame(){if(window.__RIDGE_COMPAT_ACTIVE__||!running)return;paused=true;$('pauseLayer').classList.add('show');}
+function resumeGame(){paused=false;$('pauseLayer').classList.remove('show');clock.getDelta();}
+function toggleCamera(){camMode=(camMode+1)%3;updateHud();}
+function toggleMap(){mapOpen=!mapOpen;$('bigMap').classList.toggle('show',mapOpen);if(mapOpen)drawMap('largeMap');}
+function update(dt){if(!running||paused)return;
+ const keySteer=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);
+ let mouseSteer=0;
+ if(pointerLocked)mouseSteer=clamp(mouseDelta*.0032,-.55,.55);
+ else if(mouseActive&&innerWidth>800){
+   // Free-cursor steering is momentary while the mouse is actually moving;
+   // a parked cursor at the right edge must never keep pulling the vehicle.
+   const age=performance.now()-lastMouseMove;
+   if(age<115)mouseSteer=clamp((mouseX-innerWidth*.5)/(innerWidth*.48),-1,1)*(1-age/115);
+ }
+ const rawSteer=clamp(keySteer+(input.right?1:0)-(input.left?1:0)+mouseSteer,-1,1);
+ const steerInput=Math.abs(rawSteer)<.035?0:Math.sign(rawSteer)*((Math.abs(rawSteer)-.035)/.965);
+ const gas=input.gas||keys.has('ArrowUp')||keys.has('KeyW')||mouseButtons.left;
+ const brake=input.brake||keys.has('ArrowDown')||keys.has('KeyS')||mouseButtons.right;
+ const handbrake=input.handbrake||keys.has('Space');
+ const road=nearestRoad(car.position.x,car.position.z);nearestRoadDistance=road.distance;
+ const onRoad=road.distance<ROAD_WIDTH*.58,shoulder=road.distance<42;
+ const grip=onRoad?.98:shoulder?.73:.48;
+ // Speed-sensitive steering rack: wide steering at crawl speed, progressively tighter at highway speed.
+ const speedRatio=clamp(Math.abs(speed)/MAX_SPEED,0,1);
+ const maxSteer=lerp(.48,.024,Math.pow(speedRatio,.25));
+ const steerTarget=steerInput*maxSteer;
+ steerAngle=lerp(steerAngle,steerTarget,1-Math.exp(-dt*(Math.abs(steerInput)>.01?8.8:10.5)));
+ if(Math.abs(steerAngle)<.0008&&steerInput===0)steerAngle=0;
+ steerVisual=maxSteer>.001?steerAngle/maxSteer:0;
+ // Engine, automatic gearbox feel, service brakes and reverse creep.
+ if(gas){
+   if(speed<-.15)speed=Math.min(0,speed+12.5*dt);
+   else {const torque= speed<8?8.8:lerp(6.4,2.0,clamp(speed/MAX_SPEED,0,1));speed+=torque*dt;}
+ } else {
+   const rolling=(onRoad?.24:shoulder?.65:1.18);
+   const aero=.0105*speed*Math.abs(speed);
+   if(speed>0)speed=Math.max(0,speed-(rolling+aero)*dt);
+   else if(speed<0)speed=Math.min(0,speed+(rolling+aero)*dt);
+ }
+ if(brake){
+   if(speed>0)speed=Math.max(0,speed-13.5*dt);
+   else if(speed<=.05)speed=Math.max(-7.5,speed-3.6*dt);
+ }
+ if(handbrake&&Math.abs(speed)>.4)speed*=Math.exp(-1.2*dt);
+ speed=clamp(speed,-7.5,MAX_SPEED);
+ // Bicycle-model yaw plus tyre side-slip. The handbrake releases rear grip for controlled slides.
+ const wheelBase=3.18;
+ const tyreGrip=handbrake?.30:grip;
+ const yawRate=(speed/wheelBase)*Math.tan(steerAngle)*tyreGrip;
+ heading-=yawRate*dt;
+ const forwardX=-Math.sin(heading),forwardZ=-Math.cos(heading);
+ const sideX=Math.cos(heading),sideZ=-Math.sin(heading);
+ const cornerLoad=Math.min(1.25,Math.abs(yawRate*speed)/9.81);
+ const targetSlip=handbrake?clamp(yawRate*Math.abs(speed)*.22,-4.2,4.2):clamp(yawRate*Math.abs(speed)*.012,-.72,.72);
+ lateralSpeed=lerp(lateralSpeed,targetSlip,1-Math.exp(-dt*(handbrake?2.2:grip*7.8)));
+ if(!handbrake&&Math.abs(steerInput)<.01&&Math.abs(lateralSpeed)<.035)lateralSpeed=0;
+ const terrainDrag=onRoad?.999:shoulder?.992:.982;
+ speed*=Math.pow(terrainDrag,dt*10);
+ const actualForward=speed;
+ car.position.x+=(forwardX*actualForward+sideX*lateralSpeed)*dt;
+ car.position.z+=(forwardZ*actualForward+sideZ*lateralSpeed)*dt;
+ // Large playfield with hard, visible perimeter boundary.
+ const bound=5050;
+ if(Math.abs(car.position.x)>bound)car.position.x=Math.sign(car.position.x)*bound;
+ if(Math.abs(car.position.z)>bound)car.position.z=Math.sign(car.position.z)*bound;
+ odometer+=Math.hypot(actualForward,lateralSpeed)*dt;
+ driveTime+=dt;
+ // Count a lap only by actually crossing the start of the closed road, not by driving off-road distance.
+ if(onRoad&&speed>1.5){
+   if(lastRouteU>.88&&road.u<.12){lapCount++;lastLap=driveTime-lapStart;lapStart=driveTime;}
+   lastRouteU=road.u;
+ }
+ // Body roll, pitch and independent wheel travel respond to terrain and lateral load.
+ const body=car.userData.chassis;if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steerAngle*2.1;
+ const lateralG=clamp(yawRate*speed/8.8,-1,1);
+ const roughness=onRoad?0:shoulder?.55:1;
+ const bounce=Math.sin(driveTime*13.5)*Math.min(.045,Math.abs(speed)*.0015)*roughness;
+ const baseTerrain=terrainHeight(car.position.x,car.position.z);
+ car.position.y=lerp(car.position.y,baseTerrain+bounce,1-Math.exp(-dt*6));
+ car.rotation.set(0,heading,0);
+ body.rotation.z=lerp(body.rotation.z,-lateralG*.095-steerInput*.006,1-Math.exp(-dt*4.8));
+ body.rotation.x=lerp(body.rotation.x,roughness*(.012*Math.sin(driveTime*10)+.009*Math.sin(driveTime*17)),1-Math.exp(-dt*4.2));
+ const wheels=car.userData.wheels;
+ for(let i=0;i<wheels.length;i++){
+   const w=wheels[i];
+   if(w.userData.spinGroup)w.userData.spinGroup.rotation.x-=speed*dt/.79;
+   // Only the front axle steers; rear hubs are held exactly straight.
+   const targetWheelSteer=i<2?-steerAngle:0;
+   w.rotation.y=lerp(w.rotation.y,targetWheelSteer,1-Math.exp(-dt*15));
+   const lx=w.userData.localX,lz=w.userData.localZ;
+   const wx=car.position.x+Math.cos(heading)*lx+Math.sin(heading)*lz;
+   const wz=car.position.z-Math.sin(heading)*lx+Math.cos(heading)*lz;
+   const wheelTerrain=terrainHeight(wx,wz)-baseTerrain;
+   // No idle oscillation: suspension only reacts to movement over rough ground.
+   const motionFactor=clamp(Math.abs(speed)/4,0,1);
+   const suspensionWave=Math.sin(driveTime*10+i*1.7)*(.002+roughness*.018)*motionFactor;
+   w.position.y=w.userData.baseY+clamp(wheelTerrain,-.28,.28)+suspensionWave;
+ }
+ // Three selectable camera rigs: chase, hood/driver and wide cinematic follow.
+ const fx=-Math.sin(heading),fz=-Math.cos(heading);let desired,look;
+ const localPoint=(lx,ly,lz)=>new THREE.Vector3(car.position.x+Math.cos(heading)*lx+Math.sin(heading)*lz,car.position.y+ly,car.position.z-Math.sin(heading)*lx+Math.cos(heading)*lz);
+ if(camMode===0){desired=new THREE.Vector3(car.position.x-fx*11.8,car.position.y+5.0,car.position.z-fz*11.8);look=new THREE.Vector3(car.position.x+fx*8.0,car.position.y+1.72,car.position.z+fz*8.0);}
+ else if(camMode===1){desired=localPoint(-.38,2.53,-.18);look=localPoint(-.38,2.38,-32);}
+ else{desired=new THREE.Vector3(car.position.x-fx*21,car.position.y+10.0,car.position.z-fz*21);look=new THREE.Vector3(car.position.x+fx*5.5,car.position.y+1.45,car.position.z+fz*5.5);}
+ camera.position.lerp(desired,1-Math.exp(-dt*(camMode===1?10:3.8)));camera.lookAt(look);
+ if(sunLight){sunLight.position.set(car.position.x-180,260,car.position.z-120);sunLight.target.position.set(car.position.x,0,car.position.z);}
+ ENV_update(dt,road,onRoad,shoulder,brake,handbrake);
+ mouseDelta*=.66;
+ hudTimer+=dt;if(hudTimer>=.12){hudTimer=0;updateHud();}
+}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock?clock.getDelta():0,.04);if(running&&!paused&&!settingsOpen)update(dt);if(renderer&&scene&&camera)renderer.render(scene,camera);}
+window.addEventListener('keydown',e=>{if(window.__RIDGE_COMPAT_ACTIVE__)return;if(settingsOpen){if(e.code==='Escape'){e.preventDefault();closeSettings();}return;}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&e.code==='KeyC')toggleCamera();if(!e.repeat&&e.code==='KeyM')toggleMap();if(!e.repeat&&e.code==='KeyO')openSettings();if(e.code==='Escape'&&running){if(mapOpen){mapOpen=false;$('bigMap').classList.remove('show');}else if(paused)resumeGame();else pauseGame();}});window.addEventListener('keyup',e=>{if(!window.__RIDGE_COMPAT_ACTIVE__)keys.delete(e.code);});window.addEventListener('blur',()=>{keys.clear();for(const k of Object.keys(input))input[k]=false;mouseButtons.left=mouseButtons.right=false;mouseActive=false;mouseDelta=0;steerAngle=0;});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;mouseX=e.clientX;mouseActive=true;lastMouseMove=performance.now();if(pointerLocked)mouseDelta+=e.movementX;});canvas.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!pointerLocked)mouseActive=false;});canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0){mouseButtons.left=true;mouseX=e.clientX;}});window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){if(e.button===0)mouseButtons.left=false;if(e.button===2)mouseButtons.right=false;}});canvas.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('mousedown',e=>{if(e.button===2)mouseButtons.right=true;});window.addEventListener('mouseup',e=>{if(e.button===2)mouseButtons.right=false;});canvas.addEventListener('click',()=>{if(running&&!paused&&innerWidth>800&&document.pointerLockElement!==canvas&&canvas.requestPointerLock)canvas.requestPointerLock();});document.addEventListener('pointerlockchange',()=>{pointerLocked=document.pointerLockElement===canvas;});
+document.querySelectorAll('[data-control]').forEach(btn=>{const name=btn.dataset.control;const down=e=>{e.preventDefault();input[name]=true;btn.classList.add('active');try{btn.setPointerCapture(e.pointerId);}catch(_){}};const up=e=>{e.preventDefault();input[name]=false;btn.classList.remove('active');};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);});
+$('startBtn').addEventListener('click',()=>{if(!window.__RIDGE_COMPAT_ACTIVE__)startGame();});$('settingsBtn').addEventListener('click',openSettings);$('settingsClose').addEventListener('click',closeSettings);$('settingsDone').addEventListener('click',closeSettings);$('settingsReset').addEventListener('click',()=>{if(qualitySelect)qualitySelect.value='high';if(resolutionSelect)resolutionSelect.value='1';applyGraphicsSettings(true);});if(qualitySelect)qualitySelect.addEventListener('change',()=>applyGraphicsSettings(true));if(resolutionSelect)resolutionSelect.addEventListener('change',()=>applyGraphicsSettings(true));settingsPanel.addEventListener('click',e=>{if(e.target===settingsPanel)closeSettings();});$('pauseBtn').addEventListener('click',()=>{if(!window.__RIDGE_COMPAT_ACTIVE__)pauseGame();});$('resumeBtn').addEventListener('click',()=>{if(!window.__RIDGE_COMPAT_ACTIVE__)resumeGame();});$('restartBtn').addEventListener('click',()=>{if(!window.__RIDGE_COMPAT_ACTIVE__)startGame();});$('menuBtn').addEventListener('click',()=>{if(window.__RIDGE_COMPAT_ACTIVE__)return;running=false;paused=false;$('pauseLayer').classList.remove('show');$('hud').classList.remove('visible');$('startScreen').classList.remove('hidden');});$('cameraBtn').addEventListener('click',()=>{if(!window.__RIDGE_COMPAT_ACTIVE__)toggleCamera();});$('mapBtn').addEventListener('click',()=>{if(!window.__RIDGE_COMPAT_ACTIVE__)toggleMap();});$('closeMapBtn').addEventListener('click',()=>{if(!window.__RIDGE_COMPAT_ACTIVE__)toggleMap();});
+init();
+})().catch(error => {
+  console.error('DesaDriving boot error:', error);
+  const loading = document.getElementById('loading');
+  if (loading) loading.classList.add('hidden');
+  if (typeof startCompatibilityMode === 'function') startCompatibilityMode(error);
+  else {
+    const box = document.getElementById('errorBox');
+    if (box) { box.classList.add('show'); const p=box.querySelector('p'); if(p) p.textContent='Oyun başlatılırken bir hata oluştu. Sayfayı yenileyip tekrar deneyin.'; }
+  }
+});
+</script>
+
+<div id="radioSystem" aria-hidden="true">
+  <section class="radio-shell" role="dialog" aria-modal="true" aria-label="DesaDriving araç radyosu">
+    <header class="radio-head">
+      <div class="radio-brand"><div class="radio-brand-mark">♫</div><div><strong>DESADRIVING AUDIO</strong><small>IN-CAR ENTERTAINMENT SYSTEM</small></div></div>
+      <div class="radio-head-actions"><div class="radio-power"><i class="radio-led" id="radioLed"></i><span id="radioPowerLabel">STANDBY</span></div><button class="radio-close" id="radioClose" aria-label="Radyoyu kapat">✕</button></div>
+    </header>
+    <div class="radio-layout">
+      <aside class="radio-side">
+        <div class="radio-side-top"><span>İSTASYON LİSTESİ</span><span id="radioStationCount">14 KANAL</span></div>
+        <input id="radioSearch" class="radio-search" type="search" placeholder="İstasyon ara..." autocomplete="off" />
+        <div class="radio-stations" id="radioStations" aria-label="Radyo istasyonları"></div>
+      </aside>
+      <main class="radio-main">
+        <div class="radio-display" id="radioDisplay">
+          <div class="radio-display-top"><span>FM / INTERNET RADIO</span><span class="radio-live" id="radioLiveTag">READY</span></div>
+          <div><div class="radio-station-title" id="radioStationTitle">DESADRIVING AUDIO</div><div class="radio-station-sub" id="radioStationSub">Bir istasyon seçerek canlı yayına bağlan.</div></div>
+          <div class="radio-display-bottom"><span id="radioFormat">NETWORK AUDIO</span><div class="radio-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="radioVolumeReadout">70%</span></div>
+        </div>
+        <div class="radio-status" id="radioStatus" role="status" aria-live="polite">HAZIR · CANLI YAYIN İÇİN İSTASYON SEÇ</div>
+        <div class="radio-controls">
+          <button class="radio-control" id="radioPrev" title="Önceki istasyon" aria-label="Önceki istasyon">|◀</button>
+          <button class="radio-control main" id="radioPlay" title="Oynat" aria-label="Oynat">▶</button>
+          <button class="radio-control" id="radioStop" title="Durdur" aria-label="Durdur">■</button>
+          <button class="radio-control" id="radioNext" title="Sonraki istasyon" aria-label="Sonraki istasyon">▶|</button>
+        </div>
+        <label class="radio-volume"><span>SES</span><input id="radioVolume" type="range" min="0" max="100" value="70" /><output id="radioVolumeValue">70%</output></label>
+        <div class="radio-foot"><span>Canlı yayın · İstasyon akışına bağlı</span><button class="radio-fav" id="radioFavorite">☆ FAVORİYE EKLE</button></div>
+      </main>
+    </div>
+    <div class="radio-bottom-note">Yayınlar internet üzerinden üçüncü taraf istasyon sunucularından alınır. Yayın kesintileri, bölgesel erişim ve tarayıcı desteği istasyona göre değişebilir. Şarkı adı bilgisi yayın tarafından sağlanmıyorsa gösterilmez.</div>
+  </section>
+</div>
+<audio id="radioAudio" preload="none" playsinline></audio>
+
+
+<script>
+/* RIDGELINE RADIO: isolated audio subsystem; game scene, controls and physics remain untouched. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const stations = [
+    {id:'fenomen-turk',name:'Fenomen Türk',tag:'F TÜRK',detail:'Türkiye · Türkçe pop / güncel hitler',format:'HLS / AAC',url:'https://live.radyofenomen.com/fenomenturk/abr/fenomenturk/256/chunks.m3u8'},
+    {id:'virgin-turkiye',name:'Virgin Radio Türkiye',tag:'VIRGIN',detail:'Türkiye · Rap, hip-hop ve hit müzik',format:'MP3',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/VIRGIN_RADIO_ITUNES.mp3'},
+    {id:'kral-fm',name:'Kral FM',tag:'KRAL',detail:'Türkiye · Türkçe pop ve arabesk',format:'HLS / AAC',url:'https://dygedge2.radyotvonline.net/kralfm/playlist.m3u8'},
+    {id:'power-pop',name:'Power POP',tag:'POWER',detail:'Türkiye · Pop / 70s, 80s ve 00s',format:'HLS / AAC',url:'https://listen.powerapp.com.tr/powerpop/128/chunks.m3u8'},
+    {id:'alem-fm',name:'Alem FM',tag:'ALEM',detail:'Türkiye · Müzik ve eğlence',format:'AAC+ STREAM',url:'https://turkmedya.radyotvonline.net/alemfmaac'},
+    {id:'best-fm',name:'Best FM',tag:'BEST',detail:'Türkiye · Türkçe pop ve hitler',format:'HLS / AAC',url:'https://ssldyg.radyotvonline.com/best/bestfm.stream/playlist.m3u8'},
+    {id:'powerturk',name:'PowerTürk',tag:'PTÜRK',detail:'Türkiye · Türkçe pop',format:'HLS / AAC',url:'https://live.powerapp.com.tr/powerturk/abr/playlist.m3u8'},
+    {id:'slowturk',name:'SlowTürk',tag:'SLOW',detail:'Türkiye · Türkçe slow',format:'HLS / AAC',url:'https://stream.radyotvonline.net/hls/play/slowturk.m3u8'},
+    {id:'joyturk',name:'JoyTürk',tag:'JOY',detail:'Türkiye · Türkçe slow ve pop',format:'MP3',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK_ITUNES.mp3'},
+    {id:'power-fm',name:'Power FM',tag:'POWER',detail:'Türkiye · Yabancı hit müzik',format:'MP3 / ICECAST',url:'https://live.powerapp.com.tr/powerfmadver/mpeg/icecast.audio'},
+    {id:'radyoilef',name:'Radyo İLEF',tag:'İLEF',detail:'Ankara · Üniversite radyosu',format:'MP3 / ICECAST',url:'https://radyoilef.ankara.edu.tr/live'},
+    {id:'turkrock',name:'Türk Rock FM',tag:'ROCK',detail:'Türkiye · Rock müzik',format:'MP3 STREAM',url:'https://yayin5.radyohizmeti.com/8090/stream'},
+    {id:'bbc-world-service',name:'BBC World Service',tag:'BBC WS',detail:'İngiltere · English news and culture',format:'MP3 · ENGLISH',url:'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service'},
+    {id:'bbc-radio-one',name:'BBC Radio 1',tag:'BBC R1',detail:'İngiltere · English contemporary music',format:'HLS · ENGLISH',url:'https://as-hls-ww-live.akamaized.net/pool_01505109/live/ww/bbc_radio_one/bbc_radio_one.isml/bbc_radio_one-audio=320000.norewind.m3u8'}
+  ];
+  const ui = {
+    root:$('radioSystem'),audio:$('radioAudio'),open:$('radioHudBtn'),close:$('radioClose'),list:$('radioStations'),search:$('radioSearch'),
+    title:$('radioStationTitle'),sub:$('radioStationSub'),status:$('radioStatus'),live:$('radioLiveTag'),format:$('radioFormat'),display:$('radioDisplay'),
+    play:$('radioPlay'),stop:$('radioStop'),prev:$('radioPrev'),next:$('radioNext'),volume:$('radioVolume'),volumeValue:$('radioVolumeValue'),
+    volumeReadout:$('radioVolumeReadout'),favorite:$('radioFavorite'),led:$('radioLed'),powerLabel:$('radioPowerLabel'),count:$('radioStationCount')
+  };
+  if (!ui.root || !ui.audio) return;
+  let currentIndex = -1;
+  let hls = null;
+  let hlsLoader = null;
+  let streamReady = false;
+  let playRequestId = 0;
+  let manifestTimeout = null;
+  let panelOpen = false;
+  let ignition = false;
+  let isPlaying = false;
+  let muted = false;
+  let favorites = new Set();
+  try { favorites = new Set(JSON.parse(localStorage.getItem('ridgeRadioFavorites') || '[]')); } catch (_) {}
+  let volume = 0.70;
+  try { const saved = Number(localStorage.getItem('ridgeRadioVolume')); if (Number.isFinite(saved)) volume = Math.max(0,Math.min(1,saved)); } catch (_) {}
+  ui.audio.volume = volume;
+  ui.volume.value = String(Math.round(volume*100));
+  const setText = (node, value) => { if (node) node.textContent = value; };
+  function status(message, kind='') { ui.status.textContent = message; ui.status.className = 'radio-status' + (kind ? ' '+kind : ''); }
+  function savePrefs(){ try { localStorage.setItem('ridgeRadioFavorites',JSON.stringify([...favorites])); localStorage.setItem('ridgeRadioVolume',String(volume)); } catch (_) {} }
+  function drawCabinDisplay(){
+    const target = window.__RIDGE_RADIO_SCREEN__;
+    if (!target || !target.ctx || !target.canvas || !target.texture) return;
+    const c=target.ctx,w=target.canvas.width,h=target.canvas.height,st=currentIndex>=0?stations[currentIndex]:null;
+    c.clearRect(0,0,w,h);
+    const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#102023');bg.addColorStop(.6,'#071013');bg.addColorStop(1,'#101717');c.fillStyle=bg;c.fillRect(0,0,w,h);
+    c.fillStyle='#d9b77d';c.fillRect(0,0,w,5);
+    c.fillStyle='#9eaaa3';c.font='bold 18px Arial';c.fillText('DESADRIVING AUDIO',22,34);
+    c.fillStyle='#667b72';c.font='12px Arial';c.fillText('IN-CAR MEDIA SYSTEM',22,54);
+    c.strokeStyle='rgba(216,173,105,.28)';c.beginPath();c.moveTo(22,69);c.lineTo(w-22,69);c.stroke();
+    c.fillStyle='#d8ad69';c.font='bold 14px Arial';c.fillText(st?st.tag:'SYSTEM',22,105);
+    c.fillStyle='#f0f3ed';c.font='bold 29px Arial';c.fillText(st?st.name:'RADIO OFF',22,151, w-44);
+    c.fillStyle='#9eaaa3';c.font='15px Arial';c.fillText(st?(isPlaying?'● LIVE BROADCAST':'SELECTED · READY'):'Select a station',22,181);
+    c.fillStyle='#d8ad69';c.font='12px Arial';c.fillText(st?st.format:'NETWORK AUDIO',22,226);
+    c.fillStyle='#60726a';c.fillRect(22,245,w-44,3);c.fillStyle='#d8ad69';c.fillRect(22,245,(w-44)*volume,3);
+    for(let i=0;i<13;i++){const bh=isPlaying?(8+((i*17+Math.floor(performance.now()/170))%29)):5;c.fillStyle=isPlaying?'#c9a66d':'#46534e';c.fillRect(w-180+i*11,130-bh/2,5,bh);}
+    target.texture.needsUpdate=true;
+  }
+  window.addEventListener('ridge-radio-screen-ready',drawCabinDisplay);
+  function renderStations(){
+    const q=(ui.search.value||'').trim().toLocaleLowerCase('tr-TR');
+    const filtered=stations.filter(st=>(st.name+' '+st.detail).toLocaleLowerCase('tr-TR').includes(q));
+    ui.count.textContent=String(filtered.length).padStart(2,'0')+' KANAL';
+    ui.list.innerHTML='';
+    for(const st of filtered){
+      const i=stations.indexOf(st),btn=document.createElement('button');btn.type='button';btn.className='radio-station'+(i===currentIndex?' active':'');btn.setAttribute('aria-label',st.name+' istasyonunu çal');
+      const logo=document.createElement('span');logo.className='radio-station-logo';logo.textContent=st.tag;
+      const copy=document.createElement('span');copy.className='radio-station-copy';const name=document.createElement('b');name.textContent=st.name;const detail=document.createElement('small');detail.textContent=st.detail;copy.append(name,detail);
+      const type=document.createElement('span');type.className='radio-station-type';type.textContent=st.format.toUpperCase().includes('HLS')?'HLS':st.format.toUpperCase().includes('AAC')?'AAC':'MP3';btn.append(logo,copy,type);
+      btn.addEventListener('click',()=>selectAndPlay(i));ui.list.appendChild(btn);
+    }
+    if(!filtered.length){const empty=document.createElement('div');empty.style.cssText='padding:14px;color:#87958e;font-size:11px';empty.textContent='Eşleşen istasyon bulunamadı.';ui.list.appendChild(empty);}
+  }
+  function syncUI(){
+    const st=currentIndex>=0?stations[currentIndex]:null;
+    setText(ui.title,st?st.name:'DESADRIVING AUDIO');setText(ui.sub,st?st.detail:'Bir istasyon seçerek canlı yayına bağlan.');setText(ui.format,st?st.format:'NETWORK AUDIO');
+    setText(ui.live,isPlaying?'LIVE':st?'READY':'STANDBY');setText(ui.play,isPlaying?'Ⅱ':'▶');ui.play.title=isPlaying?'Duraklat':'Oynat';ui.play.setAttribute('aria-label',isPlaying?'Duraklat':'Oynat');
+    ui.display.classList.toggle('playing',isPlaying);ui.led.classList.toggle('on',ignition&&isPlaying);setText(ui.powerLabel,ignition?(isPlaying?'RADIO ON':'POWER ON'):'STANDBY');
+    const fav=!!st&&favorites.has(st.id);ui.favorite.classList.toggle('active',fav);setText(ui.favorite,fav?'★ FAVORİLERDE':'☆ FAVORİYE EKLE');
+    setText(ui.volumeValue,Math.round(volume*100)+'%');setText(ui.volumeReadout,muted?'MUTE':Math.round(volume*100)+'%');
+    renderStations();drawCabinDisplay();
+  }
+  function clearHls(){
+    if(manifestTimeout){clearTimeout(manifestTimeout);manifestTimeout=null;}
+    streamReady=false;
+    if(hls){try{hls.destroy();}catch(_){}hls=null;}
+  }
+  function loadHls(){
+    if(window.Hls)return Promise.resolve(window.Hls);
+    if(hlsLoader)return hlsLoader;
+    hlsLoader=new Promise((resolve,reject)=>{
+      const urls=['https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js','https://unpkg.com/hls.js@1.5.15/dist/hls.min.js'];let i=0;
+      const next=()=>{if(window.Hls){resolve(window.Hls);return;}if(i>=urls.length){reject(new Error('HLS oynatıcı kitaplığı yüklenemedi. İnternet bağlantısını kontrol et.'));return;}
+        const script=document.createElement('script');script.src=urls[i++];script.async=true;let settled=false;
+        const timer=setTimeout(()=>{if(settled)return;settled=true;script.remove();next();},7000);
+        script.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);window.Hls?resolve(window.Hls):next();};
+        script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();next();};document.head.appendChild(script);
+      };next();
+    }).catch(err=>{hlsLoader=null;throw err;});
+    return hlsLoader;
+  }
+  function showPlaybackError(err){
+    isPlaying=false;
+    const name=err&&err.name||'';
+    const raw=err&&err.message?err.message:'Bilinmeyen oynatma hatası';
+    let message;
+    if(name==='NotAllowedError') message='YAYIN HAZIR · SESİ BAŞLATMAK İÇİN OYNAT TUŞUNA BAS';
+    else if(/network|manifest|load/i.test(raw)) message='YAYIN SUNUCUSUNA BAĞLANILAMADI · TEKRAR DENE';
+    else message=('YAYIN AÇILAMADI · '+raw).slice(0,120).toLocaleUpperCase('tr-TR');
+    status(message,'error');syncUI();
+  }
+  function attemptPreparedPlayback(requestId){
+    if(requestId!==playRequestId||!streamReady)return;
+    // This is called only after the browser has a real media source attached.
+    // On Android, the user can press Play again if autoplay permission expired
+    // while an HLS manifest was downloading.
+    let result;
+    try{result=ui.audio.play();}catch(err){showPlaybackError(err);return;}
+    if(result&&typeof result.then==='function'){
+      result.then(()=>{
+        if(requestId!==playRequestId)return;
+        isPlaying=true;
+        status('CANLI YAYIN · '+(currentIndex>=0?stations[currentIndex].name.toLocaleUpperCase('tr-TR'):''),'live');
+        syncUI();
+      }).catch(err=>{
+        if(requestId!==playRequestId)return;
+        if(err&&err.name==='NotAllowedError'){
+          isPlaying=false;status('YAYIN HAZIR · OYNAT DÜĞMESİNE TEKRAR DOKUN','');syncUI();
+        }else showPlaybackError(err);
+      });
+    }
+  }
+  async function playSelected(){
+    if(currentIndex<0){status('ÖNCE BİR İSTASYON SEÇ','');return;}
+    const requestId=++playRequestId;
+    const st=stations[currentIndex];
+    clearHls();
+    ui.audio.pause();ui.audio.removeAttribute('src');ui.audio.load();
+    isPlaying=false;syncUI();status(st.name.toLocaleUpperCase('tr-TR')+' · YAYINA BAĞLANIYOR...');
+    ui.audio.volume=muted?0:volume;
+    try{
+      if(/\.m3u8($|\?)/i.test(st.url)){
+        const nativeHls=!!(ui.audio.canPlayType('application/vnd.apple.mpegurl')||ui.audio.canPlayType('application/x-mpegURL'));
+        if(nativeHls){
+          // Native HLS browsers need the URL assigned before play() is called.
+          ui.audio.src=st.url;ui.audio.load();streamReady=true;
+          attemptPreparedPlayback(requestId);
+        }else{
+          const Hls=await loadHls();
+          if(requestId!==playRequestId)return;
+          if(!Hls.isSupported())throw new Error('Bu tarayıcı HLS/MSE canlı yayını desteklemiyor.');
+          await new Promise((resolve,reject)=>{
+            let settled=false;
+            const finish=(fn,value)=>{if(settled)return;settled=true;if(manifestTimeout){clearTimeout(manifestTimeout);manifestTimeout=null;}fn(value);};
+            hls=new Hls({enableWorker:false,lowLatencyMode:false,maxBufferLength:24,backBufferLength:12,manifestLoadingTimeOut:15000,fragLoadingTimeOut:20000});
+            hls.on(Hls.Events.MEDIA_ATTACHED,()=>{
+              if(requestId===playRequestId&&hls)hls.loadSource(st.url);
+            });
+            hls.on(Hls.Events.MANIFEST_PARSED,()=>{
+              if(requestId!==playRequestId)return;
+              streamReady=true;
+              status('YAYIN AKIŞI HAZIR · SES BAŞLATILIYOR...');syncUI();
+              finish(resolve);
+            });
+            hls.on(Hls.Events.ERROR,(_event,data)=>{
+              if(!data||!data.fatal)return;
+              const detail=data.details||data.type||'HLS bağlantı hatası';
+              finish(reject,new Error('HLS: '+String(detail).replaceAll('_',' ')));
+              clearHls();
+            });
+            manifestTimeout=setTimeout(()=>finish(reject,new Error('Yayın akışı zamanında yanıt vermedi.')),22000);
+            hls.attachMedia(ui.audio);
+          });
+          if(requestId!==playRequestId)return;
+          attemptPreparedPlayback(requestId);
+        }
+      }else{
+        // Direct MP3/AAC streams are assigned to the audio element before playback.
+        ui.audio.src=st.url;ui.audio.load();streamReady=true;
+        attemptPreparedPlayback(requestId);
+      }
+    }catch(err){
+      if(requestId!==playRequestId)return;
+      clearHls();showPlaybackError(err);
+    }
+  }
+  function resumePreparedPlayback(){
+    if(!streamReady){if(currentIndex>=0)playSelected();else selectAndPlay(0);return;}
+    attemptPreparedPlayback(playRequestId);
+  }
+  async function selectAndPlay(i){currentIndex=(i+stations.length)%stations.length;syncUI();await playSelected();}
+  function stopPlayback(message='RADYO DURDURULDU'){playRequestId++;ui.audio.pause();ui.audio.removeAttribute('src');ui.audio.load();clearHls();isPlaying=false;status(message);syncUI();}
+  function togglePanel(force){if(force!==false&&!ignition&&!window.__RIDGE_COMPAT_ACTIVE__&&force!==true)return;panelOpen=typeof force==='boolean'?force:!panelOpen;if(panelOpen&&document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();ui.root.classList.toggle('show',panelOpen);ui.root.setAttribute('aria-hidden',String(!panelOpen));if(panelOpen){renderStations();if(currentIndex<0)status('HAZIR · CANLI YAYIN İÇİN İSTASYON SEÇ');}}
+  function stepStation(delta){let next=currentIndex<0?(delta>0?0:stations.length-1):(currentIndex+delta+stations.length)%stations.length;selectAndPlay(next);}
+  ui.open.addEventListener('click',()=>togglePanel());ui.close.addEventListener('click',()=>togglePanel(false));
+  ui.search.addEventListener('input',renderStations);
+  ui.prev.addEventListener('click',()=>stepStation(-1));ui.next.addEventListener('click',()=>stepStation(1));
+  ui.play.addEventListener('click',()=>{if(isPlaying){ui.audio.pause();isPlaying=false;status('YAYIN DURAKLATILDI');syncUI();}else{resumePreparedPlayback();}});
+  ui.stop.addEventListener('click',()=>stopPlayback());
+  ui.volume.addEventListener('input',()=>{volume=Number(ui.volume.value)/100;muted=false;ui.audio.volume=volume;savePrefs();syncUI();});
+  ui.favorite.addEventListener('click',()=>{if(currentIndex<0)return;const id=stations[currentIndex].id;if(favorites.has(id))favorites.delete(id);else favorites.add(id);savePrefs();syncUI();});
+  ui.audio.addEventListener('playing',()=>{isPlaying=true;status('CANLI YAYIN · '+(currentIndex>=0?stations[currentIndex].name.toLocaleUpperCase('tr-TR'):''),'live');syncUI();});
+  ui.audio.addEventListener('waiting',()=>{if(isPlaying)status('YAYIN ÖNBELLEĞE ALINIYOR...');});
+  ui.audio.addEventListener('pause',()=>{if(isPlaying){isPlaying=false;syncUI();}});
+  ui.audio.addEventListener('error',()=>{if(currentIndex>=0&&streamReady){isPlaying=false;const mediaError=ui.audio.error;const code=mediaError?mediaError.code:0;const detail=code===2?'AĞ HATASI':code===3?'SES ÇÖZÜMLENEMEDİ':code===4?'TARAYICI BU SES KAYNAĞINI DESTEKLEMİYOR':'SUNUCUYA ERİŞİLEMİYOR';status('YAYIN AÇILAMADI · '+detail,'error');syncUI();}});
+  ui.root.addEventListener('click',e=>{if(e.target===ui.root)togglePanel(false);});
+  // While tuning the radio, WASD/arrow keys belong to the interface, not vehicle steering.
+  ui.root.addEventListener('keydown',e=>e.stopPropagation());
+  ui.root.addEventListener('keyup',e=>e.stopPropagation());
+  document.addEventListener('keydown',e=>{if(panelOpen&&e.code==='Escape'){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();togglePanel(false);}},true);
+  window.addEventListener('keydown',e=>{
+    if(e.repeat)return;
+    const target=e.target;const editing=target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+    if(editing)return;
+    if(e.code==='KeyR'){e.preventDefault();togglePanel();return;}
+    if(!panelOpen)return;
+    if(e.code==='BracketLeft'){e.preventDefault();stepStation(-1);}else if(e.code==='BracketRight'){e.preventDefault();stepStation(1);}else if(e.code==='Escape'){e.preventDefault();togglePanel(false);}
+  });
+  // Tie radio power to the game's ignition/start and menu actions; pause does not cut the broadcast.
+  const start=$('startBtn'),restart=$('restartBtn'),menu=$('menuBtn');
+  function powerOn(){ignition=true;syncUI();}
+  if(start)start.addEventListener('click',powerOn);
+  if(restart)restart.addEventListener('click',powerOn);
+  if(menu)menu.addEventListener('click',()=>{ignition=false;togglePanel(false);stopPlayback('KONTAK KAPALI · RADYO KAPANDI');syncUI();});
+  window.addEventListener('ridge-radio-screen-ready',drawCabinDisplay);
+  if(window.__RIDGE_RADIO_SCREEN__)drawCabinDisplay();
+  renderStations();syncUI();
+  // Preload HLS support while the game is idle, not after the user taps a station.
+  loadHls().catch(()=>{});
+  window.RIDGELINE_RADIO={open:()=>togglePanel(true),close:()=>togglePanel(false),play:playSelected,stop:stopPlayback,next:()=>stepStation(1),previous:()=>stepStation(-1),stations};
+})();
+</script>
+
+</body>
+</html>
