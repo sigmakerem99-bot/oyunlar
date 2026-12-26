@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hücre.io</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            box-sizing: border-box;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b1120;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+        .font-logo {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+        .hud-badge {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .skin-card {
+            transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .skin-card:hover {
+            transform: translateY(-2px);
+        }
+        .skin-card.selected {
+            border-color: #34d399;
+            background: rgba(16, 185, 129, 0.18);
+            box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.45), 0 8px 20px rgba(16, 185, 129, 0.25);
+        }
+        .btn-game {
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+        .btn-game:active {
+            transform: scale(0.94);
+        }
+        /* Dokunmatik kontrollerde tarayıcı hareketlerini ve seçimi engelle. */
+        #btnSplit, #btnEject, #btnBoost, #muteBtn {
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #touchJoystick {
+            position: fixed;
+            z-index: 18;
+            width: 136px;
+            height: 136px;
+            pointer-events: none;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(.92);
+            transition: opacity .12s ease, transform .12s ease;
+            filter: drop-shadow(0 12px 24px rgba(0,0,0,.28));
+        }
+        #touchJoystick.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        #touchJoystick .joystick-base {
+            position: absolute;
+            inset: 0;
+            border: 2px solid rgba(255,255,255,.38);
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 25%, rgba(148,163,184,.28), rgba(15,23,42,.68));
+            box-shadow: inset 0 3px 16px rgba(255,255,255,.08), 0 0 0 7px rgba(255,255,255,.035);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        #touchJoystick .joystick-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 54px;
+            height: 54px;
+            border: 2px solid rgba(255,255,255,.75);
+            border-radius: 50%;
+            background: linear-gradient(145deg, rgba(52,211,153,.96), rgba(13,148,136,.96));
+            box-shadow: 0 5px 18px rgba(16,185,129,.36), inset 0 2px 5px rgba(255,255,255,.35);
+            transform: translate(-50%, -50%);
+            will-change: transform;
+        }
+        @media (max-width: 520px) {
+            #hud .absolute.bottom-5.right-5 {
+                right: max(10px, env(safe-area-inset-right)) !important;
+                bottom: max(10px, env(safe-area-inset-bottom)) !important;
+                gap: 8px !important;
+            }
+            #btnBoost, #btnEject {
+                width: 58px !important;
+                height: 58px !important;
+                border-width: 3px !important;
+            }
+            #btnSplit {
+                width: 66px !important;
+                height: 66px !important;
+                border-width: 3px !important;
+            }
+            #btnBoost svg, #btnEject svg { width: 21px; height: 21px; }
+            #btnSplit svg { width: 24px; height: 24px; }
+            #btnBoost span, #btnEject span { font-size: 9px !important; }
+            #btnSplit span { font-size: 10px !important; }
+        }
+        @media (max-height: 520px) and (orientation: landscape) {
+            #hud .absolute.bottom-5.right-5 {
+                bottom: 8px !important;
+                right: 10px !important;
+                gap: 7px !important;
+            }
+            #btnBoost, #btnEject { width: 54px !important; height: 54px !important; }
+            #btnSplit { width: 60px !important; height: 60px !important; }
+            #hud .absolute.top-4.right-4 { transform: scale(.82); transform-origin: top right; }
+        }
+        .skin-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .skin-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Oyun Tuvali -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD (Oyun Sırasında Görünür) -->
+    <div id="hud" class="hidden pointer-events-none fixed inset-0 z-10">
+        <!-- Sol Üst: Mini Bilgi & Ses Butonu -->
+        <div class="pointer-events-auto absolute top-4 left-4 flex items-center gap-2">
+            <button id="muteBtn" title="Sesi Aç/Kapat" class="hud-badge btn-game w-10 h-10 rounded-xl flex items-center justify-center text-white/90 hover:text-emerald-300 shadow-lg">
+                <svg id="iconSoundOn" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <svg id="iconSoundOff" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            </button>
+            <div class="hidden sm:flex hud-badge rounded-xl px-3 py-2 text-white/90 text-xs font-medium items-center gap-3 shadow-lg">
+                <span><kbd class="bg-white/15 px-1.5 py-0.5 rounded font-bold text-emerald-300">Fare / Oklar</kbd> Hareket</span>
+                <span><kbd class="bg-white/15 px-1.5 py-0.5 rounded font-bold text-emerald-300">Boşluk</kbd> Bölün</span>
+                <span><kbd class="bg-white/15 px-1.5 py-0.5 rounded font-bold text-amber-300">W</kbd> Kütle At</span>
+                <span><kbd class="bg-white/15 px-1.5 py-0.5 rounded font-bold text-cyan-300">Shift / Sağ tık</kbd> Hızlan</span>
+            </div>
+        </div>
+
+        <!-- Sağ Üst: Liderlik Tablosu -->
+        <div class="hud-badge absolute top-4 right-4 w-48 sm:w-56 rounded-2xl p-3.5 text-white shadow-xl">
+            <h3 class="text-center font-bold text-xs sm:text-sm tracking-wider uppercase text-emerald-300 border-b border-white/15 pb-1.5 mb-2">Liderlik Tablosu</h3>
+            <ol id="leaderboardList" class="text-xs sm:text-sm space-y-1 font-medium"></ol>
+        </div>
+
+        <!-- Sol Alt: Skor / Kütle + Mini Harita -->
+        <div class="absolute bottom-4 left-4 flex items-end gap-3">
+            <div class="hud-badge rounded-2xl px-4 py-2.5 text-white shadow-xl flex flex-col gap-0.5">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Kütle</div>
+                <div id="scoreDisplay" class="text-2xl sm:text-3xl font-extrabold font-logo leading-none text-emerald-300">25</div>
+            </div>
+            <canvas id="minimapCanvas" width="120" height="120" class="hidden sm:block rounded-2xl border border-white/15 shadow-xl bg-slate-950/75"></canvas>
+        </div>
+
+        <!-- Mobil / Dokunmatik Kontroller (Sağ Alt) -->
+        <div class="pointer-events-auto absolute bottom-5 right-5 flex items-center gap-2.5 sm:gap-4">
+            <button id="btnBoost" class="btn-game w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white font-bold shadow-xl border-4 border-white/30 flex flex-col items-center justify-center leading-tight">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span class="text-[10px] font-bold mt-0.5">Hızlan</span>
+            </button>
+            <button id="btnEject" class="btn-game w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 text-white font-bold shadow-xl border-4 border-white/30 flex flex-col items-center justify-center leading-tight">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+                <span class="text-[10px] font-bold mt-0.5">Kütle At</span>
+            </button>
+            <button id="btnSplit" class="btn-game w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 text-white font-bold shadow-xl border-4 border-white/30 flex flex-col items-center justify-center leading-tight">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>
+                <span class="text-[11px] font-bold mt-0.5">Bölün</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobilde parmağın başladığı noktada beliren sanal joystick -->
+    <div id="touchJoystick" aria-hidden="true">
+        <div class="joystick-base"></div>
+        <div id="touchJoystickKnob" class="joystick-knob"></div>
+    </div>
+
+    <!-- Başlangıç Ekranı -->
+    <div id="startScreen" class="fixed inset-0 z-20 flex items-center justify-center p-3 sm:p-4 bg-slate-950/45 backdrop-blur-[4px]">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-7 text-center text-white">
+            <div class="flex items-center justify-center gap-2 mb-1">
+                <h1 class="font-logo text-4xl sm:text-5xl font-bold tracking-tight">Hücre<span class="text-emerald-400">.io</span></h1>
+            </div>
+            <p class="text-slate-300 text-xs sm:text-sm mb-5 font-medium">Jölemsi fizikle ezil, skinini seç ve liderliğe yüksel!</p>
+
+            <div class="space-y-4">
+                <!-- İsim Girişi -->
+                <div class="text-left">
+                    <label for="playerNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5 ml-1">İsim</label>
+                    <input type="text" id="playerNameInput" maxlength="16" placeholder="Oyuncu adını yaz..." class="w-full px-4 py-3 rounded-2xl border border-white/15 bg-slate-900/80 focus:border-emerald-400 focus:outline-none text-white font-semibold text-center text-base transition shadow-inner placeholder-slate-500">
+                </div>
+
+                <!-- Skin Seçici -->
+                <div class="text-left">
+                    <div class="flex items-center justify-between mb-1.5 ml-1">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Skin Seç</span>
+                        <span id="selectedSkinLabel" class="text-[11px] font-bold text-emerald-400">Klasik</span>
+                    </div>
+                    <div id="skinPicker" class="skin-scroll grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+                </div>
+
+                <button id="playBtn" class="btn-game w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:brightness-110 text-white font-extrabold text-xl shadow-lg shadow-emerald-500/30 tracking-wide mt-1">
+                    OYNA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Oyun Bitti Ekranı -->
+    <div id="gameOverScreen" class="hidden fixed inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[5px]">
+        <div class="glass-panel w-full max-w-sm rounded-3xl p-6 sm:p-7 text-center text-white">
+            <div class="text-rose-400 font-logo text-3xl sm:text-4xl font-bold mb-1">Oyun Bitti!</div>
+            <p class="text-slate-300 text-xs sm:text-sm font-medium mb-5">Başka bir hücre tarafından yutuldun.</p>
+
+            <div class="grid grid-cols-3 gap-2.5 mb-5">
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Son Skor</div>
+                    <div id="statFinalScore" class="text-lg font-extrabold text-emerald-300 font-logo">0</div>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">En Yüksek Kütle</div>
+                    <div id="statMaxMass" class="text-lg font-extrabold text-amber-300 font-logo">0</div>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Yenilen Hücre</div>
+                    <div id="statEaten" class="text-lg font-extrabold text-cyan-300 font-logo">0</div>
+                </div>
+            </div>
+
+            <!-- İsim Değiştirme -->
+            <div class="mb-4 text-left">
+                <label for="gameOverNameInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 ml-1">İsim</label>
+                <input type="text" id="gameOverNameInput" maxlength="16" placeholder="Oyuncu adını yaz..." class="w-full px-3.5 py-2.5 rounded-2xl border border-white/15 bg-slate-900/80 focus:border-emerald-400 focus:outline-none text-white font-semibold text-center text-sm transition">
+            </div>
+
+            <div class="flex gap-2.5">
+                <button id="backToMenuBtn" class="btn-game flex-1 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-sm">
+                    Skin Seç
+                </button>
+                <button id="restartBtn" class="btn-game flex-[1.6] py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-white font-bold text-base shadow-lg shadow-emerald-500/30">
+                    Tekrar Oyna
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Hücre.io - Jölemsi Soft-Body Fizik, 12 Skin & İsim Değiştirme Sistemi
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const mCtx = minimapCanvas.getContext('2d');
+
+        // Arayüz Elemanları
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const hud = document.getElementById('hud');
+        const playerNameInput = document.getElementById('playerNameInput');
+        const gameOverNameInput = document.getElementById('gameOverNameInput');
+        const skinPicker = document.getElementById('skinPicker');
+        const selectedSkinLabel = document.getElementById('selectedSkinLabel');
+        const playBtn = document.getElementById('playBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const backToMenuBtn = document.getElementById('backToMenuBtn');
+        const btnSplit = document.getElementById('btnSplit');
+        const btnEject = document.getElementById('btnEject');
+        const btnBoost = document.getElementById('btnBoost');
+        const muteBtn = document.getElementById('muteBtn');
+        const iconSoundOn = document.getElementById('iconSoundOn');
+        const iconSoundOff = document.getElementById('iconSoundOff');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const leaderboardList = document.getElementById('leaderboardList');
+        const statFinalScore = document.getElementById('statFinalScore');
+        const statMaxMass = document.getElementById('statMaxMass');
+        const statEaten = document.getElementById('statEaten');
+
+        // Oyun Sabitleri
+        const WORLD_SIZE = 3200;
+        const PELLET_COUNT = 520;
+        const BOT_COUNT = 22;
+        const VIRUS_COUNT = 18;
+        const MIN_SPLIT_MASS = 35;
+        const MIN_EJECT_MASS = 30;
+        const EJECT_MASS_VALUE = 12;
+        const MAX_CELLS_PER_PLAYER = 16;
+        const MERGE_BASE_TIME = 4800;
+        const BOOST_MIN_MASS = 25;
+        const BOOST_SPEED_MULT = 1.9;
+        const BOOST_MASS_COST_PER_SEC = 7.5;
+        const VERTEX_COUNT = 28;
+
+        const LS_NAME_KEY = 'hucre_io_player_name';
+        const LS_SKIN_KEY = 'hucre_io_player_skin';
+
+        const BOT_NAMES = [
+            'Kral', 'Gölge', 'Aslan', 'Fırtına', 'Zehir', 'Buzul', 'Yıldırım',
+            'Kaptan', 'Efsane', 'Avcı', 'Kasırga', 'Çelik', 'Pars', 'Anka',
+            'Bora', 'Maviş', 'Duman', 'Ateş', 'Poyraz', 'Kartal', 'Kurt', 'Şimşek'
+        ];
+
+        // Ses Efektleri (Web Audio API)
+        let soundMuted = false;
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function playSound(type) {
+            if (soundMuted || !audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'eat') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520 + Math.random() * 140, now);
+                    osc.frequency.exponentialRampToValueAtTime(860, now + 0.06);
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                    osc.start(now);
+                    osc.stop(now + 0.075);
+                } else if (type === 'split') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(280, now);
+                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.2);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.23);
+                } else if (type === 'eject') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(180, now + 0.09);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.11);
+                } else if (type === 'burst') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.exponentialRampToValueAtTime(55, now + 0.28);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.31);
+                }
+            } catch (err) { /* sessizce geç */ }
+        }
+
+        muteBtn.addEventListener('click', () => {
+            soundMuted = !soundMuted;
+            iconSoundOn.classList.toggle('hidden', soundMuted);
+            iconSoundOff.classList.toggle('hidden', !soundMuted);
+        });
+
+        // 12 El Çizimi Canvas Skin Tanımı
+        const SKINS = [
+            { id: 'klasik', name: 'Klasik', color: '#10b981', border: '#047857' },
+            { id: 'karpuz', name: 'Karpuz', color: '#ef4444', border: '#15803d' },
+            { id: 'dunya', name: 'Dünya', color: '#2563eb', border: '#1e3a8a' },
+            { id: 'ates', name: 'Ateş', color: '#f97316', border: '#b91c1c' },
+            { id: 'galaksi', name: 'Galaksi', color: '#312e81', border: '#7c3aed' },
+            { id: 'kedi', name: 'Kedi', color: '#fde68a', border: '#d97706' },
+            { id: 'korsan', name: 'Korsan', color: '#1e293b', border: '#f8fafc' },
+            { id: 'altin', name: 'Altın', color: '#facc15', border: '#b45309' },
+            { id: 'donut', name: 'Donut', color: '#f472b6', border: '#d97706' },
+            { id: 'turk', name: 'Türk Bayrağı', color: '#e30a17', border: '#991b1b' },
+            { id: 'buz', name: 'Buz', color: '#38bdf8', border: '#0284c7' },
+            { id: 'siber', name: 'Siber', color: '#0f172a', border: '#22d3ee' }
+        ];
+
+        function drawSkinArtwork(cCtx, skinId, r) {
+            switch (skinId) {
+                case 'klasik': {
+                    const grad = cCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+                    grad.addColorStop(0, '#6ee7b7');
+                    grad.addColorStop(0.55, '#10b981');
+                    grad.addColorStop(1, '#047857');
+                    cCtx.fillStyle = grad;
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    break;
+                }
+                case 'karpuz': {
+                    cCtx.fillStyle = '#16a34a';
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.beginPath();
+                    cCtx.arc(0, 0, r * 0.86, 0, Math.PI * 2);
+                    cCtx.fillStyle = '#bbf7d0';
+                    cCtx.fill();
+                    cCtx.beginPath();
+                    cCtx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+                    cCtx.fillStyle = '#ef4444';
+                    cCtx.fill();
+                    cCtx.fillStyle = '#1e293b';
+                    for (let i = 0; i < 8; i++) {
+                        const a = (Math.PI * 2 * i) / 8;
+                        cCtx.save();
+                        cCtx.rotate(a);
+                        cCtx.beginPath();
+                        cCtx.ellipse(r * 0.42, 0, r * 0.08, r * 0.045, 0, 0, Math.PI * 2);
+                        cCtx.fill();
+                        cCtx.restore();
+                    }
+                    break;
+                }
+                case 'dunya': {
+                    const grad = cCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+                    grad.addColorStop(0, '#60a5fa');
+                    grad.addColorStop(1, '#1d4ed8');
+                    cCtx.fillStyle = grad;
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.fillStyle = '#22c55e';
+                    cCtx.beginPath();
+                    cCtx.ellipse(-r * 0.35, -r * 0.15, r * 0.35, r * 0.28, -0.4, 0, Math.PI * 2);
+                    cCtx.ellipse(r * 0.28, -r * 0.22, r * 0.42, r * 0.26, 0.3, 0, Math.PI * 2);
+                    cCtx.ellipse(r * 0.15, r * 0.38, r * 0.25, r * 0.2, 0.2, 0, Math.PI * 2);
+                    cCtx.fill();
+                    cCtx.fillStyle = 'rgba(255,255,255,0.45)';
+                    cCtx.beginPath();
+                    cCtx.ellipse(-r * 0.2, -r * 0.55, r * 0.35, r * 0.09, 0.1, 0, Math.PI * 2);
+                    cCtx.ellipse(r * 0.3, r * 0.1, r * 0.3, r * 0.08, -0.15, 0, Math.PI * 2);
+                    cCtx.fill();
+                    break;
+                }
+                case 'ates': {
+                    const grad = cCtx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+                    grad.addColorStop(0, '#fef08a');
+                    grad.addColorStop(0.45, '#f97316');
+                    grad.addColorStop(0.85, '#dc2626');
+                    grad.addColorStop(1, '#7f1d1d');
+                    cCtx.fillStyle = grad;
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.strokeStyle = 'rgba(254, 240, 138, 0.65)';
+                    cCtx.lineWidth = Math.max(2, r * 0.07);
+                    cCtx.beginPath();
+                    cCtx.moveTo(-r * 0.6, -r * 0.4);
+                    cCtx.quadraticCurveTo(0, r * 0.1, r * 0.5, -r * 0.5);
+                    cCtx.moveTo(-r * 0.5, r * 0.5);
+                    cCtx.quadraticCurveTo(r * 0.1, 0, r * 0.65, r * 0.35);
+                    cCtx.stroke();
+                    break;
+                }
+                case 'galaksi': {
+                    const grad = cCtx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r);
+                    grad.addColorStop(0, '#a855f7');
+                    grad.addColorStop(0.45, '#3b0764');
+                    grad.addColorStop(1, '#0f172a');
+                    cCtx.fillStyle = grad;
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+                    cCtx.lineWidth = r * 0.35;
+                    cCtx.beginPath();
+                    cCtx.arc(0, 0, r * 0.55, -0.8, 1.5);
+                    cCtx.stroke();
+                    const stars = [[-0.5, -0.4], [0.4, -0.5], [-0.2, 0.5], [0.55, 0.2], [0.1, -0.15], [-0.6, 0.2], [0.25, 0.6]];
+                    cCtx.fillStyle = '#ffffff';
+                    for (const [sx, sy] of stars) {
+                        cCtx.beginPath();
+                        cCtx.arc(sx * r, sy * r, Math.max(1.5, r * 0.055), 0, Math.PI * 2);
+                        cCtx.fill();
+                    }
+                    break;
+                }
+                case 'kedi': {
+                    cCtx.fillStyle = '#fde68a';
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.fillStyle = '#f59e0b';
+                    cCtx.beginPath();
+                    cCtx.moveTo(-r * 0.65, -r * 0.35);
+                    cCtx.lineTo(-r * 0.38, -r * 0.85);
+                    cCtx.lineTo(-r * 0.12, -r * 0.45);
+                    cCtx.closePath();
+                    cCtx.fill();
+                    cCtx.beginPath();
+                    cCtx.moveTo(r * 0.65, -r * 0.35);
+                    cCtx.lineTo(r * 0.38, -r * 0.85);
+                    cCtx.lineTo(r * 0.12, -r * 0.45);
+                    cCtx.closePath();
+                    cCtx.fill();
+                    cCtx.fillStyle = '#1e293b';
+                    cCtx.beginPath();
+                    cCtx.arc(-r * 0.28, -r * 0.05, r * 0.11, 0, Math.PI * 2);
+                    cCtx.arc(r * 0.28, -r * 0.05, r * 0.11, 0, Math.PI * 2);
+                    cCtx.fill();
+                    cCtx.fillStyle = '#ffffff';
+                    cCtx.beginPath();
+                    cCtx.arc(-r * 0.31, -r * 0.09, r * 0.04, 0, Math.PI * 2);
+                    cCtx.arc(r * 0.25, -r * 0.09, r * 0.04, 0, Math.PI * 2);
+                    cCtx.fill();
+                    cCtx.fillStyle = '#f43f5e';
+                    cCtx.beginPath();
+                    cCtx.arc(0, r * 0.14, r * 0.075, 0, Math.PI * 2);
+                    cCtx.fill();
+                    cCtx.strokeStyle = '#78350f';
+                    cCtx.lineWidth = Math.max(1.5, r * 0.045);
+                    cCtx.beginPath();
+                    cCtx.moveTo(-r * 0.35, r * 0.18); cCtx.lineTo(-r * 0.72, r * 0.12);
+                    cCtx.moveTo(-r * 0.35, r * 0.26); cCtx.lineTo(-r * 0.72, r * 0.3);
+                    cCtx.moveTo(r * 0.35, r * 0.18); cCtx.lineTo(r * 0.72, r * 0.12);
+                    cCtx.moveTo(r * 0.35, r * 0.26); cCtx.lineTo(r * 0.72, r * 0.3);
+                    cCtx.stroke();
+                    break;
+                }
+                case 'korsan': {
+                    cCtx.fillStyle = '#1e293b';
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.fillStyle = '#dc2626';
+                    cCtx.fillRect(-r * 1.2, -r * 1.1, r * 2.4, r * 0.68);
+                    cCtx.fillStyle = 'rgba(255,255,255,0.6)';
+                    for (let x = -0.7; x <= 0.7; x += 0.35) {
+                        cCtx.beginPath();
+                        cCtx.arc(x * r, -r * 0.65, r * 0.06, 0, Math.PI * 2);
+                        cCtx.fill();
+                    }
+                    cCtx.strokeStyle = '#020617';
+                    cCtx.lineWidth = r * 0.1;
+                    cCtx.beginPath();
+                    cCtx.moveTo(-r, -r * 0.15);
+                    cCtx.lineTo(r, r * 0.25);
+                    cCtx.stroke();
+                    cCtx.fillStyle = '#020617';
+                    cCtx.beginPath();
+                    cCtx.arc(-r * 0.28, r * 0.05, r * 0.22, 0, Math.PI * 2);
+                    cCtx.fill();
+                    cCtx.fillStyle = '#ffffff';
+                    cCtx.beginPath();
+                    cCtx.arc(r * 0.3, r * 0.05, r * 0.14, 0, Math.PI * 2);
+                    cCtx.fill();
+                    cCtx.fillStyle = '#020617';
+                    cCtx.beginPath();
+                    cCtx.arc(r * 0.3, r * 0.05, r * 0.07, 0, Math.PI * 2);
+                    cCtx.fill();
+                    break;
+                }
+                case 'altin': {
+                    const grad = cCtx.createLinearGradient(-r, -r, r, r);
+                    grad.addColorStop(0, '#fef08a');
+                    grad.addColorStop(0.5, '#eab308');
+                    grad.addColorStop(1, '#a16207');
+                    cCtx.fillStyle = grad;
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.fillStyle = '#fffbeb';
+                    cCtx.strokeStyle = '#92400e';
+                    cCtx.lineWidth = Math.max(1.5, r * 0.05);
+                    cCtx.beginPath();
+                    cCtx.moveTo(-r * 0.48, r * 0.22);
+                    cCtx.lineTo(-r * 0.54, -r * 0.25);
+                    cCtx.lineTo(-r * 0.2, 0);
+                    cCtx.lineTo(0, -r * 0.38);
+                    cCtx.lineTo(r * 0.2, 0);
+                    cCtx.lineTo(r * 0.54, -r * 0.25);
+                    cCtx.lineTo(r * 0.48, r * 0.22);
+                    cCtx.closePath();
+                    cCtx.fill();
+                    cCtx.stroke();
+                    break;
+                }
+                case 'donut': {
+                    cCtx.fillStyle = '#d97706';
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.beginPath();
+                    cCtx.arc(0, 0, r * 0.84, 0, Math.PI * 2);
+                    cCtx.fillStyle = '#f472b6';
+                    cCtx.fill();
+                    const sprinkles = [
+                        [-0.5, -0.3, '#fef08a', 0.4], [0.4, -0.45, '#38bdf8', -0.6],
+                        [0.55, 0.15, '#ffffff', 1.1], [-0.35, 0.5, '#4ade80', 0.2],
+                        [0.15, 0.58, '#fef08a', -0.4], [-0.15, -0.58, '#a78bfa', 0.8]
+                    ];
+                    cCtx.lineWidth = Math.max(2, r * 0.09);
+                    cCtx.lineCap = 'round';
+                    for (const [sx, sy, col, rot] of sprinkles) {
+                        cCtx.save();
+                        cCtx.translate(sx * r, sy * r);
+                        cCtx.rotate(rot);
+                        cCtx.strokeStyle = col;
+                        cCtx.beginPath();
+                        cCtx.moveTo(-r * 0.1, 0);
+                        cCtx.lineTo(r * 0.1, 0);
+                        cCtx.stroke();
+                        cCtx.restore();
+                    }
+                    cCtx.beginPath();
+                    cCtx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+                    cCtx.fillStyle = '#78350f';
+                    cCtx.fill();
+                    break;
+                }
+                case 'turk': {
+                    cCtx.fillStyle = '#e30a17';
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.fillStyle = '#ffffff';
+                    cCtx.beginPath();
+                    cCtx.arc(-r * 0.12, 0, r * 0.44, 0, Math.PI * 2);
+                    cCtx.fill();
+                    cCtx.fillStyle = '#e30a17';
+                    cCtx.beginPath();
+                    cCtx.arc(0.02 * r, 0, r * 0.35, 0, Math.PI * 2);
+                    cCtx.fill();
+                    cCtx.fillStyle = '#ffffff';
+                    cCtx.save();
+                    cCtx.translate(r * 0.38, 0);
+                    cCtx.rotate(-0.3);
+                    cCtx.beginPath();
+                    for (let i = 0; i < 5; i++) {
+                        const outerA = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+                        const innerA = outerA + Math.PI / 5;
+                        const ox = Math.cos(outerA) * r * 0.21;
+                        const oy = Math.sin(outerA) * r * 0.21;
+                        const ix = Math.cos(innerA) * r * 0.085;
+                        const iy = Math.sin(innerA) * r * 0.085;
+                        if (i === 0) cCtx.moveTo(ox, oy);
+                        else cCtx.lineTo(ox, oy);
+                        cCtx.lineTo(ix, iy);
+                    }
+                    cCtx.closePath();
+                    cCtx.fill();
+                    cCtx.restore();
+                    break;
+                }
+                case 'buz': {
+                    const grad = cCtx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+                    grad.addColorStop(0, '#e0f2fe');
+                    grad.addColorStop(0.5, '#38bdf8');
+                    grad.addColorStop(1, '#0369a1');
+                    cCtx.fillStyle = grad;
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.strokeStyle = 'rgba(255,255,255,0.85)';
+                    cCtx.lineWidth = Math.max(2, r * 0.065);
+                    for (let i = 0; i < 6; i++) {
+                        cCtx.save();
+                        cCtx.rotate((Math.PI / 3) * i);
+                        cCtx.beginPath();
+                        cCtx.moveTo(0, 0);
+                        cCtx.lineTo(0, -r * 0.68);
+                        cCtx.moveTo(0, -r * 0.42);
+                        cCtx.lineTo(-r * 0.18, -r * 0.56);
+                        cCtx.moveTo(0, -r * 0.42);
+                        cCtx.lineTo(r * 0.18, -r * 0.56);
+                        cCtx.stroke();
+                        cCtx.restore();
+                    }
+                    break;
+                }
+                case 'siber': {
+                    cCtx.fillStyle = '#0f172a';
+                    cCtx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+                    cCtx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
+                    cCtx.lineWidth = Math.max(1, r * 0.045);
+                    const step = r * 0.35;
+                    for (let g = -r; g <= r; g += step) {
+                        cCtx.beginPath();
+                        cCtx.moveTo(g, -r); cCtx.lineTo(g, r);
+                        cCtx.moveTo(-r, g); cCtx.lineTo(r, g);
+                        cCtx.stroke();
+                    }
+                    cCtx.strokeStyle = '#f43f5e';
+                    cCtx.lineWidth = Math.max(2, r * 0.08);
+                    cCtx.beginPath();
+                    cCtx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+                    cCtx.stroke();
+                    break;
+                }
+            }
+        }
+
+        let selectedSkinId = localStorage.getItem(LS_SKIN_KEY) || 'klasik';
+        if (!SKINS.some(s => s.id === selectedSkinId)) selectedSkinId = 'klasik';
+
+        const savedName = localStorage.getItem(LS_NAME_KEY) || '';
+        playerNameInput.value = savedName;
+        gameOverNameInput.value = savedName;
+
+        function getSkinObj(id) {
+            return SKINS.find(s => s.id === id) || SKINS[0];
+        }
+
+        function buildSkinPicker() {
+            skinPicker.innerHTML = '';
+            SKINS.forEach(skin => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `skin-card flex flex-col items-center gap-1 p-1.5 rounded-2xl border border-white/10 bg-white/5 ${skin.id === selectedSkinId ? 'selected' : ''}`;
+                card.dataset.skinId = skin.id;
+
+                const thumb = document.createElement('canvas');
+                thumb.width = 72;
+                thumb.height = 72;
+                thumb.className = 'w-12 h-12 rounded-full';
+                const tCtx = thumb.getContext('2d');
+                tCtx.save();
+                tCtx.translate(36, 36);
+                tCtx.beginPath();
+                tCtx.arc(0, 0, 32, 0, Math.PI * 2);
+                tCtx.clip();
+                drawSkinArtwork(tCtx, skin.id, 32);
+                tCtx.restore();
+                tCtx.beginPath();
+                tCtx.arc(36, 36, 32, 0, Math.PI * 2);
+                tCtx.lineWidth = 4;
+                tCtx.strokeStyle = skin.border;
+                tCtx.stroke();
+
+                const label = document.createElement('span');
+                label.className = 'text-[10px] font-bold text-slate-200 truncate w-full text-center';
+                label.textContent = skin.name;
+
+                card.appendChild(thumb);
+                card.appendChild(label);
+                card.addEventListener('click', () => {
+                    selectedSkinId = skin.id;
+                    localStorage.setItem(LS_SKIN_KEY, skin.id);
+                    selectedSkinLabel.textContent = skin.name;
+                    document.querySelectorAll('.skin-card').forEach(el => {
+                        el.classList.toggle('selected', el.dataset.skinId === skin.id);
+                    });
+                });
+                skinPicker.appendChild(card);
+            });
+            selectedSkinLabel.textContent = getSkinObj(selectedSkinId).name;
+        }
+        buildSkinPicker();
+
+        // Oyun Durumu
+        let isPlaying = false;
+        let lastTime = 0;
+        let pellets = [];
+        let viruses = [];
+        let ejectedMasses = [];
+        let particles = [];
+        let players = [];
+        let mainPlayer = null;
+        let leaderboardTimer = 0;
+
+        let maxMassReached = 0;
+        let finalScoreValue = 0;
+        let cellsEatenCount = 0;
+
+        const camera = {
+            x: WORLD_SIZE / 2,
+            y: WORLD_SIZE / 2,
+            zoom: 1,
+            targetZoom: 1
+        };
+
+        const input = {
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+            boost: false,
+            boostKey: false,
+            boostButton: false,
+            keyX: 0,
+            keyY: 0,
+            joystickActive: false,
+            joystickPointerId: null,
+            joystickOriginX: 0,
+            joystickOriginY: 0,
+            stickX: 0,
+            stickY: 0
+        };
+        const touchJoystick = document.getElementById('touchJoystick');
+        const touchJoystickKnob = document.getElementById('touchJoystickKnob');
+        const JOYSTICK_RADIUS = 54;
+        const JOYSTICK_DEADZONE = 7;
+        const CONTROL_AIM_DISTANCE = 720;
+        let screenShake = 0;
+
+        function syncBoostState() {
+            input.boost = input.boostKey || input.boostButton;
+        }
+
+        function resizeCanvas() {
+            // Çok yüksek DPR değerlerini sınırlayarak tablet/telefon performansını koru.
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.round(window.innerWidth * dpr);
+            canvas.height = Math.round(window.innerHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Fare, klavye ve joystick için tek bir hedef hesaplama noktası.
+        function getAimWorldPoint() {
+            let dx = input.x - window.innerWidth / 2;
+            let dy = input.y - window.innerHeight / 2;
+
+            if (input.joystickActive) {
+                dx = input.stickX * CONTROL_AIM_DISTANCE;
+                dy = input.stickY * CONTROL_AIM_DISTANCE;
+            } else if (input.keyX !== 0 || input.keyY !== 0) {
+                dx = input.keyX * CONTROL_AIM_DISTANCE;
+                dy = input.keyY * CONTROL_AIM_DISTANCE;
+            }
+
+            return {
+                x: camera.x + dx / camera.zoom,
+                y: camera.y + dy / camera.zoom
+            };
+        }
+
+        function updateJoystickVisual(dx, dy) {
+            touchJoystick.style.left = `${input.joystickOriginX}px`;
+            touchJoystick.style.top = `${input.joystickOriginY}px`;
+            touchJoystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        }
+
+        function stopJoystick(pointerId = null) {
+            if (pointerId !== null && input.joystickPointerId !== pointerId) return;
+            input.joystickActive = false;
+            input.joystickPointerId = null;
+            input.stickX = 0;
+            input.stickY = 0;
+            touchJoystick.classList.remove('active');
+            touchJoystickKnob.style.transform = 'translate(-50%, -50%)';
+        }
+
+        const massToRadius = (mass) => Math.sqrt(mass) * 4.6 + 9;
+        const randomRange = (min, max) => Math.random() * (max - min) + min;
+        const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+
+        function createCellObj(x, y, mass, vx = 0, vy = 0, mergeTime = 0) {
+            const radius = massToRadius(mass);
+            const points = [];
+            for (let i = 0; i < VERTEX_COUNT; i++) {
+                points.push({ rOffset: 0, vr: 0 });
+            }
+            return { x, y, vx, vy, mass, radius, mergeTime, points };
+        }
+
+        function impulseCell(cell, angle, force) {
+            for (let i = 0; i < VERTEX_COUNT; i++) {
+                const va = (Math.PI * 2 * i) / VERTEX_COUNT;
+                const diff = Math.cos(va - angle);
+                if (diff > 0.2) {
+                    cell.points[i].vr += force * Math.pow(diff, 2);
+                }
+            }
+        }
+
+        function wobbleCell(cell, strength) {
+            for (let i = 0; i < VERTEX_COUNT; i++) {
+                cell.points[i].vr += Math.sin(i * 1.7 + Math.random()) * strength;
+            }
+        }
+
+        function spawnParticles(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const spd = randomRange(1.5, 6);
+                particles.push({
+                    x, y,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    life: 1,
+                    size: randomRange(3, 6.5),
+                    color
+                });
+            }
+        }
+
+        function createPellet() {
+            return {
+                x: randomRange(40, WORLD_SIZE - 40),
+                y: randomRange(40, WORLD_SIZE - 40),
+                mass: randomRange(1.1, 2.3),
+                color: `hsl(${Math.floor(Math.random() * 360)}, 88%, 62%)`
+            };
+        }
+
+        function createVirus() {
+            return {
+                x: randomRange(160, WORLD_SIZE - 160),
+                y: randomRange(160, WORLD_SIZE - 160),
+                mass: 100,
+                radius: massToRadius(100)
+            };
+        }
+
+        function createPlayer(name, skinId, isBot = false) {
+            const skin = getSkinObj(skinId);
+            const startMass = isBot ? randomRange(22, 65) : 28;
+            const startX = randomRange(220, WORLD_SIZE - 220);
+            const startY = randomRange(220, WORLD_SIZE - 220);
+            return {
+                id: Math.random().toString(36).substr(2, 9),
+                name,
+                skinId: skin.id,
+                color: skin.color,
+                borderColor: skin.border,
+                isBot,
+                cells: [createCellObj(startX, startY, startMass)],
+                aiTarget: { x: startX, y: startY },
+                aiTimer: 0
+            };
+        }
+
+        function getPlayerTotalMass(p) {
+            return p.cells.reduce((sum, c) => sum + c.mass, 0);
+        }
+
+        function getPlayerCenter(p) {
+            if (p.cells.length === 0) return { x: camera.x, y: camera.y };
+            let totalMass = 0, sumX = 0, sumY = 0;
+            for (const c of p.cells) {
+                sumX += c.x * c.mass;
+                sumY += c.y * c.mass;
+                totalMass += c.mass;
+            }
+            return { x: sumX / totalMass, y: sumY / totalMass };
+        }
+
+        function splitPlayer(p, dirX, dirY) {
+            const newCells = [];
+            const now = performance.now();
+            let didSplit = false;
+            for (const c of p.cells) {
+                if (c.mass >= MIN_SPLIT_MASS && p.cells.length + newCells.length < MAX_CELLS_PER_PLAYER) {
+                    const halfMass = c.mass / 2;
+                    c.mass = halfMass;
+                    c.radius = massToRadius(halfMass);
+                    const mergeDelay = now + MERGE_BASE_TIME + Math.min(2200, halfMass * 8);
+                    c.mergeTime = mergeDelay;
+
+                    const angle = Math.atan2(dirY, dirX);
+                    const boost = Math.min(28, 17 + halfMass * 0.08);
+                    const nc = createCellObj(
+                        c.x + Math.cos(angle) * c.radius * 0.65,
+                        c.y + Math.sin(angle) * c.radius * 0.65,
+                        halfMass,
+                        Math.cos(angle) * boost,
+                        Math.sin(angle) * boost,
+                        mergeDelay
+                    );
+                    impulseCell(c, angle, -10);
+                    impulseCell(nc, angle + Math.PI, -12);
+                    wobbleCell(nc, 6);
+                    newCells.push(nc);
+                    didSplit = true;
+                }
+            }
+            p.cells.push(...newCells);
+            if (didSplit && !p.isBot) playSound('split');
+        }
+
+        function ejectMass(p, dirX, dirY) {
+            const angle = Math.atan2(dirY, dirX);
+            let didEject = false;
+            for (const c of p.cells) {
+                if (c.mass >= MIN_EJECT_MASS) {
+                    c.mass -= EJECT_MASS_VALUE;
+                    c.radius = massToRadius(c.mass);
+                    impulseCell(c, angle, -7);
+                    ejectedMasses.push({
+                        x: c.x + Math.cos(angle) * (c.radius + 8),
+                        y: c.y + Math.sin(angle) * (c.radius + 8),
+                        vx: Math.cos(angle) * 20,
+                        vy: Math.sin(angle) * 20,
+                        mass: EJECT_MASS_VALUE * 0.9,
+                        radius: massToRadius(EJECT_MASS_VALUE * 0.9),
+                        color: p.color,
+                        ownerId: p.id,
+                        spawnTime: performance.now()
+                    });
+                    didEject = true;
+                }
+            }
+            if (didEject && !p.isBot) playSound('eject');
+        }
+
+        function explodeCell(p, cell) {
+            const now = performance.now();
+            const pieces = Math.min(MAX_CELLS_PER_PLAYER - p.cells.length + 1, Math.max(4, Math.min(7, Math.floor(cell.mass / 16))));
+            if (pieces <= 1) return;
+            const pieceMass = Math.max(8, cell.mass / pieces);
+            cell.mass = pieceMass;
+            cell.radius = massToRadius(pieceMass);
+            cell.mergeTime = now + MERGE_BASE_TIME + 1200;
+            wobbleCell(cell, 13);
+
+            for (let i = 1; i < pieces; i++) {
+                const angle = (Math.PI * 2 * i) / pieces + randomRange(-0.2, 0.2);
+                const nc = createCellObj(
+                    cell.x + Math.cos(angle) * 18,
+                    cell.y + Math.sin(angle) * 18,
+                    pieceMass,
+                    Math.cos(angle) * 24,
+                    Math.sin(angle) * 24,
+                    cell.mergeTime
+                );
+                wobbleCell(nc, 14);
+                p.cells.push(nc);
+            }
+            spawnParticles(cell.x, cell.y, '#34d399', 22);
+            spawnParticles(cell.x, cell.y, p.color, 12);
+            if (!p.isBot) {
+                screenShake = 14;
+                playSound('burst');
+            }
+        }
+
+        function updateSoftBody(cell, moveDx, moveDy) {
+            const springK = 0.22;
+            const neighborK = 0.18;
+            const damping = 0.78;
+            const maxDeform = cell.radius * 0.48;
+            const speedAngle = Math.atan2(moveDy, moveDx);
+            const speedMag = Math.min(1, Math.hypot(moveDx, moveDy) / 6);
+
+            for (let i = 0; i < VERTEX_COUNT; i++) {
+                const pt = cell.points[i];
+                const va = (Math.PI * 2 * i) / VERTEX_COUNT;
+
+                let targetOffset = Math.cos(2 * (va - speedAngle)) * (cell.radius * 0.055 * speedMag);
+
+                const vxPos = cell.x + Math.cos(va) * (cell.radius + targetOffset);
+                const vyPos = cell.y + Math.sin(va) * (cell.radius + targetOffset);
+                if (vxPos < 0) targetOffset += (0 - vxPos) * Math.cos(va);
+                if (vxPos > WORLD_SIZE) targetOffset -= (vxPos - WORLD_SIZE) * Math.cos(va);
+                if (vyPos < 0) targetOffset += (0 - vyPos) * Math.sin(va);
+                if (vyPos > WORLD_SIZE) targetOffset -= (vyPos - WORLD_SIZE) * Math.sin(va);
+
+                const prev = cell.points[(i - 1 + VERTEX_COUNT) % VERTEX_COUNT];
+                const next = cell.points[(i + 1) % VERTEX_COUNT];
+
+                const force = (targetOffset - pt.rOffset) * springK
+                            + ((prev.rOffset + next.rOffset) * 0.5 - pt.rOffset) * neighborK;
+                pt.vr = (pt.vr + force) * damping;
+                pt.rOffset += pt.vr;
+
+                if (pt.rOffset < -maxDeform) { pt.rOffset = -maxDeform; pt.vr *= -0.3; }
+                if (pt.rOffset > maxDeform) { pt.rOffset = maxDeform; pt.vr *= -0.3; }
+            }
+        }
+
+        function update(dt) {
+            const now = performance.now();
+            if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 38);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.vx *= 0.92;
+                pt.vy *= 0.92;
+                pt.life -= dt * 2.2;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = ejectedMasses.length - 1; i >= 0; i--) {
+                const em = ejectedMasses[i];
+                em.x += em.vx;
+                em.y += em.vy;
+                em.vx *= 0.9;
+                em.vy *= 0.9;
+                em.x = Math.max(0, Math.min(WORLD_SIZE, em.x));
+                em.y = Math.max(0, Math.min(WORLD_SIZE, em.y));
+            }
+
+            for (const p of players) {
+                let targetX, targetY;
+                if (p.isBot) {
+                    p.aiTimer -= dt;
+                    if (p.aiTimer <= 0) {
+                        p.aiTimer = randomRange(1.2, 2.8);
+                        p.aiTarget = {
+                            x: randomRange(150, WORLD_SIZE - 150),
+                            y: randomRange(150, WORLD_SIZE - 150)
+                        };
+                    }
+                    targetX = p.aiTarget.x;
+                    targetY = p.aiTarget.y;
+                } else {
+                    const aim = getAimWorldPoint();
+                    targetX = aim.x;
+                    targetY = aim.y;
+                }
+
+                const isPlayerBoosting = !p.isBot && input.boost && getPlayerTotalMass(p) > BOOST_MIN_MASS;
+                p.isBoosting = isPlayerBoosting;
+
+                for (let i = 0; i < p.cells.length; i++) {
+                    const c = p.cells[i];
+                    c.radius = massToRadius(c.mass);
+
+                    let speed = Math.max(1.2, 6.2 * Math.pow(c.mass, -0.22));
+                    if (isPlayerBoosting && c.mass > 12) {
+                        speed *= BOOST_SPEED_MULT;
+                        c.mass = Math.max(12, c.mass - BOOST_MASS_COST_PER_SEC * dt * (1 / p.cells.length));
+                        if (Math.random() < 0.45) {
+                            particles.push({
+                                x: c.x + randomRange(-c.radius * 0.5, c.radius * 0.5),
+                                y: c.y + randomRange(-c.radius * 0.5, c.radius * 0.5),
+                                vx: randomRange(-1, 1),
+                                vy: randomRange(-1, 1),
+                                life: 0.65,
+                                size: randomRange(4, 8),
+                                color: '#22d3ee'
+                            });
+                        }
+                    }
+                    const dx = targetX - c.x;
+                    const dy = targetY - c.y;
+                    const d = Math.hypot(dx, dy);
+
+                    let moveDx = 0, moveDy = 0;
+                    if (d > 4) {
+                        const moveFactor = Math.min(1, d / 40);
+                        moveDx = (dx / d) * speed * moveFactor;
+                        moveDy = (dy / d) * speed * moveFactor;
+                    }
+
+                    c.x += moveDx + c.vx;
+                    c.y += moveDy + c.vy;
+                    c.vx *= 0.88;
+                    c.vy *= 0.88;
+
+                    c.x = Math.max(c.radius, Math.min(WORLD_SIZE - c.radius, c.x));
+                    c.y = Math.max(c.radius, Math.min(WORLD_SIZE - c.radius, c.y));
+
+                    updateSoftBody(c, moveDx + c.vx, moveDy + c.vy);
+                }
+
+                for (let i = 0; i < p.cells.length; i++) {
+                    for (let j = i + 1; j < p.cells.length; j++) {
+                        const c1 = p.cells[i];
+                        const c2 = p.cells[j];
+                        const d = dist(c1.x, c1.y, c2.x, c2.y);
+                        const minDist = c1.radius + c2.radius;
+                        const readyToMerge = now > c1.mergeTime && now > c2.mergeTime;
+                        const nearMerge = now > Math.min(c1.mergeTime, c2.mergeTime) - 1800;
+
+                        if (nearMerge && d > 1) {
+                            const angle = Math.atan2(c2.y - c1.y, c2.x - c1.x) || 0;
+                            const pull = readyToMerge ? 0.9 : 0.35;
+                            c1.x += Math.cos(angle) * pull;
+                            c1.y += Math.sin(angle) * pull;
+                            c2.x -= Math.cos(angle) * pull;
+                            c2.y -= Math.sin(angle) * pull;
+                        }
+
+                        if (d < minDist) {
+                            if (readyToMerge) {
+                                if (c1.mass >= c2.mass) {
+                                    c1.mass += c2.mass;
+                                    wobbleCell(c1, 6);
+                                    p.cells.splice(j, 1);
+                                    j--;
+                                } else {
+                                    c2.mass += c1.mass;
+                                    wobbleCell(c2, 6);
+                                    p.cells.splice(i, 1);
+                                    i--;
+                                    break;
+                                }
+                            } else {
+                                const overlap = minDist - d;
+                                const angle = Math.atan2(c2.y - c1.y, c2.x - c1.x) || 0;
+                                const push = overlap * 0.25;
+                                c1.x -= Math.cos(angle) * push;
+                                c1.y -= Math.sin(angle) * push;
+                                c2.x += Math.cos(angle) * push;
+                                c2.y += Math.sin(angle) * push;
+
+                                const dent = Math.min(3.5, overlap * 0.14);
+                                impulseCell(c1, angle, -dent);
+                                impulseCell(c2, angle + Math.PI, -dent);
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (const p of players) {
+                for (const c of p.cells) {
+                    for (let i = pellets.length - 1; i >= 0; i--) {
+                        const pel = pellets[i];
+                        if (dist(c.x, c.y, pel.x, pel.y) < c.radius) {
+                            c.mass += pel.mass;
+                            impulseCell(c, Math.atan2(pel.y - c.y, pel.x - c.x), 3.2);
+                            spawnParticles(pel.x, pel.y, pel.color, 4);
+                            pellets[i] = createPellet();
+                            if (!p.isBot) playSound('eat');
+                        }
+                    }
+
+                    for (let i = ejectedMasses.length - 1; i >= 0; i--) {
+                        const em = ejectedMasses[i];
+                        if (em.ownerId === p.id && now - em.spawnTime < 350) continue;
+                        if (dist(c.x, c.y, em.x, em.y) < c.radius) {
+                            c.mass += em.mass;
+                            impulseCell(c, Math.atan2(em.y - c.y, em.x - c.x), 5);
+                            ejectedMasses.splice(i, 1);
+                        }
+                    }
+
+                    for (let i = viruses.length - 1; i >= 0; i--) {
+                        const v = viruses[i];
+                        if (c.mass > v.mass * 0.85 && dist(c.x, c.y, v.x, v.y) < c.radius + v.radius * 0.35) {
+                            explodeCell(p, c);
+                            viruses[i] = createVirus();
+                            break;
+                        }
+                    }
+                }
+            }
+
+            for (let a = 0; a < players.length; a++) {
+                const p1 = players[a];
+                for (let b = 0; b < players.length; b++) {
+                    if (a === b) continue;
+                    const p2 = players[b];
+
+                    for (let i = 0; i < p1.cells.length; i++) {
+                        const c1 = p1.cells[i];
+                        for (let j = p2.cells.length - 1; j >= 0; j--) {
+                            const c2 = p2.cells[j];
+                            const d = dist(c1.x, c1.y, c2.x, c2.y);
+
+                            if (d < c1.radius + c2.radius) {
+                                const ang = Math.atan2(c2.y - c1.y, c2.x - c1.x);
+                                impulseCell(c1, ang, -2.5);
+                                impulseCell(c2, ang + Math.PI, -4);
+
+                                if (c1.mass > c2.mass * 1.12 && d < c1.radius - c2.radius * 0.32) {
+                                    c1.mass += c2.mass;
+                                    wobbleCell(c1, 8);
+                                    spawnParticles(c2.x, c2.y, p2.color, 12);
+                                    p2.cells.splice(j, 1);
+                                    if (!p1.isBot) {
+                                        cellsEatenCount++;
+                                        playSound('eat');
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (let i = players.length - 1; i >= 0; i--) {
+                const p = players[i];
+                if (p.cells.length === 0) {
+                    if (p.isBot) {
+                        const bName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+                        const bSkin = SKINS[Math.floor(Math.random() * SKINS.length)].id;
+                        players[i] = createPlayer(bName, bSkin, true);
+                    } else if (isPlaying) {
+                        triggerGameOver();
+                    }
+                }
+            }
+
+            if (mainPlayer && mainPlayer.cells.length > 0) {
+                const center = getPlayerCenter(mainPlayer);
+                const totalMass = getPlayerTotalMass(mainPlayer);
+                finalScoreValue = Math.floor(totalMass);
+                if (totalMass > maxMassReached) maxMassReached = Math.floor(totalMass);
+
+                camera.x += (center.x - camera.x) * 0.12;
+                camera.y += (center.y - camera.y) * 0.12;
+
+                const screenScale = Math.min(window.innerWidth, window.innerHeight) / 800;
+                camera.targetZoom = Math.max(0.35, Math.min(1.15, (1.15 * Math.pow(totalMass / 25, -0.18)) * Math.max(0.7, screenScale)));
+                camera.zoom += (camera.targetZoom - camera.zoom) * 0.06;
+
+                scoreDisplay.textContent = finalScoreValue;
+            }
+
+            leaderboardTimer += dt;
+            if (leaderboardTimer > 0.35) {
+                leaderboardTimer = 0;
+                updateLeaderboard();
+            }
+        }
+
+        function updateLeaderboard() {
+            const sorted = [...players]
+                .filter(p => p.cells.length > 0)
+                .map(p => ({ name: p.name, mass: Math.floor(getPlayerTotalMass(p)), isMe: !p.isBot }))
+                .sort((a, b) => b.mass - a.mass)
+                .slice(0, 7);
+
+            leaderboardList.innerHTML = sorted.map((item, idx) => `
+                <li class="flex justify-between items-center ${item.isMe ? 'text-emerald-300 font-bold' : 'text-white/90'}">
+                    <span class="truncate pr-2">${idx + 1}. ${item.name}</span>
+                    <span class="text-xs opacity-75">${item.mass}</span>
+                </li>
+            `).join('');
+        }
+
+        function triggerGameOver() {
+            isPlaying = false;
+            clearHeldControls();
+            statFinalScore.textContent = finalScoreValue;
+            statMaxMass.textContent = maxMassReached;
+            statEaten.textContent = cellsEatenCount;
+            gameOverNameInput.value = playerNameInput.value;
+            hud.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        function traceSoftBodyPath(cCtx, cell) {
+            const pts = [];
+            for (let i = 0; i < VERTEX_COUNT; i++) {
+                const a = (Math.PI * 2 * i) / VERTEX_COUNT;
+                const r = cell.radius + cell.points[i].rOffset;
+                pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+            }
+
+            cCtx.beginPath();
+            const firstMidX = (pts[VERTEX_COUNT - 1].x + pts[0].x) / 2;
+            const firstMidY = (pts[VERTEX_COUNT - 1].y + pts[0].y) / 2;
+            cCtx.moveTo(firstMidX, firstMidY);
+            for (let i = 0; i < VERTEX_COUNT; i++) {
+                const curr = pts[i];
+                const next = pts[(i + 1) % VERTEX_COUNT];
+                const midX = (curr.x + next.x) / 2;
+                const midY = (curr.y + next.y) / 2;
+                cCtx.quadraticCurveTo(curr.x, curr.y, midX, midY);
+            }
+            cCtx.closePath();
+        }
+
+        function drawGrid() {
+            const step = 60;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = 1;
+
+            const startX = Math.floor((camera.x - w / 2 / camera.zoom) / step) * step;
+            const endX = camera.x + w / 2 / camera.zoom;
+            const startY = Math.floor((camera.y - h / 2 / camera.zoom) / step) * step;
+            const endY = camera.y + h / 2 / camera.zoom;
+
+            ctx.beginPath();
+            for (let x = Math.max(0, startX); x <= Math.min(WORLD_SIZE, endX); x += step) {
+                ctx.moveTo(x, Math.max(0, startY));
+                ctx.lineTo(x, Math.min(WORLD_SIZE, endY));
+            }
+            for (let y = Math.max(0, startY); y <= Math.min(WORLD_SIZE, endY); y += step) {
+                ctx.moveTo(Math.max(0, startX), y);
+                ctx.lineTo(Math.min(WORLD_SIZE, endX), y);
+            }
+            ctx.stroke();
+
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+        }
+
+        function drawVirus(v) {
+            const spikes = 22;
+            const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.06;
+            const outerR = (v.radius + 7) * pulse;
+            const innerR = (v.radius - 3) * pulse;
+
+            ctx.save();
+            ctx.translate(v.x, v.y);
+            ctx.shadowColor = '#34d399';
+            ctx.shadowBlur = 14 + Math.sin(performance.now() * 0.008) * 8;
+            ctx.beginPath();
+            for (let i = 0; i < spikes * 2; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const a = (Math.PI * i) / spikes;
+                if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.9)';
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = '#059669';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawMinimap() {
+            if (!isPlaying || minimapCanvas.offsetParent === null) return;
+            const mw = minimapCanvas.width;
+            const mh = minimapCanvas.height;
+            mCtx.clearRect(0, 0, mw, mh);
+
+            const scale = mw / WORLD_SIZE;
+
+            mCtx.fillStyle = 'rgba(52, 211, 153, 0.65)';
+            for (const v of viruses) {
+                mCtx.beginPath();
+                mCtx.arc(v.x * scale, v.y * scale, 2, 0, Math.PI * 2);
+                mCtx.fill();
+            }
+
+            mCtx.fillStyle = 'rgba(248, 250, 252, 0.55)';
+            for (const p of players) {
+                if (!p.isBot || p.cells.length === 0) continue;
+                const c = getPlayerCenter(p);
+                mCtx.beginPath();
+                mCtx.arc(c.x * scale, c.y * scale, 2, 0, Math.PI * 2);
+                mCtx.fill();
+            }
+
+            if (mainPlayer && mainPlayer.cells.length > 0) {
+                const mc = getPlayerCenter(mainPlayer);
+                mCtx.fillStyle = '#34d399';
+                mCtx.beginPath();
+                mCtx.arc(mc.x * scale, mc.y * scale, 3.8, 0, Math.PI * 2);
+                mCtx.fill();
+            }
+        }
+
+        function draw() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            ctx.fillStyle = '#0b1120';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.save();
+            const shakeX = screenShake > 0 ? randomRange(-screenShake, screenShake) : 0;
+            const shakeY = screenShake > 0 ? randomRange(-screenShake, screenShake) : 0;
+            ctx.translate(w / 2 + shakeX, h / 2 + shakeY);
+            ctx.scale(camera.zoom, camera.zoom);
+            ctx.translate(-camera.x, -camera.y);
+
+            drawGrid();
+
+            for (const pel of pellets) {
+                ctx.beginPath();
+                ctx.arc(pel.x, pel.y, 7, 0, Math.PI * 2);
+                ctx.fillStyle = pel.color;
+                ctx.fill();
+            }
+
+            for (const em of ejectedMasses) {
+                ctx.beginPath();
+                ctx.arc(em.x, em.y, em.radius, 0, Math.PI * 2);
+                ctx.fillStyle = em.color;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+                ctx.stroke();
+            }
+
+            for (const pt of particles) {
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            const allCells = [];
+            for (const p of players) {
+                for (const c of p.cells) allCells.push({ cell: c, player: p });
+            }
+            allCells.sort((a, b) => a.cell.mass - b.cell.mass);
+
+            for (const { cell, player } of allCells) {
+                ctx.save();
+                ctx.translate(cell.x, cell.y);
+
+                ctx.save();
+                traceSoftBodyPath(ctx, cell);
+                ctx.clip();
+                drawSkinArtwork(ctx, player.skinId, cell.radius);
+
+                const shine = ctx.createRadialGradient(-cell.radius * 0.35, -cell.radius * 0.35, cell.radius * 0.05, 0, 0, cell.radius);
+                shine.addColorStop(0, 'rgba(255,255,255,0.34)');
+                shine.addColorStop(0.5, 'rgba(255,255,255,0)');
+                shine.addColorStop(1, 'rgba(0,0,0,0.22)');
+                ctx.fillStyle = shine;
+                ctx.fillRect(-cell.radius * 1.4, -cell.radius * 1.4, cell.radius * 2.8, cell.radius * 2.8);
+                ctx.restore();
+
+                traceSoftBodyPath(ctx, cell);
+                if (player.isBoosting) {
+                    ctx.save();
+                    ctx.shadowColor = '#22d3ee';
+                    ctx.shadowBlur = 22;
+                    ctx.lineWidth = Math.max(4, cell.radius * 0.11);
+                    ctx.strokeStyle = '#22d3ee';
+                    ctx.stroke();
+                    ctx.restore();
+                } else {
+                    ctx.lineWidth = Math.max(3, cell.radius * 0.085);
+                    ctx.strokeStyle = player.borderColor;
+                    ctx.stroke();
+                }
+
+                const fontSize = Math.max(12, cell.radius * 0.36);
+                ctx.font = `700 ${fontSize}px 'Inter', sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = Math.max(2.5, fontSize * 0.16);
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeText(player.name, 0, -fontSize * 0.12);
+                ctx.fillText(player.name, 0, -fontSize * 0.12);
+
+                if (cell.radius >= 26) {
+                    const massSize = Math.max(10, fontSize * 0.62);
+                    ctx.font = `600 ${massSize}px 'Inter', sans-serif`;
+                    ctx.strokeText(Math.floor(cell.mass), 0, fontSize * 0.68);
+                    ctx.fillText(Math.floor(cell.mass), 0, fontSize * 0.68);
+                }
+
+                ctx.restore();
+            }
+
+            for (const v of viruses) drawVirus(v);
+
+            ctx.restore();
+            drawMinimap();
+        }
+
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            if (isPlaying || players.length > 0) update(dt);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // PC: fareyle hedefle. Mobil/tablet: sol tarafta parmağın bastığı yerde joystick açılır.
+        canvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'mouse') {
+                input.x = e.clientX;
+                input.y = e.clientY;
+                return;
+            }
+            if (input.joystickActive && e.pointerId === input.joystickPointerId) {
+                const rawX = e.clientX - input.joystickOriginX;
+                const rawY = e.clientY - input.joystickOriginY;
+                const length = Math.hypot(rawX, rawY);
+                const limited = Math.min(JOYSTICK_RADIUS, length);
+                const scale = length > 0 ? limited / length : 0;
+                const dx = rawX * scale;
+                const dy = rawY * scale;
+                const magnitude = Math.hypot(dx, dy);
+
+                if (magnitude <= JOYSTICK_DEADZONE) {
+                    input.stickX = 0;
+                    input.stickY = 0;
+                } else {
+                    // Deadzone sonrası kademeli hassasiyet; yarım itiş de yarım hız verir.
+                    const usable = Math.min(1, (magnitude - JOYSTICK_DEADZONE) / (JOYSTICK_RADIUS - JOYSTICK_DEADZONE));
+                    input.stickX = (dx / magnitude) * usable;
+                    input.stickY = (dy / magnitude) * usable;
+                }
+                updateJoystickVisual(dx, dy);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!isPlaying) return;
+            if (e.pointerType === 'mouse') {
+                input.x = e.clientX;
+                input.y = e.clientY;
+                if (e.button === 2) {
+                    e.preventDefault();
+                    input.boostButton = true;
+                    syncBoostState();
+                }
+                return;
+            }
+
+            // Mobilde sağdaki aksiyon butonlarına yer bırak; sol %72 hareket alanı.
+            if (e.clientX > window.innerWidth * 0.72 || input.joystickActive) return;
+            e.preventDefault();
+            input.joystickActive = true;
+            input.joystickPointerId = e.pointerId;
+            input.joystickOriginX = e.clientX;
+            input.joystickOriginY = e.clientY;
+            input.stickX = 0;
+            input.stickY = 0;
+            updateJoystickVisual(0, 0);
+            touchJoystick.classList.add('active');
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        }, { passive: false });
+
+        canvas.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'mouse' && e.button === 2) {
+                input.boostButton = false;
+                syncBoostState();
+            }
+            if (e.pointerId === input.joystickPointerId) stopJoystick(e.pointerId);
+        });
+        canvas.addEventListener('pointercancel', (e) => stopJoystick(e.pointerId));
+        canvas.addEventListener('lostpointercapture', (e) => stopJoystick(e.pointerId));
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        window.addEventListener('pointerup', (e) => {
+            if (e.button === 2) {
+                input.boostButton = false;
+                syncBoostState();
+            }
+        });
+
+        function doPlayerSplit() {
+            if (!isPlaying || !mainPlayer || mainPlayer.cells.length === 0) return;
+            const center = getPlayerCenter(mainPlayer);
+            const target = getAimWorldPoint();
+            splitPlayer(mainPlayer, target.x - center.x, target.y - center.y);
+        }
+        function doPlayerEject() {
+            if (!isPlaying || !mainPlayer || mainPlayer.cells.length === 0) return;
+            const center = getPlayerCenter(mainPlayer);
+            const target = getAimWorldPoint();
+            ejectMass(mainPlayer, target.x - center.x, target.y - center.y);
+        }
+
+        const movementKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+        function refreshKeyboardDirection() {
+            input.keyX = (pressedKeys.has('ArrowRight') ? 1 : 0) - (pressedKeys.has('ArrowLeft') ? 1 : 0);
+            input.keyY = (pressedKeys.has('ArrowDown') ? 1 : 0) - (pressedKeys.has('ArrowUp') ? 1 : 0);
+            const length = Math.hypot(input.keyX, input.keyY);
+            if (length > 1) { input.keyX /= length; input.keyY /= length; }
+        }
+        const pressedKeys = new Set();
+
+        window.addEventListener('keydown', (e) => {
+            if (!isPlaying) return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!e.repeat) doPlayerSplit();
+            } else if (e.code === 'KeyW') {
+                e.preventDefault();
+                if (!e.repeat) doPlayerEject();
+            } else if (e.key === 'Shift') {
+                input.boostKey = true;
+                syncBoostState();
+            } else if (movementKeys.has(e.key)) {
+                e.preventDefault();
+                pressedKeys.add(e.key);
+                refreshKeyboardDirection();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'Shift') {
+                input.boostKey = false;
+                syncBoostState();
+            }
+            if (movementKeys.has(e.key)) {
+                pressedKeys.delete(e.key);
+                refreshKeyboardDirection();
+            }
+        });
+
+        // Split/eject click olayları hem farede hem dokunmatik ekranda tek kez çalışır.
+        btnSplit.addEventListener('click', (e) => { e.stopPropagation(); doPlayerSplit(); });
+        btnEject.addEventListener('click', (e) => { e.stopPropagation(); doPlayerEject(); });
+
+        // Basılı tutulan hızlanma butonu; pointer event tek sistemle mouse + touch desteği sağlar.
+        btnBoost.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            input.boostButton = true;
+            syncBoostState();
+            try { btnBoost.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        const releaseBoostButton = (e) => {
+            if (e) e.stopPropagation();
+            input.boostButton = false;
+            syncBoostState();
+        };
+        btnBoost.addEventListener('pointerup', releaseBoostButton);
+        btnBoost.addEventListener('pointercancel', releaseBoostButton);
+        btnBoost.addEventListener('lostpointercapture', releaseBoostButton);
+
+        // Pencere odağını kaybederse takılı kalmış tuş/joystick/hızlanma olmasın.
+        function clearHeldControls() {
+            pressedKeys.clear();
+            input.keyX = 0;
+            input.keyY = 0;
+            input.boostKey = false;
+            input.boostButton = false;
+            syncBoostState();
+            stopJoystick();
+        }
+        window.addEventListener('blur', clearHeldControls);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) clearHeldControls();
+        });
+
+        function startGame(customName) {
+            ensureAudio();
+            const rawName = (customName !== undefined ? customName : playerNameInput.value).trim();
+            const finalName = rawName || 'Oyuncu';
+            localStorage.setItem(LS_NAME_KEY, rawName);
+            playerNameInput.value = rawName;
+            gameOverNameInput.value = rawName;
+
+            pellets = [];
+            viruses = [];
+            ejectedMasses = [];
+            particles = [];
+            players = [];
+            clearHeldControls();
+            input.x = window.innerWidth / 2;
+            input.y = window.innerHeight / 2;
+            screenShake = 0;
+
+            maxMassReached = 28;
+            finalScoreValue = 28;
+            cellsEatenCount = 0;
+
+            for (let i = 0; i < PELLET_COUNT; i++) pellets.push(createPellet());
+            for (let i = 0; i < VIRUS_COUNT; i++) viruses.push(createVirus());
+
+            mainPlayer = createPlayer(finalName, selectedSkinId, false);
+            players.push(mainPlayer);
+
+            for (let i = 0; i < BOT_COUNT; i++) {
+                const bName = BOT_NAMES[i % BOT_NAMES.length];
+                const bSkin = SKINS[Math.floor(Math.random() * SKINS.length)].id;
+                players.push(createPlayer(bName, bSkin, true));
+            }
+
+            const center = getPlayerCenter(mainPlayer);
+            camera.x = center.x;
+            camera.y = center.y;
+            camera.zoom = 1;
+            camera.targetZoom = 1;
+
+            isPlaying = true;
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            hud.classList.remove('hidden');
+            updateLeaderboard();
+        }
+
+        playBtn.addEventListener('click', () => startGame(playerNameInput.value));
+        restartBtn.addEventListener('click', () => startGame(gameOverNameInput.value));
+        backToMenuBtn.addEventListener('click', () => {
+            playerNameInput.value = gameOverNameInput.value;
+            localStorage.setItem(LS_NAME_KEY, gameOverNameInput.value.trim());
+            gameOverScreen.classList.add('hidden');
+            hud.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+
+        playerNameInput.addEventListener('input', () => {
+            gameOverNameInput.value = playerNameInput.value;
+        });
+        gameOverNameInput.addEventListener('input', () => {
+            playerNameInput.value = gameOverNameInput.value;
+        });
+        playerNameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') startGame(playerNameInput.value);
+        });
+        gameOverNameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') startGame(gameOverNameInput.value);
+        });
+
+        window.onload = function () {
+            for (let i = 0; i < PELLET_COUNT; i++) pellets.push(createPellet());
+            for (let i = 0; i < VIRUS_COUNT; i++) viruses.push(createVirus());
+            for (let i = 0; i < 12; i++) {
+                const bSkin = SKINS[i % SKINS.length].id;
+                players.push(createPlayer(BOT_NAMES[i], bSkin, true));
+            }
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
