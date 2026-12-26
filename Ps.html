@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Pixel Studio - DesaGames</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#f1efff;color:#2b2d42;font-family:Fredoka,ui-rounded,system-ui,sans-serif;user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:#fff;border-radius:16px;padding:10px 15px;box-shadow:0 4px 0 #d5d0f2}button:active{transform:translateY(3px);box-shadow:0 1px 0 #d5d0f2}
+header{background:linear-gradient(135deg,#7048e8,#e64980);color:#fff;padding:26px 20px;border-radius:0 0 32px 32px}h1{margin:0;font-size:30px}
+nav,#pal{display:flex;gap:10px;overflow-x:auto;padding:14px}nav button{white-space:nowrap}.on{background:#7048e8;color:#fff}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px;padding:4px 14px 30px;max-width:1100px;margin:auto}#list button{padding:10px;border-radius:22px}#list canvas{width:100%;aspect-ratio:1;image-rendering:pixelated}
+#play{position:fixed;inset:0;background:#f1efff;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px}
+#cv{flex:1;min-height:0;width:100%;touch-action:none;background:#fff}
+#pal button{flex:0 0 58px;height:58px;border-radius:50%;padding:5px;background:conic-gradient(#37b24d var(--p),#ddd 0)}#pal span{display:grid;place-items:center;height:100%;border-radius:50%;background:var(--c);color:#fff;font-size:19px;text-shadow:0 1px 3px #000}#pal button.on{transform:translateY(-6px) scale(1.12)}
+#win{position:fixed;inset:0;display:none;background:#241b4ff2;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:3}#win canvas{width:min(80vw,360px);background:#fff;border-radius:20px;padding:12px;image-rendering:pixelated}#win button{color:#2b2d42}
+i{position:fixed;top:-20px;width:9px;height:14px;animation:f 2.6s linear forwards;z-index:4}@keyframes f{to{transform:translateY(110vh) rotate(700deg)}}
+body{background:linear-gradient(160deg,#1b1147,#3b1d73 55%,#7a2a7e) fixed;color:#fff;min-height:100vh}button{color:#2b2d42}
+header{position:relative;background:linear-gradient(120deg,#ff6b9d,#845ef7,#339af0);background-size:200% 200%;animation:flow 5s infinite alternate;box-shadow:0 10px 30px #0006}@keyframes flow{to{background-position:100% 100%}}
+#coin{position:absolute;right:14px;top:26px;background:#0006;border:2px solid #ffd43b;border-radius:30px;padding:6px 13px}
+.on{background:linear-gradient(135deg,#ffe066,#ff922b)!important;color:#2b2d42;box-shadow:0 4px 0 #b35c00,0 0 18px #ffb347aa}
+#list button,.card{background:linear-gradient(#fff,#e9e3ff);color:#2b2d42;box-shadow:0 5px 0 #9c8be0,0 12px 24px #0005;animation:pop .35s both}#list canvas{background:#fff;border-radius:14px}@keyframes pop{from{opacity:0;transform:scale(.85)}}
+#home{padding-bottom:100px}#tabs{position:fixed;bottom:10px;left:10px;right:10px;max-width:520px;margin:auto;display:flex;gap:6px;padding:8px;border-radius:26px;background:#2b1a66dd;backdrop-filter:blur(12px);box-shadow:0 8px 30px #0008;z-index:2}#tabs button{flex:1;padding:8px 2px;font-size:13px}
+#ext{padding:16px;max-width:600px;margin:auto;display:flex;flex-direction:column;gap:14px}.card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:22px}.card b{font-size:28px;min-width:42px;text-align:center}.card div{flex:1}
+.meter{height:18px;flex:none;background:#0006;border-radius:20px;overflow:hidden}.meter span{display:block;height:100%;background:linear-gradient(90deg,#ffd43b,#ff6b9d)}
+.frames{display:grid;grid-template-columns:1fr 1fr;gap:18px}.frames canvas{width:100%;background:#fff;border:9px ridge #f0b400;border-radius:8px;box-shadow:0 12px 22px #0008;image-rendering:pixelated}
+#play{background:linear-gradient(#2a1b66,#4b237d)}#ttl{color:#fff}#boost{padding-top:0}#boost button{flex:1;font-size:13px;padding:8px 2px}
+html,body{overscroll-behavior:none;-webkit-touch-callout:none}#play .bar{padding:5px 12px}#play.min #tools,#play.min #boost{display:none}#play.min #pal{padding:8px}#play.min #pal button{flex-basis:44px;height:44px}
+.banner{background:linear-gradient(135deg,#ff922b,#e64980,#845ef7);border-radius:26px;padding:18px;text-align:center;box-shadow:0 12px 30px #0006}.banner b{font-size:54px}.banner h2{margin:4px}.banner .meter{margin-top:10px}
+.track{position:relative;display:flex;flex-direction:column;gap:16px}.track:before{content:'';position:absolute;left:27px;top:0;bottom:0;width:8px;border-radius:9px;background:linear-gradient(#ffd43b var(--p),#fff3 0)}
+.step{position:relative;display:flex;gap:12px;align-items:center}.node{width:62px;height:62px;flex:none;border-radius:50%;display:grid;place-items:center;background:#35226f;border:4px solid #7e6bc4;font-size:20px}.ok .node{background:linear-gradient(#ffe066,#ff922b);border-color:#fff;color:#2b2d42}.step .card{flex:1}.big .card{background:linear-gradient(135deg,#fff3bf,#ffc2d9);border:3px solid #ffd43b}.step canvas{width:72px;border-radius:10px;background:#fff}.big.lock canvas{filter:blur(3px)}
+.claim{animation:pulse .7s infinite alternate}@keyframes pulse{to{scale:1.12}}
+#toast{position:fixed;top:60px;left:50%;translate:-50% 0;background:#2b1a66;border:2px solid #ffd43b;color:#fff;padding:8px 18px;border-radius:30px;white-space:nowrap;z-index:5;pointer-events:none;opacity:0;transition:.3s}#toast.show{opacity:1}
+.banner{display:flex;align-items:center;gap:16px;text-align:left}.ring{width:100px;height:100px;flex:none;border-radius:50%;padding:9px;background:conic-gradient(#ffe066 var(--p),#0004 0)}.ring div{height:100%;border-radius:50%;background:#3a1d6e;display:grid;place-content:center;text-align:center}.ring b{font-size:30px}
+.chap{background:#ffffff14;border:2px solid #fff3;border-radius:26px;padding:12px}.chap h3{margin:0 0 10px}.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.tiles button{padding:6px 0;display:flex;flex-direction:column;align-items:center;font-size:13px}.tiles em{font-style:normal;font-size:24px}.tiles .got{background:#b2f2bb}.tiles button:disabled:not(.got){background:#fff3;color:#fff;box-shadow:none}.tiles .claim{background:linear-gradient(#fff3bf,#ffb84d)}
+.prize{display:flex;align-items:center;gap:14px;margin-top:14px}.prize canvas{width:96px;border:6px ridge #f0b400;border-radius:10px;background:#fff;image-rendering:pixelated}.prize .lock{filter:blur(4px) brightness(.7)}.mini{display:block;height:9px;margin:4px 0}
+#tabs{bottom:calc(10px + env(safe-area-inset-bottom));padding:7px;border-radius:30px;background:linear-gradient(#3d2890f2,#221355f2);border:2px solid #fff3}#tabs button{position:relative;display:flex;flex-direction:column;align-items:center;background:none;box-shadow:none;color:#cfc4ff;border-radius:22px;font-size:12px}#tabs em{font-style:normal;font-size:24px;line-height:1.2;transition:.25s}#tabs .on{color:#3a1d00;box-shadow:0 4px 0 #b35c00,0 0 20px #ffb347aa}#tabs .on em{transform:translateY(-11px) scale(1.4)}#tabs button[data-n]:after{content:attr(data-n);position:absolute;top:0;right:12%;min-width:18px;line-height:18px;border-radius:9px;background:#ff3b5c;color:#fff}
+</style></head><body>
+<div id="home"><header><h1>Pixel Studio</h1><div id="count"></div><div id="coin"></div></header><nav id="cats"></nav><div id="list"></div><div id="ext"></div><div id="tabs"></div></div>
+<div id="play"><div class="bar"><button id="back">← Galeri</button><b id="ttl"></b><button id="rst">↻</button></div><canvas id="cv"></canvas>
+<div class="bar"><button id="mode">🖌️ Boya modu</button><button id="hide">▼ Gizle</button></div><div class="bar" id="tools"><button id="find">🔍 Bul</button><button id="fit">⤢ Sığdır</button><button id="snd">🔊</button></div><div class="bar" id="boost"></div><div id="pal"></div></div>
+<div id="win"><h1>Harika iş! 🎉</h1><canvas id="rep"></canvas><button id="dl">Resmi indir</button><button id="ok">Galeriye dön</button></div>
+<script>
+/*OLD*/
+const $=id=>document.getElementById(id);
+const C={r:['#b3263f','#ef4056','#ff8a8f'],o:['#d9601a','#ff922b','#ffc078'],y:['#e8a800','#ffd43b','#fff0a0'],g:['#1f7a4d','#37b24d','#8ce99a'],b:['#1c5fb8','#339af0','#99d1ff'],v:['#5f3dc4','#845ef7','#c0a8ff'],k:['#d6336c','#f783ac','#ffc2d9'],n:['#7a4a2b','#a9714b','#d8a47f'],w:['#c9d1e0','#eef1f8','#ffffff'],d:['#23263a','#3b4060','#656c94']};
+const mix=(a,b)=>'#'+[1,3,5].map(i=>(parseInt(a.substr(i,2),16)+parseInt(b.substr(i,2),16)>>1).toString(16).padStart(2,'0')).join('');
+const T={};for(const k in C){const[a,b,c]=C[k];const A=[mix(a,'#000000'),a,b,c,mix(c,'#ffffff')];T[k]=A.flatMap((h,i)=>i<4?[h,mix(h,A[i+1])]:[h])}
+function build(src,n,N=n){const g=Array(n*n).fill(null);
+for(const s of src.split(';')){const[c,t,...q]=s.split(' '),a=q.map(v=>v*n/N),m=t<'a',ty=t.toLowerCase();
+for(let i=0;i<n*n;i++){const col=i%n,row=i/n|0,y=row+.5;
+for(const x of m?[col+.5,n-col-.5]:[col+.5]){let u=0,v=0,hit=false,l;
+if(ty=='e'){u=(x-a[0])/a[2];v=(y-a[1])/a[3];hit=u*u+v*v<=1}
+else if(ty=='g'){hit=y>=Math.min(...a)&&y<Math.max(...a);l=1-2*(y-a[0])/(a[1]-a[0])}
+else if(ty=='l'){const[x1,y1,x2,y2,r]=a,dx=x2-x1,dy=y2-y1,k=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy)));hit=Math.hypot(x-x1-k*dx,y-y1-k*dy)<=r}
+else{const X=a.filter((_,j)=>!(j%2)),Y=a.filter((_,j)=>j%2);X.forEach((px,j)=>{const w=(j+1)%X.length;if((Y[j]>y)!=(Y[w]>y)&&x<(X[w]-px)*(y-Y[j])/(Y[w]-Y[j])+px)hit=!hit});
+const f=(z,A)=>(2*z-Math.min(...A)-Math.max(...A))/(Math.max(...A)-Math.min(...A));u=f(x,X);v=f(y,Y)}
+if(!hit)continue;l=l??-(u*.6+v*.8);
+const z=((col*37+row*61+col*row*13)%11)/11-.5;
+g[i]=c[0]=='x'?null:T[c[0]][c[1]?2+2*c[1]:Math.max(0,Math.min(8,Math.round(4+l*3+z*2)))];break}}}
+const used=src.split(';').map(s=>s[0]),F=[...'bvgkoyn'].map((_,j,L)=>L[(j+src.length)%7]).find(c=>!used.includes(c))||'w';
+return g.map((h,i)=>h||([i%n?g[i-1]:0,i%n<n-1?g[i+1]:0,g[i-n],g[i+n]].some(Boolean)?'#2b2d42':T[F][Math.round(4+(i/n|0)/n*3+(i*7)%5/4)]))}
+const NEW=[
+['Kalp','Semboller','r e 10.5 12 8 8;r e 21.5 12 8 8;r p 2.8 14 29.2 14 16 29;w2 e 8 9 2.5 2'],
+['Çilek','Yiyecekler','r e 16 16 11 9;r p 5 17 27 17 16 29;g p 6 9 13 8 16 4 19 8 26 9 20 11 16 14 12 11;g0 l 16 6 18 2 1;y2 e 11.5 16.5 .6 .6;y2 e 17.5 19.5 .6 .6;y2 e 22.5 16.5 .6 .6;y2 e 13.5 23.5 .6 .6;y2 e 19.5 23.5 .6 .6'],
+['Kedi','Hayvanlar','o p 4 17 5 2 15 9;o p 28 17 27 2 17 9;k p 7 11 7 5 12 9;k p 25 11 25 5 20 9;o e 16 18 12 11;w e 16 23 7 5;d0 e 11 16 2 2.5;d0 e 21 16 2 2.5;w2 e 10.5 15.5 .6 .6;w2 e 20.5 15.5 .6 .6;k0 p 13.5 20 18.5 20 16 23'],
+['Panda','Hayvanlar','d e 7 7 5 5;d e 25 7 5 5;w e 16 17 13 12;d e 10.5 16 3.5 4.5;d e 21.5 16 3.5 4.5;w2 e 11 15 1.2 1.2;w2 e 21 15 1.2 1.2;d0 e 16 22 2.5 1.6;k e 7.5 22 2.2 1.5;k e 24.5 22 2.2 1.5'],
+['Balık','Hayvanlar','y p 21 17 30 7 28 17 30 27;y p 10 11 19 4 22 12;o e 14 17 12 9;w l 17 10 17 24 1.2;w2 e 8 15 3 3;d0 e 8.5 15.5 1.5 1.5'],
+['Uğur Böceği','Hayvanlar','d l 12 5 8 1 .7;d l 20 5 24 1 .7;d e 16 8 7 6;r e 16 19 12 11;d0 l 16 9 16 30 .6;d0 e 10 15 2.3 2.3;d0 e 22 15 2.3 2.3;d0 e 10 23 2 2;d0 e 22 23 2 2'],
+['Mantar','Doğa','w e 16 23 7 7;r e 16 13 13 9;w e 9 11 2.5 2.5;w e 20 8 3 2.5;w e 23 16 2 2;d0 e 13.5 24.5 .8 1.2;d0 e 18.5 24.5 .8 1.2'],
+['Çiçek','Doğa','g l 16 18 16 30 1;g e 10.5 27 5 2.5;g e 21.5 25 5 2.5;v e 16 6 4.5 4.5;v e 23 11 4.5 4.5;v e 21 19 4.5 4.5;v e 11 19 4.5 4.5;v e 9 11 4.5 4.5;y e 16 13 5 5'],
+['Dondurma','Yiyecekler','n p 9 17 23 17 16 31;n0 l 12 19 19 25 .5;n0 l 20 19 13 25 .5;k e 16 16 9 4.5;g e 16 11 7.5 4.5;y e 16 7 5.5 4;r e 17 3.5 2.2 2.2'],
+['Roket','Uzay','o p 12 24 20 24 16 31;y p 14 24 18 24 16 28;r p 11 16 4 27 12 24;r p 21 16 28 27 20 24;w e 16 15 7 11;r p 10 9 22 9 16 1;d e 16 15 4 4;b e 16 15 3 3'],
+['Gezegen','Uzay','v e 16 16 10 10;v0 l 10 12 20 10 1;y l 3 22 29 10 1.3;w2 e 4.5 5.5 1 1;w2 e 27.5 4.5 1 1;y2 e 27 27 1.5 1.5'],
+['Kurbağa','Hayvanlar','g E 9 9 5 5;g e 16 19 13 10;w E 9 9 3 3;d0 E 9 9.5 1.6 1.8;y e 16 23 8 5;g0 l 10 19 16 21 .6;g0 l 22 19 16 21 .6;k E 7 18 2 1.3'],
+['Kristal Kılıç','Eşyalar','b p 16 1 21 7 19 22 13 22 11 7;w2 l 14 6 14 19 .6;y l 7 23 25 23 2;n l 16 25 16 29 1.8;r e 16 30 2.5 2;r e 16 23 1.8 1.8'],
+['Küçük Ev','Eşyalar','r1 p 22 5 26 5 26 13 22 13;w p 5 15 27 15 27 30 5 30;r p 1 16 16 3 31 16;n p 13 21 19 21 19 30 13 30;b p 7 19 11 19 11 24 7 24;b p 21 19 25 19 25 24 21 24;y e 17.5 26 .8 .8;g e 4 29 4 3;g e 28 29 4 3'],
+['Gece Ayı','Doğa','y e 15 16 12 12;x e 21 12 10 10;y2 e 25 23 1.6 1.6;y2 e 25 7 1.5 1.5;y2 e 4 4 1 1;d0 l 7 17 10 17 .6'],
+['Ördek','Hayvanlar','y e 17 22 12 8;y e 11 11 7.5 7.5;o p 1 12 6 10 6 15;d0 e 10 9 1.3 1.5;y0 e 20 21 6 3.5;b l 2 30 30 30 1.3'],
+['Kaplumbağa','Hayvanlar','g2 e 26 15 5.5 5;g2 e 8 26 3 3;g2 e 20 26 3 3;g2 p 4 20 0 23 5 23;g e 14 18 12 9.5;g0 e 14 16 9.5 7;n e 14 16 3.5 3;n e 7.5 16 2 2.5;n e 20.5 16 2 2.5;n e 10.5 11 2 1.5;n e 17.5 11 2 1.5;d0 e 28 14 1 1.2;k e 27 18 1.3 .9'],
+['Taç','Semboller','y p 3 9 10 16 16 4 22 16 29 9 27 27 5 27;o p 5 23 27 23 27 27 5 27;r e 16 20 3 3.5;b E 8 21 2 2;k e 16 4 2 2;k E 3.5 9 2 2'],
+['Hayalet','Eğlence','w e 16 13 11 11;w p 5 13 27 13 27 30 23.5 26 20 30 16 26 12 30 8.5 26 5 30;d0 E 12 12 2 3;w2 E 11.5 11 .7 .7;d0 e 16 19 2.5 2.5;k E 8.5 17 2 1.3'],
+['Elma','Yiyecekler','r E 11.5 18 9 11;n l 16 10 18 3 1.2;g p 18 6 22 2 28 3 25 8 20 8;w2 e 9 13 1.8 3'],
+['Kelebek','Doğa','v E 8.5 10 8 8;k E 9.5 23 6.5 7;y E 8 9 3 3;b E 10 23 2.5 2.5;d l 16 8 16 27 1.8;d L 15 8 10 2 .6'],
+['Kaktüs','Doğa','g l 16 7 16 24 5;g l 7 10 7 17 2.6;g l 7 17 14 17 2.4;g l 25 7 25 14 2.6;g l 18 14 25 14 2.4;k e 16 3 2.8 2.5;n p 8 23 24 23 22 31 10 31;o l 8 24 24 24 1.3;d0 E 13.5 14 1 1.2;d0 l 14.5 17.5 17.5 17.5 .6'],
+['Balina','Hayvanlar','b p 22 15 29 11 30 14 25 23;b p 29 14 22 6 29 8;b p 29 14 32 5 32 12;b e 14 20 13 9;w e 13 26 9 3;b0 e 19 23 4 2;d0 e 7 18 1.4 1.7;w2 e 6.5 17.5 .6 .6;k e 9 22 2 1.2;b2 e 12 6 1.8 2.2;b2 e 7 5 1.5 1.8;b2 e 17 4 1.5 1.8;b2 l 12 11 12 8 .8'],
+['Gün Batımı','Dev','o g 40 0;y e 32 36 13 13;v p 0 40 14 22 30 40;v0 p 24 40 46 18 64 40;b g 40 64;y l 24 44 40 44 1;o l 20 49 44 49 1;o l 27 55 37 55 1;n p 6 50 20 50 17 55 9 55;w p 13 36 13 49 5 49;d l 48 14 52 12 .7;d l 52 12 56 14 .7'],
+['Karlı Dağ','Dev','b g 46 0;y e 50 12 7 7;w e 13 12 8 4;w e 20 14 7 3;v p -6 48 18 18 42 48;d p 14 48 40 12 68 48;w p 32.5 22 40 12 49 23 44 21 40 26 36 21;g g 46 64;b e 34 55 18 5;g0 P 9 30 2 48 16 48;g1 P 9 40 1 58 17 58;n L 9 56 9 61 1.5'],
+['Deniz Altı','Dev','b g 0 64;y g 64 52;g l 7 58 10 30 2;g l 13 58 16 40 1.8;k l 54 57 57 36 2.5;k l 56 47 49 40 1.8;v e 46 56 8 6;o e 28 26 13 9;o p 39 26 51 16 49 36;w l 27 18 27 35 2;d0 e 20 23 2 2;y e 46 10 7 5;y p 51 10 59 5 59 15;d0 e 42 9 1 1;r e 30 57 5 3;w2 e 12 14 2 2;w2 e 16 7 1.5 1.5'],
+['Galaksi','Dev','d g 0 64;v e 32 32 30 13;k e 32 32 20 8;o e 32 32 11 5;y e 32 32 5 3;b e 13 12 8 8;g e 11 10 3 2;r e 51 51 7 7;y l 41 55 61 47 1;w2 e 50 10 2 2;w2 e 6 46 1.5 1.5;w2 e 24 56 1 1;w2 e 58 28 1 1;w p 44 14 48 8 52 14 48 18'],
+['Tilki','Dev','b g 46 0;g g 46 64;o e 47 47 13 9;w e 57 43 6 6;o e 30 46 13 15;o P 13 32 12 4 29 18;d P 16 24 16 11 24 19;o e 32 28 21 17;w E 21 35 10 8;d0 E 24 27 3 4;w2 E 23 25.5 1 1;d0 e 32 36 4 2.8;n l 26 58 26 61 3;n l 36 58 36 61 3;y e 8 8 5 5'],
+['Baykuş','Dev','v g 0 64;y e 53 10 7 7;n P 14 24 12 4 28 16;n e 32 33 21 24;w e 32 43 13 13;n0 E 14 37 7 15;y E 23 23 10 10;w2 E 23 23 7 7;d0 E 23 23 4 4;w2 E 21.5 21 1.5 1.5;o p 28 29 36 29 32 37;o E 26 57 4 2.5;n1 l 2 60 62 60 2.5;g E 7 55 5 3;w2 E 8 18 1 1'],
+['Kale','Dev','b g 44 0;w e 12 10 9 4;g g 44 64;w P 6 20 18 20 18 50 6 50;r P 3 21 12 5 21 21;w p 18 30 46 30 46 50 18 50;w p 25 16 39 16 39 30 25 30;v p 22 17 32 3 42 17;n e 32 42 6 7;n p 26 42 38 42 38 50 26 50;d E 12 29 2 4;y e 32 23 3 4;y p 26 50 38 50 46 64 18 64;g0 E 4 50 7 5;k E 14 57 2 2'],
+['Sıcak Hava Balonu','Dev','b g 64 0;w e 10 16 9 4;w e 54 34 10 4;w e 8 40 8 3;r e 32 23 20 21;y e 32 23 13 21;v e 32 23 5 21;r p 16 35 48 35 37 48 27 48;d l 28 47 29 53 .6;d l 36 47 35 53 .6;n p 27 52 37 52 36 59 28 59;g e 12 68 26 14;g0 e 52 69 28 15'],
+['Aslan','Dev','g g 0 64;n e 32 32 28 28;o e 32 32 23 23;y E 17 17 7 7;k E 17 17 3 3;y e 32 34 17 18;w E 27 43 7 6;d0 E 25 30 3 4;w2 E 24 28.5 1 1;n0 p 27 36 37 36 32 42;n0 l 32 42 32 46 .7;r e 32 50 3 2.5'],
+['Dev Kelebek','Dev','b g 64 0;v E 17 21 16 17;k E 18 46 13 14;b E 15 20 9 10;y E 14 18 4 5;o E 18 46 7 8;w2 E 18 46 2.5 3;d l 32 16 32 54 3;d e 32 14 4 4;d L 30 12 21 3 .8;g g 58 64;r E 6 59 3 3;y E 20 61 2 2'],
+['Anka Kuşu','Pass','v g 0 64;r P 30 30 2 8 6 24 1 23 10 34 4 36 16 42 30 44;o P 30 32 8 17 12 28 8 30 17 37 30 41;y P 30 34 17 27 20 35 30 40;o p 28 44 36 44 45 62 36 55 32 63 28 55 19 62;y p 30 46 34 46 32 58;r e 32 37 7 11;o e 32 41 4.5 6;r e 32 21 7.5 7.5;y p 28 15 23 4 30 11 32 1 34 11 41 4 36 15;w2 E 29 20 2 2.2;d0 E 29 20.5 1 1.4;y0 p 29 24 35 24 32 30'],
+['Unicorn','Pass','b g 64 0;w p 24 34 42 28 52 64 22 64;w e 30 30 14 13;w p 20 28 7 40 11 47 28 43;w p 34 20 41 5 45 23;k p 37 18 40 10 42 20;y p 22 20 13 1 30 17;y0 l 17 9 21 7 .7;y0 l 20 15 26 12 .7;v e 40 19 8 6;k e 46 28 8 8;v e 50 39 7 9;b e 52 50 7 9;k e 55 60 8 8;w2 e 26 30 3 3.5;d0 e 25.5 30.5 2 2.8;w2 e 24.5 29 .8 .8;k e 31 38 3 2;d0 e 11 41 1.2 1.4'],
+['Elmas','Pass','d g 0 64;b p 14 14 50 14 62 28 32 58 2 28;v p 14 14 24 28 2 28;v p 50 14 62 28 40 28;b2 p 24 28 40 28 32 58;w2 p 14 14 32 14 24 28;b0 p 32 14 50 14 40 28;w2 E 7 9 2 2;y2 e 54 52 2 2'],
+['Ejderha','Pass','o g 64 0;v P 22 30 2 14 6 30 2 38 12 36 14 46 24 40;g l 40 52 56 54 4;g l 56 54 58 46 2.5;r p 54 47 61 39 62 50;g e 32 46 13 14;y e 32 49 8 10;g E 23 59 6 3.5;y P 22 14 17 1 29 10;g e 32 23 15 14;g2 e 32 30 10 6;d0 E 28.5 29 1 1.2;w2 E 25 20 4 4.5;d0 E 26 21 2.4 3;w2 E 25 19.5 1 1;k E 20 28 2.5 1.5'],
+['Altın Kupa','Pass','b g 64 0;y E 16 20 9 9;b2 E 16 20 4 5;y p 16 10 48 10 44 30 37 38 27 38 20 30;y l 32 38 32 48 3;n p 20 48 44 48 47 60 17 60;w2 p 32 15 35 21 41 22 36 26 38 32 32 29 26 32 28 26 23 22 29 21;r E 8 52 2 2;v E 8 8 2 2'],
+['Penguen','Usta','d e 16 16 10 13;w e 16 20 7 9;w E 12.5 10 3 3;d0 E 13 10 1.2 1.5;o p 13 13 19 13 16 17;o E 12 29 4 2;b E 6 19 2 6'],
+['Arı','Usta','b e 16 9 5 7;b e 23 10 4.5 6;y e 19 20 10 8;d0 l 18 13 18 27 1.4;d0 l 24 14 24 26 1.4;d p 28 17 32 20 28 23;y e 9 18 6.5 6.5;w2 e 7.5 17 2 2.5;d0 e 7 17.5 1.1 1.6;k e 8 22 1.6 1;d0 l 8 12 5 6 .6;d0 e 4.5 5.5 1.3 1.3;d0 l 11 12 12 6 .6;d0 e 12 5.5 1.3 1.3'],
+['Ahtapot','Usta','v e 16 12 11 10;v l 9 18 4 28 2.2;v l 13 19 11 30 2.2;v l 19 19 21 30 2.2;v l 23 18 28 28 2.2;w E 12 12 2.5 3;d0 E 12.5 13 1.3 1.7;k e 16 18 2 1.3'],
+['Yengeç','Usta','o l 8 22 2 24 1.2;o l 9 25 4 29 1.2;o l 24 22 30 24 1.2;o l 23 25 28 29 1.2;r l 8 18 5 12 1.6;r l 24 18 27 12 1.6;r e 6 8 5 5;x p 6 8 3 1 9 1;r e 26 8 5 5;x p 26 8 23 1 29 1;r e 16 21 11 7.5;r l 12 16 11 12 .9;r l 20 16 21 12 .9;w2 E 11 11 2.5 2.5;d0 E 11 11 1.2 1.4;d0 l 13 23 16 25 .6;d0 l 16 25 19 23 .6;k E 9 22 1.8 1.1'],
+['Limon','Usta','y e 16 18 12 10;y e 4.5 18 2 2;y e 27.5 18 2 2;n l 16 9 17 4 1;g p 17 5 23 2 29 4 24 8 19 8;w2 e 11 14 2.5 1.5'],
+['Karpuz','Usta','g p 1 9 31 9 27 22 16 29 5 22;w p 3 9 29 9 25 21 16 26 7 21;r p 5 9 27 9 23 19 16 23 9 19;d0 e 11 13 .8 1.2;d0 e 16 17 .8 1.2;d0 e 21 13 .8 1.2'],
+['Kahve','Usta','b e 16 28 14 3;w e 23 20 5.5 5.5;x e 23 20 2.8 2.8;w p 7 14 23 14 21 28 9 28;w e 15 14 8 2.8;n e 15 14 6.5 1.8;r e 15 21 3.5 3;w2 l 12 9 14 7 .9;w2 l 14 7 12 4 .9;w2 l 12 4 14 2 .9;w2 l 19 10 21 8 .9;w2 l 21 8 19 5 .9;w2 l 19 5 21 3 .9'],
+['Şemsiye','Usta','r p 2 16 6 7 16 3 26 7 30 16;y p 9 16 12 6 16 3 20 6 23 16;n l 16 16 16 27 .9;n l 16 27 12 27 .9;b e 5 24 1 2;b e 26 22 1 2;b e 24 29 1 2'],
+['Yelkenli','Usta','w p 17 2 17 20 29 20;r p 14 5 14 20 4 20;n l 15.5 2 15.5 23 .8;n p 3 22 29 22 24 29 8 29;b e 6 31 7 3;b e 18 31 7 3;b e 29 31 6 3;y e 5 5 3 3'],
+['Robot','Usta','w p 8 4 24 4 24 15 8 15;d l 16 4 16 1 .8;r e 16 1.5 1.5 1.5;b E 12 9 2.2 2.2;d0 l 12 13 20 13 .6;v p 7 17 25 17 25 27 7 27;y e 16 22 3 3;w l 6 18 3 25 1.6;w l 26 18 29 25 1.6;d l 12 27 12 31 2;d l 20 27 20 31 2'],
+['Tavşan','Usta','w E 11 8 3 8;k E 11 8 1.3 6;w e 16 22 11 9;d0 E 12 20 1.3 2;k e 16 24 1.8 1.2;k E 9 24 2.2 1.5;o p 14 28 18 28 16 32'],
+['Civciv','Usta','y e 16 20 10 10;y e 16 10 7 7;d0 E 13 9 1.2 1.5;o p 14 12 18 12 16 15;y0 E 8 21 3 5;o l 13 29 12 31 .8;o l 19 29 20 31 .8;w p 6 27 10 30 14 27 18 30 22 27 26 30 24 32 8 32']];
+const D=NEW.map((a,i)=>{const n=a[1]=='Dev'||a[1]=='Pass'||a[1]=='Usta'?64:32;return{id:'n'+i,name:a[0],cat:a[1],n,g:build(a[2],n,a[1]=='Usta'?32:n)}});
+D.forEach(d=>{d.c=[...new Set(d.g.filter(Boolean))];d.k=d.g.map(h=>d.c.indexOf(h))});
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const P=get('desagames_pixel_v2');
+let st;const flush=()=>{try{localStorage.setItem('desagames_pixel_v2',JSON.stringify(P))}catch(e){}},save=()=>{clearTimeout(st);st=setTimeout(flush,400)};addEventListener('pagehide',flush);
+const total=d=>d.g.filter(Boolean).length,pct=d=>Math.floor((P[d.id]||[]).length/total(d)*100);
+function pic(cv,d,set,fade=.3){const k=cv.width/d.n,x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.width);d.g.forEach((h,i)=>{if(!h)return;x.globalAlpha=set.has(i)?1:fade;x.fillStyle=h;x.fillRect(i%d.n*k,(i/d.n|0)*k,k,k)});x.globalAlpha=1}
+let cat='Tümü';
+function home(){$('play').style.display=$('win').style.display='none';$('home').style.display='block';
+$('count').textContent=D.filter(d=>pct(d)==100).length+' / '+D.length+' resim tamamlandı';
+$('cats').innerHTML='';['Tümü',...new Set(D.map(d=>d.cat))].forEach(c=>{const b=document.createElement('button');b.textContent=c;b.className=c==cat?'on':'';b.onclick=()=>{cat=c;home()};$('cats').append(b)});
+$('list').innerHTML='';D.filter(d=>(cat=='Tümü'||d.cat==cat)&&!locked(d)).forEach(d=>{const b=document.createElement('button');b.innerHTML=`<canvas width="${d.n*4}" height="${d.n*4}"></canvas><div>${d.name}</div><small>${pct(d)==100?'✅ Tamam':'%'+pct(d)}</small>`;pic(b.firstChild,d,new Set(P[d.id]));b.onclick=()=>open(d);$('list').append(b)})}
+const cv=$('cv'),x=cv.getContext('2d');let d,done,sel,s,ox,oy,W,H,hand=false,sound=true,ac,flash=-1,rq=0;
+function open(a){d=a;done=new Set(P[d.id]=P[d.id]||[]);sel=0;tool=null;bar();pt.clear();$('home').style.display='none';$('play').style.display='flex';palette();next();fit()}
+function fit(){const r=cv.getBoundingClientRect(),q=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;x.setTransform(q,0,0,q,0,0);s=Math.min(W,H)/(d.n+1);ox=(W-d.n*s)/2;oy=(H-d.n*s)/2;draw()}
+const redraw=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;draw()})};
+function draw(){x.clearRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle';x.font=`700 ${s*.45}px Fredoka,sans-serif`;
+d.g.forEach((h,i)=>{if(!h)return;const a=ox+i%d.n*s,b=oy+(i/d.n|0)*s;if(a>W||b>H||a<-s||b<-s)return;const k=d.k[i];
+if(done.has(i)){x.fillStyle=h;x.fillRect(a,b,s+.5,s+.5);if(s>12){x.fillStyle='#fff3';x.fillRect(a+1,b+1,s-2,s*.18)}}
+else{const n=parseInt(h.slice(1),16),l=(n>>16)*.3+(n>>8&255)*.6+(n&255)*.1;x.fillStyle=k==sel?'#a9a3c9':`hsl(240 20% ${84+l/20}%)`;x.fillRect(a,b,s-.6,s-.6);if(s>=13){x.fillStyle=k==sel?'#1d1b33':'#77768c';x.fillText(k+1,a+s/2,b+s/2)}}
+if(i==flash){x.strokeStyle='#e64980';x.lineWidth=4;x.strokeRect(a-3,b-3,s+6,s+6)}})}
+function palette(){$('pal').innerHTML='';d.c.forEach((h,k)=>{const b=document.createElement('button');b.innerHTML=`<span style="--c:${h}"></span>`;b.onclick=()=>{sel=k;hud();redraw()};$('pal').append(b)})}
+function hud(){$('ttl').textContent=d.name+' · %'+pct(d);const A=d.c.map(()=>0),B=[...A];d.k.forEach((k,i)=>{if(k>=0){A[k]++;if(done.has(i))B[k]++}});[...$('pal').children].forEach((b,k)=>{const t=A[k],f=B[k];b.style.setProperty('--p',f/t*100+'%');b.className=k==sel?'on':'';b.firstChild.textContent=f==t?'✓':k+1})}
+const left=k=>d.g.findIndex((h,i)=>h==d.c[k]&&!done.has(i));
+function next(){if(left(sel)<0){const k=d.c.findIndex((_,k)=>left(k)>=0);if(k>=0){sel=k;$('pal').children[k].scrollIntoView({inline:'center',block:'nearest'})}}hud()}
+function beep(){if(!sound)return;ac=ac||new AudioContext;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=420+done.size%12*40;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ac.destination);o.start();o.stop(t+.1)}
+const can=i=>i>=0&&!done.has(i)&&d.g[i]==d.c[sel];
+function paint(i){if(!can(i))return;done.add(i);P[d.id].push(i);save();beep();navigator.vibrate&&navigator.vibrate(8);next();redraw();if(done.size==total(d))win()}
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const at=([a,b])=>{const c=Math.floor((a-ox)/s),r=Math.floor((b-oy)/s);return c<0||r<0||c>=d.n||r>=d.n?-1:r*d.n+c};
+function zoom(f,a,b){const t=Math.max(Math.min(W,H)/(d.n+8),Math.min(60,s*f));ox=a-(a-ox)*t/s;oy=b-(b-oy)*t/s;s=t;redraw()}
+const pt=new Map;let mode,moved;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);pt.set(e.pointerId,p);if(pt.size>1){mode='pinch';return}moved=0;
+mode=tool||hand?'pan':s<13?'tap':'paint';if(mode=='paint')brush(p)};
+cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const p=pos(e),dx=p[0]-o[0],dy=p[1]-o[1];
+if(mode=='pinch'&&pt.size>1){const q=[...pt].find(v=>v[0]!=e.pointerId)[1];zoom(Math.hypot(p[0]-q[0],p[1]-q[1])/Math.hypot(o[0]-q[0],o[1]-q[1])||1,(p[0]+q[0])/2,(p[1]+q[1])/2);ox+=dx/2;oy+=dy/2}
+else if(mode=='paint'){const m=Math.ceil(Math.hypot(dx,dy)/(s/3))||1;for(let j=1;j<=m;j++)brush([o[0]+dx*j/m,o[1]+dy*j/m])}
+else if(mode=='pan'||mode=='tap'){moved+=Math.abs(dx)+Math.abs(dy);if(mode=='pan'){ox+=dx;oy+=dy}}pt.set(e.pointerId,p);redraw()};
+cv.onpointerup=cv.onpointercancel=e=>{if((mode=='pan'||mode=='tap')&&moved<12&&e.type=='pointerup'){if(tool)useTool(at(pos(e)));else if(s<13)zoom(24/s,...pos(e))}pt.delete(e.pointerId)};
+cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.15:.87,...pos(e))};
+let timer;
+function win(){finish();$('win').style.display='flex';const r=$('rep');r.width=r.height=d.n*12;const set=new Set,a=pct(d)==100?[...P[d.id]]:[...d.g.keys()],m=Math.ceil(a.length/90);let j=0;clearInterval(timer);timer=setInterval(()=>{a.slice(j,j+=m).forEach(i=>set.add(i));pic(r,d,set,0);if(j>=a.length)clearInterval(timer)},30);
+for(let k=0;k<60;k++){const c=document.createElement('i');c.style.cssText=`left:${Math.random()*100}%;background:${d.c[k%d.c.length]};animation-delay:${Math.random()}s`;c.onanimationend=()=>c.remove();document.body.append(c)}}
+$('dl').onclick=()=>{const c=document.createElement('canvas');c.width=c.height=d.n*32;pic(c,d,done,0);const a=document.createElement('a');a.href=c.toDataURL();a.download=d.name+'.png';a.click()};
+$('back').onclick=$('ok').onclick=()=>{clearInterval(timer);home()};
+$('rst').onclick=()=>{if(confirm('Bu resmi sıfırlamak istiyor musun?')){P[d.id]=[];save();open(d)}};
+$('fit').onclick=fit;
+$('mode').onclick=()=>{hand=!hand;$('mode').textContent=hand?'✋ Kaydırma modu':'🖌️ Boya modu';$('mode').className=hand?'on':''};
+$('hide').onclick=()=>{const m=$('play').classList.toggle('min');$('hide').textContent=m?'▲ Aç':'▼ Gizle';size()};
+cv.oncontextmenu=e=>e.preventDefault();
+function brush(p){for(const[a,b]of[[0,0],[12,0],[-12,0],[0,12],[0,-12]])paint(at([p[0]+a,p[1]+b]))}
+function size(){const r=cv.getBoundingClientRect(),q=devicePixelRatio||1,h=H;W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;x.setTransform(q,0,0,q,0,0);oy+=(H-h)/2;draw()}
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊':'🔇'};
+$('find').onclick=()=>{const i=left(sel);if(i<0)return;s=Math.max(s,26);ox=W/2-(i%d.n+.5)*s;oy=H/2-((i/d.n|0)+.5)*s;flash=i;redraw();setTimeout(()=>{flash=-1;redraw()},1300)};
+addEventListener('resize',()=>{if($('play').style.display=='flex')size()});
+D.filter(d=>d.cat=='Pass').forEach((d,i)=>d.need=5*i+5);
+const Z=Object.assign({c:100,bomb:1,brush:1,silk:1,done:[],got:[]},get('desagames_pass'));
+const store=()=>{try{localStorage.setItem('desagames_pass',JSON.stringify(Z))}catch(e){}};
+D.forEach(d=>{if(pct(d)==100&&!Z.done.includes(d.id))Z.done.push(d.id)});store();
+const locked=d=>d.need>Z.done.length;
+const SHOP={bomb:['💣','Bomba',40,'Dokunduğun yerin çevresini boyar'],brush:['🪄','Sihirli Fırça',100,'Dokunduğun rengin tamamını boyar'],silk:['🕊️','İpeksi Dokunuş',70,'5 satırı baştan sona boyar']};
+let tool=null,tab='r';
+function finish(){if(!Z.done.includes(d.id)){Z.done.push(d.id);store()}$('win').querySelector('h1').textContent='Harika iş! 🎉'}
+function bar(){$('boost').innerHTML='';for(const k in SHOP){const b=document.createElement('button');b.textContent=SHOP[k][0]+' '+SHOP[k][1]+' '+Z[k];b.className=tool==k?'on':'';b.onclick=()=>{if(!Z[k])return alert('Bu güç bitti, Market’ten alabilirsin.');tool=tool==k?null:k;bar()};$('boost').append(b)}}
+function useTool(i){if(i<0||(tool=='brush'&&!d.g[i]))return;const n=d.n,r=i/n|0,c=i%n;let k=0;
+for(const j of d.g.keys()){const y=j/n|0,hit=tool=='bomb'?Math.hypot(y-r,j%n-c)<=4.5:tool=='silk'?Math.abs(y-r)<=2:d.g[j]==d.g[i];if(hit&&d.g[j]&&!done.has(j)){done.add(j);P[d.id].push(j);k++}}
+if(!k)return;Z[tool]--;store();save();beep();if(!Z[tool])tool=null;bar();next();redraw();if(done.size==total(d))win()}
+function card(icon,title,sub,label,fn){const e=document.createElement('div');e.className='card';e.innerHTML=`<b>${icon}</b><div>${title}<br><small>${sub}</small></div>`;const b=document.createElement('button');b.textContent=label;if(fn){b.onclick=fn;b.className='on'}else b.disabled=true;e.append(b);$('ext').append(e)}
+function tabs(){$('coin').textContent='🪙 '+Z.c;$('cats').style.display=tab=='r'?'':'none';$('list').style.display=tab=='r'?'':'none';const X=$('ext');X.innerHTML='';X.style.display=tab=='r'?'none':'';
+$('tabs').innerHTML='';[['r','🎨 Resimler'],['p','🏆 Pass'],['m','🛒 Market'],['g','🖼️ Galeri']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=tab==k?'on':'';b.onclick=()=>{tab=k;home();scrollTo(0,0)};$('tabs').append(b)});
+const n=Z.done.length;
+if(tab=='p'){X.innerHTML=`<h2>Pass: ${Math.min(n,25)} / 25 kademe</h2><div class="meter"><span style="width:${Math.min(n,25)*4}%"></span></div>`;
+for(let t=1;t<=25;t++){const got=Z.got.includes(t),g=t%5?null:D.filter(d=>d.cat=='Pass')[t/5-1];card(t,'🪙 '+t*10+(g?' + 🖼️ '+g.name:''),t+'. resmi tamamla',got?'✓ Alındı':t<=n?'Al':'🔒',!got&&t<=n?()=>{Z.got.push(t);Z.c+=t*10;store();home()}:null)}}
+if(tab=='m')for(const k in SHOP){const[i,name,price,info]=SHOP[k];card(i,name+' (sende '+Z[k]+')',info,'🪙 '+price,Z.c>=price?()=>{Z.c-=price;Z[k]++;store();home()}:null)}
+if(tab=='g'){const L=D.filter(d=>Z.done.includes(d.id));X.innerHTML=L.length?'<h2>Eserlerin</h2><div class="frames"></div>':'<h2>Galerin boş</h2><p>Bir resmi tamamla, çerçevesiyle burada asılı dursun.</p>';
+L.forEach(a=>{const c=document.createElement('canvas');c.width=c.height=a.n*4;pic(c,a,new Set(a.g.keys()),0);c.onclick=()=>{d=a;done=new Set(a.g.keys());win();$('win').querySelector('h1').textContent=a.name};X.querySelector('.frames').append(c)})}}
+const home0=home;home=function(){home0();tabs()};
+const today=new Date().toDateString(),yday=new Date(Date.now()-864e5).toDateString();
+const tEl=document.createElement('div');tEl.id='toast';document.body.append(tEl);let tt,combo=0,last=0;
+function toast(m){tEl.textContent=m;tEl.className='show';clearTimeout(tt);tt=setTimeout(()=>tEl.className='',2200)}
+if(Z.day!=today){Z.streak=Z.day==yday?Z.streak+1:1;const r=Math.min(Z.streak,7)*20;Object.assign(Z,{day:today,paint:0,fin:0,use:0,m:{}});Z.c+=r;store();setTimeout(()=>toast('🎁 '+Z.streak+'. gün ödülü: +'+r+' 🪙'),500)}
+function gain(n,m){Z.c+=n;toast(m+' +'+n+' 🪙')}
+const paint0=paint;paint=function(i){const n=done.size;paint0(i);if(done.size==n)return;const t=Date.now();combo=t-last<2000?combo+1:1;last=t;Z.paint++;if(combo%50==0)gain(10,'🔥 Kombo '+combo+'!');else if(left(d.k[i])<0)gain(5,'✨ Renk tamam!');store()};
+const finish0=finish;finish=function(){if(!Z.done.includes(d.id))Z.fin++;finish0();store()};
+const use0=useTool;useTool=function(i){const n=Z.bomb+Z.brush+Z.silk;use0(i);if(Z.bomb+Z.brush+Z.silk<n){Z.use++;store()}};
+const tabs0=tabs;tabs=function(){tabs0();
+const X=$('ext'),n=Math.min(Z.done.length,25),ready=[...Array(n).keys()].map(i=>i+1).filter(t=>!Z.got.includes(t)),M=[['paint','500 kare boya',500,60],['fin','1 yeni resim bitir',1,100],['use','1 güç kullan',1,40]];
+const badge=ready.length+M.filter(([k,,g])=>!Z.m[k]&&Z[k]>=g).length;
+[...$('tabs').children].forEach((b,i)=>{const[ic,name]=b.textContent.split(' ');b.innerHTML=`<em>${ic}</em>${name}`;if(i==1&&badge)b.dataset.n=badge});
+if(tab!='p')return;
+const take=l=>{l.forEach(t=>{Z.got.push(t);Z.c+=t*10});store();home()};
+X.innerHTML=`<div class="banner"><div class="ring" style="--p:${n*4}%"><div><b>${n}</b>/ 25</div></div><div><h2>Usta Ressam Pass</h2>🔥 ${Z.streak} günlük seri<br><small>${n<25?'Sıradaki ödül: 🪙 '+(n+1)*10:'Pass tamamlandı!'}</small></div></div>`;
+if(ready.length)card('🎁',ready.length+' ödül hazır','Tek dokunuşla topla','Hepsini al',()=>take(ready));
+X.insertAdjacentHTML('beforeend','<h3>Günlük görevler</h3>');
+M.forEach(([k,t,g,r])=>card('🎯',t,`<span class="meter mini"><span style="width:${Math.min(100,Z[k]/g*100)}%"></span></span>${Math.min(Z[k],g)}/${g}, ödül ${r} 🪙`,Z.m[k]?'✓':'Al',!Z.m[k]&&Z[k]>=g?()=>{Z.m[k]=1;Z.c+=r;store();home()}:null));
+D.filter(a=>a.cat=='Pass').forEach((a,c)=>{const e=document.createElement('section'),end=c*5+5,free=n>=end;e.className='chap';e.innerHTML=`<h3>${c+1}. Bölüm: ${a.name}</h3><div class="tiles"></div><div class="prize"><canvas width="256" height="256"></canvas><div>${free?'Açıldı! Dokun ve boya':'🔒 '+(end-n)+' resim daha'}</div></div>`;
+for(let t=end-4;t<=end;t++){const got=Z.got.includes(t),ok=t<=n,b=document.createElement('button');b.className=got?'got':ok?'claim':'';b.disabled=got||!ok;b.innerHTML=`<small>${t}</small><em>${got?'✅':ok?'🎁':'🪙'}</em>${t*10}`;b.onclick=()=>take([t]);e.children[1].append(b)}
+const v=e.querySelector('canvas');pic(v,a,new Set(a.g.keys()),0);if(free)v.onclick=()=>open(a);else v.className='lock';X.append(e)})};
+home();
+</script></body></html>
