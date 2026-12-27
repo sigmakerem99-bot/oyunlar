@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sand Tetris</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #070913;
+      --panel-bg: rgba(15, 20, 40, 0.86);
+      --panel-border: rgba(99, 102, 241, 0.28);
+      --neon-cyan: #22d3ee;
+      --neon-pink: #f43f5e;
+      --neon-purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(34, 211, 238, 0.14), transparent 36%),
+        radial-gradient(circle at 82% 20%, rgba(244, 63, 94, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.16), transparent 45%),
+        var(--bg-dark);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .font-arcade {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      border-radius: 1rem;
+    }
+
+    .neon-title {
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.55), 0 0 28px rgba(168, 85, 247, 0.35);
+    }
+
+    .arcade-btn {
+      position: relative;
+      border-radius: 0.75rem;
+      font-weight: 600;
+      transition: transform 0.12s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+    }
+
+    .arcade-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .arcade-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .arcade-btn-primary {
+      background: linear-gradient(135deg, #06b6d4 0%, #6366f1 55%, #ec4899 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(99, 102, 241, 0.45);
+    }
+
+    .arcade-btn-primary:hover {
+      box-shadow: 0 6px 24px rgba(34, 211, 238, 0.6);
+    }
+
+    .arcade-btn-secondary {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .arcade-btn-secondary:hover {
+      border-color: rgba(34, 211, 238, 0.6);
+      background: rgba(30, 41, 59, 1);
+    }
+
+    .arcade-btn-danger {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.88), rgba(159, 18, 57, 0.92));
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #fff1f2;
+      box-shadow: 0 4px 16px rgba(225, 29, 72, 0.35);
+    }
+
+    .piece-chip {
+      transition: all 0.14s ease;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(15, 23, 42, 0.75);
+    }
+
+    .piece-chip:hover {
+      border-color: rgba(34, 211, 238, 0.65);
+      transform: translateY(-2px);
+    }
+
+    .piece-chip.active {
+      border-color: #22d3ee;
+      background: rgba(34, 211, 238, 0.16);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.35), inset 0 0 8px rgba(34, 211, 238, 0.2);
+    }
+
+    input[type="range"].neon-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      outline: none;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+
+    input[type="range"].neon-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #22d3ee, #a855f7);
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+      border: 2px solid #ffffff;
+    }
+
+    input[type="range"].neon-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #22d3ee, #a855f7);
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+      border: 2px solid #ffffff;
+    }
+
+    #gameCanvas {
+      display: block;
+      border-radius: 0.75rem;
+      background: #060811;
+      touch-action: none;
+    }
+
+    .touch-pad-btn {
+      min-height: 54px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .canvas-frame {
+      background: linear-gradient(145deg, rgba(34, 211, 238, 0.35), rgba(168, 85, 247, 0.25), rgba(244, 63, 94, 0.35));
+      padding: 2px;
+      border-radius: 0.85rem;
+      box-shadow: 0 0 35px rgba(34, 211, 238, 0.16), 0 18px 40px rgba(0, 0, 0, 0.65);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between px-3 py-4 sm:px-6 sm:py-5">
+  <!-- Üst Başlık ve Hızlı Durum Çubuğu -->
+  <header id="topHeaderBar" class="w-full max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-3 mb-3">
+    <div id="brandTitleGroup" class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-rose-500 flex items-center justify-center shadow-lg shadow-cyan-500/25">
+        <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-arcade text-xl sm:text-2xl font-black tracking-wider text-white neon-title">
+          SAND TETRIS
+        </h1>
+        <p id="brandSubtitle" class="text-xs text-slate-400">Parçalar kuma dönüşür • Soldan sağa aynı renk köprüyü kur ve patlat</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+      <div class="glass-panel px-3 py-1.5 flex items-center gap-1.5">
+        <span class="text-[11px] uppercase tracking-wider text-cyan-300 font-semibold">Skor</span>
+        <span id="scoreDisplay" class="font-arcade text-base sm:text-lg font-bold text-white">0</span>
+      </div>
+      <div class="glass-panel px-3 py-1.5 flex items-center gap-1.5">
+        <span class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">Köprü</span>
+        <span id="linesDisplay" class="font-arcade text-base sm:text-lg font-bold text-white">0</span>
+      </div>
+      <div class="glass-panel px-3 py-1.5 flex items-center gap-1.5">
+        <span class="text-[11px] uppercase tracking-wider text-pink-300 font-semibold">Kombo</span>
+        <span id="comboDisplay" class="font-arcade text-sm sm:text-base font-bold text-pink-300">x1</span>
+      </div>
+      <button id="restartBtn" class="arcade-btn arcade-btn-secondary px-3 py-2 text-xs sm:text-sm flex items-center gap-1.5" title="Yeniden Başlat">
+        <span>↻</span>
+        <span>Yeniden</span>
+      </button>
+      <button id="pauseBtn" class="arcade-btn arcade-btn-secondary px-3 py-2 text-xs sm:text-sm flex items-center gap-1.5" title="Duraklat / Devam Et (P)">
+        <span id="pauseIcon">⏸</span>
+        <span id="pauseText">Duraklat</span>
+      </button>
+      <button id="openSettingsBtn" class="arcade-btn arcade-btn-primary px-3 py-2 text-xs sm:text-sm flex items-center gap-1.5" title="Ayarlar ve Ek Özellikler">
+        <span>⚙</span>
+        <span>Ayarlar</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Ayarlar ve Ek Özellikler Modalı -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md p-5 flex flex-col gap-4 border border-cyan-400/35">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
+        <div>
+          <h2 class="font-arcade text-base font-bold text-white">AYARLAR &amp; EK ÖZELLİKLER</h2>
+          <p class="text-[11px] text-slate-400">Hız, kum fiziği, animasyon ve tahta araçları</p>
+        </div>
+        <button id="closeSettingsBtn" class="arcade-btn arcade-btn-secondary w-8 h-8 flex items-center justify-center text-sm">
+          ✕
+        </button>
+      </div>
+
+      <!-- Düşüş Hızı Ayarları -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-arcade text-xs uppercase tracking-widest text-cyan-300">Düşüş Hızı</span>
+          <span id="speedMultiplierLabel" class="font-arcade text-xs font-bold text-amber-300">2.4x HIZLI</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 mb-3">
+          <button data-preset="fast" class="speed-preset-btn arcade-btn arcade-btn-secondary py-2 px-2 text-xs font-semibold">
+            ⚡ Hızlı
+          </button>
+          <button data-preset="turbo" class="speed-preset-btn arcade-btn arcade-btn-primary py-2 px-2 text-xs font-semibold">
+            🚀 Turbo
+          </button>
+          <button data-preset="hyper" class="speed-preset-btn arcade-btn arcade-btn-secondary py-2 px-2 text-xs font-semibold">
+            🔥 Hiper
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>Yavaş (1.0x)</span>
+            <span id="dropIntervalLabel" class="text-slate-200 font-medium">300 ms</span>
+            <span>Hiper (6.0x)</span>
+          </div>
+          <input
+            id="speedSlider"
+            type="range"
+            min="10"
+            max="60"
+            step="1"
+            value="24"
+            class="neon-slider w-full"
+            aria-label="Düşüş Hızı Ayarı"
+          />
+        </div>
+      </div>
+
+      <!-- Ek Özellikler -->
+      <div class="border-t border-slate-700/70 pt-3 flex flex-col gap-2.5">
+        <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-white">Cihaz / Mobil Modu</div>
+            <div id="deviceModeDesc" class="text-[11px] text-cyan-300">Masaüstü Düzeni</div>
+          </div>
+          <button id="toggleDeviceModeBtn" type="button" class="arcade-btn px-3 py-1.5 text-xs bg-cyan-500/20 text-cyan-200 border border-cyan-400/50">
+            MASAÜSTÜ
+          </button>
+        </div>
+
+        <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-white">Temizleme Kuralı</div>
+            <div id="lineClearDesc" class="text-[11px] text-cyan-300">Sol→Sağ Aynı Renk Köprü</div>
+          </div>
+          <button id="toggleLineClearBtn" class="arcade-btn px-3 py-1.5 text-xs bg-cyan-500/20 text-cyan-200 border border-cyan-400/50">
+            KÖPRÜ
+          </button>
+        </div>
+
+        <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-white">Kum Fiziği &amp; Hareket</div>
+            <div id="sandPhysicsDesc" class="text-[11px] text-amber-300">Aktif (Mikro kumlar kayar &amp; canlanır)</div>
+          </div>
+          <button id="toggleSandBtn" class="arcade-btn px-3 py-1.5 text-xs bg-amber-500/20 text-amber-200 border border-amber-400/50">
+            AKTİF
+          </button>
+        </div>
+
+        <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-white">Hayalet Parça</div>
+            <div id="ghostDesc" class="text-[11px] text-emerald-300">Görünür</div>
+          </div>
+          <button id="toggleGhostBtn" class="arcade-btn px-3 py-1.5 text-xs bg-emerald-500/20 text-emerald-200 border border-emerald-400/50">
+            AÇIK
+          </button>
+        </div>
+
+        <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-white">Rahatlatıcı Ses &amp; Efektler</div>
+            <div id="soundDesc" class="text-[11px] text-indigo-300">Açık (Yumuşak ambiyans &amp; kum sesi)</div>
+          </div>
+          <button id="toggleSoundBtn" type="button" class="arcade-btn px-3 py-1.5 text-xs bg-indigo-500/20 text-indigo-200 border border-indigo-400/50">
+            AÇIK
+          </button>
+        </div>
+
+        <!-- Sandbox Tahta Araçları -->
+        <div class="grid grid-cols-3 gap-1.5 pt-1">
+          <button id="clearBottomRowBtn" type="button" class="arcade-btn arcade-btn-secondary py-2 px-2 text-[11px] font-semibold">
+            Alt Satır Sil
+          </button>
+          <button id="spawnBurstBtn" type="button" class="arcade-btn arcade-btn-secondary py-2 px-2 text-[11px] font-semibold">
+            Kum Yağdır
+          </button>
+          <button id="clearCanvasBtn" type="button" class="arcade-btn arcade-btn-danger py-2 px-2 text-[11px] font-semibold">
+            Temizle
+          </button>
+        </div>
+
+        <button id="returnMainMenuBtn" type="button" class="arcade-btn arcade-btn-secondary w-full py-2.5 px-3 text-xs font-semibold mt-1">
+          ⌂ Ana Menüye Dön
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Durum Bildirim Şeridi -->
+  <div id="statusBanner" class="hidden w-full max-w-6xl mb-2.5">
+    <div id="statusBannerInner" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between border border-cyan-400/45 bg-cyan-950/65 text-cyan-100">
+      <span id="statusBannerText">Hazır</span>
+      <button id="closeBannerBtn" type="button" class="ml-3 text-xs opacity-75 hover:opacity-100">✕</button>
+    </div>
+  </div>
+
+  <!-- Ana Oyun Alanı ve Yan Panel -->
+  <main class="w-full max-w-6xl flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4">
+    <!-- Sol / Merkez Bölüm: Oyun Tahtası ve Mobil Kontroller -->
+    <section id="boardSection" class="w-full lg:w-7/12 flex flex-col items-center">
+      <!-- Mobil Kompakt Üst Şerit (Sadece Mobil Düzende Görünür) -->
+      <div id="mobileCompactBar" class="hidden w-full max-w-[460px] glass-panel px-3 py-1.5 mb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <canvas id="mobileMiniNextCanvas" width="34" height="34" class="rounded bg-slate-950/90 border border-slate-800"></canvas>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-arcade">Sonraki</div>
+            <div id="mobileNextName" class="text-xs font-bold text-cyan-300">I - Çubuk</div>
+          </div>
+        </div>
+        <div id="mobileBrushQuickToggleWrap" class="hidden">
+          <button id="mobileOpenBrushBtn" type="button" class="arcade-btn arcade-btn-secondary px-2.5 py-1.5 text-[11px] font-semibold">
+            🎨 Fırça / Parça
+          </button>
+        </div>
+      </div>
+
+      <div class="relative canvas-frame flex items-center justify-center">
+        <canvas id="gameCanvas" aria-label="Sandbox Tetris Oyun Alanı"></canvas>
+
+        <!-- Oyun Bitti / Duraklatıldı Katmanı -->
+        <div id="overlayModal" class="hidden absolute inset-2 rounded-xl bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center z-10">
+          <div id="overlayBadge" class="font-arcade text-xs uppercase tracking-widest px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 mb-2">
+            DURAKLATILDI
+          </div>
+          <h3 id="overlayTitle" class="font-arcade text-2xl sm:text-3xl font-black text-white mb-2">
+            OYUN DURAKLATILDI
+          </h3>
+          <p id="overlayMessage" class="text-xs sm:text-sm text-slate-300 max-w-xs mb-5">
+            Devam etmek için butona basabilir veya tahtayı temizleyip sıfırdan başlayabilirsin.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button id="resumeOrRestartBtn" class="arcade-btn arcade-btn-primary px-5 py-2.5 text-sm">
+              Devam Et
+            </button>
+            <button id="overlayClearBtn" class="arcade-btn arcade-btn-secondary px-4 py-2.5 text-sm">
+              Tahtayı Temizle
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dokunmatik Kontrol Tuşları (Mobil Modda Parmak Dostu Geniş ve Seri Basmalı) -->
+      <div id="mobileControlsPad" class="w-full max-w-[460px] mt-2.5 grid grid-cols-5 gap-2 lg:hidden">
+        <button id="touchLeft" type="button" class="touch-pad-btn arcade-btn arcade-btn-secondary py-3 text-xl font-bold shadow-lg flex flex-col items-center justify-center" aria-label="Sola Hareket">
+          <span>◀</span>
+          <span class="text-[9px] font-normal text-slate-400">SOL</span>
+        </button>
+        <button id="touchRotate" type="button" class="touch-pad-btn arcade-btn arcade-btn-secondary py-3 text-xl font-bold shadow-lg flex flex-col items-center justify-center" aria-label="Döndür">
+          <span>↻</span>
+          <span class="text-[9px] font-normal text-slate-400">DÖNDÜR</span>
+        </button>
+        <button id="touchDown" type="button" class="touch-pad-btn arcade-btn arcade-btn-secondary py-3 text-xl font-bold shadow-lg flex flex-col items-center justify-center" aria-label="Hızlı İndir">
+          <span>▼</span>
+          <span class="text-[9px] font-normal text-slate-400">İN</span>
+        </button>
+        <button id="touchRight" type="button" class="touch-pad-btn arcade-btn arcade-btn-secondary py-3 text-xl font-bold shadow-lg flex flex-col items-center justify-center" aria-label="Sağa Hareket">
+          <span>▶</span>
+          <span class="text-[9px] font-normal text-slate-400">SAĞ</span>
+        </button>
+        <button id="touchDrop" type="button" class="touch-pad-btn arcade-btn arcade-btn-primary py-3 text-xs font-arcade font-bold shadow-lg flex flex-col items-center justify-center" aria-label="Anında Düşür">
+          <span>⬇</span>
+          <span class="text-[9px] mt-0.5">DÜŞÜR</span>
+        </button>
+      </div>
+
+      <!-- Kısa Kontrol Özeti -->
+      <div id="controlsHintBar" class="w-full max-w-[440px] mt-3 glass-panel px-3.5 py-2.5 text-[11px] text-slate-300 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <span><strong class="text-cyan-300">A/D veya ◀/▶:</strong> Hareket</span>
+        <span><strong class="text-cyan-300">W veya ▲:</strong> Döndür</span>
+        <span><strong class="text-cyan-300">S veya ▼:</strong> Hızlı İniş</span>
+        <span><strong class="text-cyan-300">Space:</strong> Sert Düşüş</span>
+        <span><strong class="text-purple-300">Sol/Sağ Tık:</strong> Çiz / Sil</span>
+      </div>
+    </section>
+
+    <!-- Sağ Panel: Parça Seçici / Üretici ve Sonraki Parça -->
+    <section id="rightSandboxPanel" class="w-full lg:w-5/12 max-w-md glass-panel p-4 flex flex-col gap-4">
+      <!-- Sonraki Parça Önizleme -->
+      <div id="nextPieceBox" class="flex items-center justify-between bg-slate-900/75 border border-slate-700/70 rounded-xl p-3 transition-all">
+        <div>
+          <div id="nextPieceLabel" class="font-arcade text-[11px] uppercase tracking-wider text-slate-400">Sıradaki Parça</div>
+          <div id="nextPieceName" class="text-sm font-bold text-cyan-300 mt-0.5">I - Çubuk</div>
+          <div id="nextPieceSubtext" class="text-[11px] text-slate-400 mt-1">Seçili parça anında üretilebilir</div>
+        </div>
+        <canvas id="nextCanvas" width="84" height="84" class="rounded-lg bg-slate-950/90 border border-slate-800 transition-all"></canvas>
+      </div>
+
+      <!-- Parça Seçici & Fırça Araçları (Özel Modda Görünür) -->
+      <div id="sandboxBrushSection" class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-arcade text-xs uppercase tracking-wider text-pink-300">Parça &amp; Fırça Seçici</span>
+          <button id="randomQueueBtn" type="button" class="arcade-btn arcade-btn-secondary px-2.5 py-1 text-[11px]">
+            Rastgele Mod
+          </button>
+        </div>
+
+        <div id="pieceSelectorGrid" class="grid grid-cols-5 gap-1.5">
+          <!-- JS ile parça ve fırça butonları eklenecek -->
+        </div>
+
+        <button id="spawnSelectedBtn" type="button" class="arcade-btn arcade-btn-primary w-full py-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-1.5">
+          <span>⬇</span>
+          <span id="spawnSelectedLabel">T Parçasını Düşür</span>
+        </button>
+      </div>
+
+      <!-- Özel Blok Rengi Seçici -->
+      <div id="sandboxColorSection" class="border-t border-slate-700/70 pt-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-200">Özel Blok Rengi</span>
+          <span id="customColorHex" class="font-arcade text-[11px] text-cyan-300">#22D3EE</span>
+        </div>
+        <div id="colorSwatches" class="flex items-center justify-between gap-1.5">
+          <!-- JS ile renk örnekleri eklenecek -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Oyuna Başla ve Mod Seçim Ekranı (Klasik / Özel) -->
+  <div id="startScreenModal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg p-6 flex flex-col gap-5 border border-cyan-400/35 text-center">
+      <div>
+        <div class="font-arcade text-xs uppercase tracking-widest text-cyan-300 mb-1.5">MOD SEÇİMİ</div>
+        <h2 class="font-arcade text-2xl sm:text-3xl font-black text-white neon-title">SAND TETRIS</h2>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1.5">
+          Başlamak için bir mod seç: <strong class="text-cyan-300">Klasik</strong> modda fırça/çizim yoktur, <strong class="text-pink-300">Özel</strong> modda parça seçme ve fırça modu açıktır.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+        <button
+          id="chooseClassicBtn"
+          type="button"
+          class="piece-chip active rounded-2xl p-4 flex flex-col gap-1.5 cursor-pointer"
+        >
+          <div class="flex items-center justify-between">
+            <span class="font-arcade text-sm font-bold text-cyan-300">KLASİK</span>
+            <span class="text-[10px] font-arcade px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">
+              FIRÇASIZ
+            </span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Saf kum-tetris akışı. Fırça, tuvale çizim ve parça üretici kapalıdır.
+          </p>
+        </button>
+
+        <button
+          id="chooseCustomBtn"
+          type="button"
+          class="piece-chip rounded-2xl p-4 flex flex-col gap-1.5 cursor-pointer"
+        >
+          <div class="flex items-center justify-between">
+            <span class="font-arcade text-sm font-bold text-pink-300">ÖZEL</span>
+            <span class="text-[10px] font-arcade px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/40">
+              FIRÇA MODU AÇIK
+            </span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Parça seçici, renkli fırça/silgi ve sahneye parça bırakma araçları aktif.
+          </p>
+        </button>
+      </div>
+
+      <!-- Cihaz / Mobil Düzen Seçimi -->
+      <div class="text-left">
+        <div class="font-arcade text-[11px] uppercase tracking-widest text-amber-300 mb-2">CİHAZ / EKRAN DÜZENİ</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="chooseDesktopDeviceBtn"
+            type="button"
+            class="piece-chip active rounded-xl p-3 flex flex-col gap-0.5 cursor-pointer"
+          >
+            <span class="font-arcade text-xs font-bold text-cyan-300">💻 MASAÜSTÜ</span>
+            <span class="text-[11px] text-slate-400">Standart panel ve klavye</span>
+          </button>
+
+          <button
+            id="chooseMobileDeviceBtn"
+            type="button"
+            class="piece-chip rounded-xl p-3 flex flex-col gap-0.5 cursor-pointer"
+          >
+            <span class="font-arcade text-xs font-bold text-amber-300">📱 MOBİL</span>
+            <span class="text-[11px] text-slate-400">Büyük alan, küçük sonraki, tuşlar</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="startGameBtn" type="button" class="arcade-btn arcade-btn-primary w-full py-3.5 px-5 font-arcade text-sm sm:text-base tracking-wider">
+        ▶ OYUNA BAŞLA (KLASİK • MASAÜSTÜ)
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * SANDBOX TETRIS - Tam İçerikli Tek Dosya Uygulaması
+     * Özellikler:
+     * - Hızlı varsayılan düşüş hızı + Hızlı / Turbo / İnsane ön ayarları + 1.0x - 6.0x kaydırıcı
+     * - Tam klavye (A/D, W/S, Ok tuşları, Space, P) + Dokunmatik kontroller
+     * - Parça seçici/üretici (I, O, T, S, Z, J, L + Kum Tanesi + Özel Blok + Silgi)
+     * - Tuval üzerinde doğrudan blok çizme / silme (fare ve dokunmatik)
+     * - Satır temizleme aç/kapa, kum kayma fiziği, hayalet parça, alt satır silme, tahta temizleme
+     */
+
+    // Sabit tahta boyutları (10 sütun x 20 satır)
+    const COLS = 10;
+    const ROWS = 20;
+    const SUB_COLS = 5; // Her tetromino hücresi 5x5 daha yoğun mikro kum tanesine ayrılır
+    const SUB_ROWS = 5;
+    const SAND_COLS = COLS * SUB_COLS; // 50 ince kum sütunu
+    const SAND_ROWS = ROWS * SUB_ROWS; // 100 ince kum satırı
+
+    const PIECE_DEFINITIONS = {
+      I: {
+        name: 'I - Çubuk',
+        shortLabel: 'I',
+        color: '#22d3ee',
+        glow: 'rgba(34, 211, 238, 0.45)',
+        matrix: [
+          [0, 0, 0, 0],
+          [1, 1, 1, 1],
+          [0, 0, 0, 0],
+          [0, 0, 0, 0]
+        ]
+      },
+      O: {
+        name: 'O - Kare',
+        shortLabel: 'O',
+        color: '#facc15',
+        glow: 'rgba(250, 204, 21, 0.45)',
+        matrix: [
+          [1, 1],
+          [1, 1]
+        ]
+      },
+      T: {
+        name: 'T - Piramit',
+        shortLabel: 'T',
+        color: '#c084fc',
+        glow: 'rgba(192, 132, 252, 0.45)',
+        matrix: [
+          [0, 1, 0],
+          [1, 1, 1],
+          [0, 0, 0]
+        ]
+      },
+      S: {
+        name: 'S - Kıvrım',
+        shortLabel: 'S',
+        color: '#4ade80',
+        glow: 'rgba(74, 222, 128, 0.45)',
+        matrix: [
+          [0, 1, 1],
+          [1, 1, 0],
+          [0, 0, 0]
+        ]
+      },
+      Z: {
+        name: 'Z - Ters Kıvrım',
+        shortLabel: 'Z',
+        color: '#fb7185',
+        glow: 'rgba(251, 113, 133, 0.45)',
+        matrix: [
+          [1, 1, 0],
+          [0, 1, 1],
+          [0, 0, 0]
+        ]
+      },
+      J: {
+        name: 'J - Kanca',
+        shortLabel: 'J',
+        color: '#60a5fa',
+        glow: 'rgba(96, 165, 250, 0.45)',
+        matrix: [
+          [1, 0, 0],
+          [1, 1, 1],
+          [0, 0, 0]
+        ]
+      },
+      L: {
+        name: 'L - L Blok',
+        shortLabel: 'L',
+        color: '#fb923c',
+        glow: 'rgba(251, 146, 60, 0.45)',
+        matrix: [
+          [0, 0, 1],
+          [1, 1, 1],
+          [0, 0, 0]
+        ]
+      },
+      SAND: {
+        name: 'Kum Tanesi',
+        shortLabel: 'KUM',
+        color: '#f59e0b',
+        glow: 'rgba(245, 158, 11, 0.5)',
+        isSand: true,
+        matrix: [[1]]
+      },
+      CUSTOM: {
+        name: 'Özel Blok',
+        shortLabel: 'ÖZEL',
+        color: '#22d3ee',
+        glow: 'rgba(34, 211, 238, 0.45)',
+        isCustom: true,
+        matrix: [[1]]
+      },
+      ERASER: {
+        name: 'Silgi Fırçası',
+        shortLabel: 'SİLGİ',
+        color: '#94a3b8',
+        glow: 'rgba(148, 163, 184, 0.35)',
+        isEraser: true,
+        matrix: null
+      }
+    };
+
+    const TETROMINO_KEYS = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+    const SELECTOR_ORDER = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'SAND', 'CUSTOM', 'ERASER'];
+    const CUSTOM_COLORS = ['#22d3ee', '#f43f5e', '#a855f7', '#10b981', '#facc15', '#fb923c'];
+
+    // Oyun durumu nesnesi
+    const state = {
+      board: createEmptyBoard(),
+      sandGrid: createEmptySandGrid(),
+      particles: [],
+      movingGrains: [],
+      currentPiece: null,
+      nextType: pickRandomTetromino(),
+      gameMode: 'classic', // 'classic' (fırçasız) | 'custom' (fırça ve parça seçici açık)
+      deviceMode: 'desktop', // 'desktop' | 'mobile'
+      hasStarted: false,
+      selectedBrush: 'T',
+      customColor: '#22d3ee',
+      forceSelectedSpawn: false,
+      score: 0,
+      lines: 0,
+      combo: 0,
+      speedLevel: 24, // 10..60 arası (24 => 2.4x hızlı varsayılan)
+      bridgeClearMode: true, // true: sol->sağ aynı renk kum köprüsü, false: yatay satır dolumu
+      sandPhysicsEnabled: true,
+      ghostEnabled: true,
+      soundEnabled: true,
+      paused: false,
+      gameOver: false,
+      dropAccumulator: 0,
+      sandAccumulator: 0,
+      lastFrameTime: 0,
+      animClock: 0,
+      cellSize: 28,
+      isPointerDrawing: false,
+      pointerEraseMode: false
+    };
+
+    // Rahatlatıcı Web Audio / Tone.js Ses Motoru
+    const soundEngine = {
+      initialized: false,
+      ambientLoop: null,
+      padSynth: null,
+      fxSynth: null,
+      sandNoise: null,
+      sandFilter: null,
+      chordIndex: 0,
+
+      async init() {
+        if (!state.soundEnabled || typeof Tone === 'undefined') return;
+        try {
+          if (Tone.context.state !== 'running') {
+            await Tone.start();
+          }
+          if (this.initialized) {
+            this.startAmbient();
+            return;
+          }
+
+          // Sıcak, yumuşak ambiyans pedi (düşük ses seviyesi)
+          const reverb = new Tone.Reverb({ decay: 4.5, wet: 0.55 }).toDestination();
+          this.padSynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sine' },
+            envelope: { attack: 1.6, decay: 1.2, sustain: 0.45, release: 2.8 }
+          }).connect(reverb);
+          this.padSynth.volume.value = -22;
+
+          // Yumuşak marimba / su damlası efekti sentezleyicisi
+          this.fxSynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.015, decay: 0.25, sustain: 0.05, release: 0.7 }
+          }).connect(reverb);
+          this.fxSynth.volume.value = -16;
+
+          // İnce kum dökülme hışırtısı (pembe gürültü + bant geçiren filtre)
+          this.sandFilter = new Tone.Filter(1400, 'bandpass').connect(reverb);
+          this.sandNoise = new Tone.NoiseSynth({
+            noise: { type: 'pink' },
+            envelope: { attack: 0.02, decay: 0.16, sustain: 0, release: 0.12 }
+          }).connect(this.sandFilter);
+          this.sandNoise.volume.value = -20;
+
+          // Rahatlatıcı pentatonik / maj7 akor döngüsü
+          const relaxingChords = [
+            ['C4', 'E4', 'G4', 'B4'],
+            ['A3', 'C4', 'E4', 'G4'],
+            ['F3', 'A3', 'C4', 'E4'],
+            ['G3', 'B3', 'D4', 'F#4']
+          ];
+
+          this.ambientLoop = new Tone.Loop((time) => {
+            if (!state.soundEnabled || state.paused || !state.hasStarted) return;
+            const chord = relaxingChords[this.chordIndex % relaxingChords.length];
+            this.chordIndex++;
+            this.padSynth.triggerAttackRelease(chord, '2m', time);
+          }, '2m');
+
+          Tone.Transport.bpm.value = 68;
+          Tone.Transport.start();
+          this.ambientLoop.start(0);
+          this.initialized = true;
+        } catch (err) {
+          // Tarayıcı ses kısıtlamalarını sessizce yoksay
+        }
+      },
+
+      startAmbient() {
+        if (!this.initialized || !state.soundEnabled) return;
+        try {
+          if (Tone.Transport.state !== 'started') {
+            Tone.Transport.start();
+          }
+        } catch (e) {}
+      },
+
+      stopAmbient() {
+        if (!this.initialized) return;
+        try {
+          if (this.padSynth) this.padSynth.releaseAll();
+        } catch (e) {}
+      },
+
+      playMove() {
+        if (!this.initialized || !state.soundEnabled) return;
+        try {
+          this.fxSynth.triggerAttackRelease('E5', '32n', undefined, 0.25);
+        } catch (e) {}
+      },
+
+      playRotate() {
+        if (!this.initialized || !state.soundEnabled) return;
+        try {
+          this.fxSynth.triggerAttackRelease('G5', '32n', undefined, 0.35);
+        } catch (e) {}
+      },
+
+      playSandShatter(isHardDrop = false) {
+        if (!this.initialized || !state.soundEnabled) return;
+        try {
+          this.sandFilter.frequency.value = isHardDrop ? 1150 : 1650;
+          this.sandNoise.triggerAttackRelease(isHardDrop ? '16n' : '32n');
+          this.fxSynth.triggerAttackRelease(isHardDrop ? 'C4' : 'D4', '16n', undefined, 0.3);
+        } catch (e) {}
+      },
+
+      playBridgeClear(combo = 1) {
+        if (!this.initialized || !state.soundEnabled) return;
+        try {
+          const notes = ['C5', 'E5', 'G5', 'B5', 'D6'];
+          const now = Tone.now();
+          notes.forEach((note, idx) => {
+            this.fxSynth.triggerAttackRelease(note, '8n', now + idx * 0.065, Math.min(0.8, 0.4 + combo * 0.08));
+          });
+        } catch (e) {}
+      }
+    };
+
+    // Cihaz modu (Mobil / Masaüstü) arayüzünü ve boyutlarını uygula
+    function applyDeviceModeUI() {
+      const isMobile = state.deviceMode === 'mobile';
+      const isCustom = state.gameMode === 'custom';
+      const desktopBtn = document.getElementById('chooseDesktopDeviceBtn');
+      const mobileBtn = document.getElementById('chooseMobileDeviceBtn');
+      const toggleDeviceBtn = document.getElementById('toggleDeviceModeBtn');
+      const deviceModeDesc = document.getElementById('deviceModeDesc');
+      const mobileControlsPad = document.getElementById('mobileControlsPad');
+      const controlsHintBar = document.getElementById('controlsHintBar');
+      const boardSection = document.getElementById('boardSection');
+      const rightPanel = document.getElementById('rightSandboxPanel');
+      const nextPieceBox = document.getElementById('nextPieceBox');
+      const mobileCompactBar = document.getElementById('mobileCompactBar');
+      const mobileBrushQuickToggleWrap = document.getElementById('mobileBrushQuickToggleWrap');
+      const brandSubtitle = document.getElementById('brandSubtitle');
+      const topHeaderBar = document.getElementById('topHeaderBar');
+
+      if (desktopBtn && mobileBtn) {
+        desktopBtn.classList.toggle('active', !isMobile);
+        mobileBtn.classList.toggle('active', isMobile);
+      }
+
+      if (toggleDeviceBtn && deviceModeDesc) {
+        if (isMobile) {
+          toggleDeviceBtn.textContent = 'MOBİL';
+          toggleDeviceBtn.className =
+            'arcade-btn px-3 py-1.5 text-xs bg-amber-500/20 text-amber-200 border border-amber-400/50';
+          deviceModeDesc.textContent = 'Mobil Düzen (Tek Ekran, Büyük Alan, Dokunmatik Tuşlar)';
+          deviceModeDesc.className = 'text-[11px] text-amber-300';
+        } else {
+          toggleDeviceBtn.textContent = 'MASAÜSTÜ';
+          toggleDeviceBtn.className =
+            'arcade-btn px-3 py-1.5 text-xs bg-cyan-500/20 text-cyan-200 border border-cyan-400/50';
+          deviceModeDesc.textContent = 'Masaüstü Düzeni';
+          deviceModeDesc.className = 'text-[11px] text-cyan-300';
+        }
+      }
+
+      if (brandSubtitle) {
+        brandSubtitle.classList.toggle('hidden', isMobile);
+      }
+      if (topHeaderBar) {
+        topHeaderBar.classList.toggle('mb-3', !isMobile);
+        topHeaderBar.classList.toggle('mb-1.5', isMobile);
+      }
+
+      if (mobileCompactBar) {
+        mobileCompactBar.classList.toggle('hidden', !isMobile);
+      }
+      if (mobileBrushQuickToggleWrap) {
+        mobileBrushQuickToggleWrap.classList.toggle('hidden', !(isMobile && isCustom));
+      }
+
+      if (mobileControlsPad) {
+        mobileControlsPad.classList.toggle('hidden', !isMobile);
+        mobileControlsPad.classList.toggle('lg:hidden', !isMobile);
+        mobileControlsPad.classList.toggle('lg:grid', isMobile);
+      }
+
+      if (controlsHintBar) {
+        controlsHintBar.classList.toggle('hidden', isMobile);
+      }
+
+      if (boardSection) {
+        boardSection.classList.toggle('lg:w-7/12', !isMobile);
+        boardSection.classList.toggle('lg:w-full', isMobile);
+      }
+
+      // Mobil modda sağ paneli varsayılan olarak gizle ki oyun alanı ve tuşlar tek ekrana tam sığsın
+      if (rightPanel) {
+        if (isMobile) {
+          rightPanel.classList.add('hidden');
+        } else {
+          rightPanel.classList.toggle('hidden', !isCustom && !state.hasStarted);
+        }
+      }
+
+      if (nextPieceBox) {
+        nextPieceBox.classList.toggle('hidden', isMobile);
+      }
+
+      nextCanvas.width = isMobile ? 42 : 84;
+      nextCanvas.height = isMobile ? 42 : 84;
+      renderNextPreview();
+
+      const startBtn = document.getElementById('startGameBtn');
+      if (startBtn) {
+        const modeLabel = isCustom ? 'ÖZEL' : 'KLASİK';
+        const devLabel = isMobile ? 'MOBİL' : 'MASAÜSTÜ';
+        startBtn.textContent = `▶ OYUNA BAŞLA (${modeLabel} • ${devLabel})`;
+      }
+
+      resizeGameCanvas();
+    }
+
+    // Modu uygula: Klasik modda fırça/çizim ve parça üretici gizlenir, Özel modda açılır
+    function applyGameModeUI() {
+      const isCustom = state.gameMode === 'custom';
+      const isMobile = state.deviceMode === 'mobile';
+      const brushSection = document.getElementById('sandboxBrushSection');
+      const colorSection = document.getElementById('sandboxColorSection');
+      const rightPanel = document.getElementById('rightSandboxPanel');
+
+      if (brushSection) brushSection.classList.toggle('hidden', !isCustom);
+      if (colorSection) colorSection.classList.toggle('hidden', !isCustom);
+      if (rightPanel) rightPanel.classList.toggle('hidden', !isCustom && !isMobile && !state.hasStarted);
+
+      if (!isCustom) {
+        state.isPointerDrawing = false;
+        state.pointerEraseMode = false;
+        state.forceSelectedSpawn = false;
+      }
+
+      const classicBtn = document.getElementById('chooseClassicBtn');
+      const customBtn = document.getElementById('chooseCustomBtn');
+      const startBtn = document.getElementById('startGameBtn');
+
+      if (classicBtn && customBtn) {
+        classicBtn.classList.toggle('active', !isCustom);
+        customBtn.classList.toggle('active', isCustom);
+      }
+      if (startBtn) {
+        const modeLabel = isCustom ? 'ÖZEL' : 'KLASİK';
+        const devLabel = isMobile ? 'MOBİL' : 'MASAÜSTÜ';
+        startBtn.textContent = `▶ OYUNA BAŞLA (${modeLabel} • ${devLabel})`;
+      }
+
+      applyDeviceModeUI();
+      resizeGameCanvas();
+    }
+
+    // Seçili modla oyunu başlat
+    function startSelectedGame() {
+      soundEngine.init();
+      state.hasStarted = true;
+      state.paused = false;
+      hideOverlay();
+      const startScreenModal = document.getElementById('startScreenModal');
+      if (startScreenModal) {
+        startScreenModal.classList.add('hidden');
+      }
+      applyGameModeUI();
+      resetBoardAndGame(true);
+      if (state.gameMode === 'custom') {
+        showBanner('Özel mod başladı! Parça seçebilir ve tuvale fırça ile çizebilirsin.', 'success');
+      } else {
+        showBanner('Klasik mod başladı! Fırça kapalı; köprüleri kurup patlat.', 'info');
+      }
+    }
+
+    // Ayarlar menüsünden ana menüye (mod seçim ekranına) dön
+    function returnToMainMenu() {
+      state.hasStarted = false;
+      state.paused = false;
+      state.gameOver = false;
+      state.isPointerDrawing = false;
+      state.pointerEraseMode = false;
+      hideOverlay();
+
+      const pauseIcon = document.getElementById('pauseIcon');
+      const pauseText = document.getElementById('pauseText');
+      if (pauseIcon) pauseIcon.textContent = '⏸';
+      if (pauseText) pauseText.textContent = 'Duraklat';
+
+      const settingsModal = document.getElementById('settingsModal');
+      if (settingsModal) {
+        settingsModal.classList.add('hidden');
+      }
+
+      const startScreenModal = document.getElementById('startScreenModal');
+      if (startScreenModal) {
+        startScreenModal.classList.remove('hidden');
+      }
+
+      applyGameModeUI();
+      showBanner('Ana menüye döndün. Mod seçip oyuna başlayabilirsin.', 'info');
+    }
+
+    // DOM referansları
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const nextCanvas = document.getElementById('nextCanvas');
+    const nextCtx = nextCanvas.getContext('2d');
+
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const linesDisplay = document.getElementById('linesDisplay');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedMultiplierLabel = document.getElementById('speedMultiplierLabel');
+    const dropIntervalLabel = document.getElementById('dropIntervalLabel');
+    const nextPieceName = document.getElementById('nextPieceName');
+    const spawnSelectedLabel = document.getElementById('spawnSelectedLabel');
+    const customColorHex = document.getElementById('customColorHex');
+
+    const overlayModal = document.getElementById('overlayModal');
+    const overlayBadge = document.getElementById('overlayBadge');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayMessage = document.getElementById('overlayMessage');
+    const resumeOrRestartBtn = document.getElementById('resumeOrRestartBtn');
+    const overlayClearBtn = document.getElementById('overlayClearBtn');
+
+    const statusBanner = document.getElementById('statusBanner');
+    const statusBannerInner = document.getElementById('statusBannerInner');
+    const statusBannerText = document.getElementById('statusBannerText');
+
+    // Boş matris oluşturucu
+    function createEmptyBoard() {
+      return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    }
+
+    // İnce kum taneleri ızgarası (30x60)
+    function createEmptySandGrid() {
+      return Array.from({ length: SAND_ROWS }, () => Array(SAND_COLS).fill(null));
+    }
+
+    // Matris kopyalayıcı
+    function cloneMatrix(matrix) {
+      return matrix.map((row) => [...row]);
+    }
+
+    // Rastgele klasik tetromino seç
+    function pickRandomTetromino() {
+      const idx = Math.floor(Math.random() * TETROMINO_KEYS.length);
+      return TETROMINO_KEYS[idx];
+    }
+
+    // Hız seviyesinden düşüş aralığını (ms) hesapla - varsayılan olarak hızlı
+    function getDropIntervalMs() {
+      const multiplier = state.speedLevel / 10; // 1.0x .. 6.0x
+      // 1.0x -> ~720ms, 2.4x -> ~300ms (hızlı!), 6.0x -> ~120ms (çok hızlı!)
+      return Math.max(95, Math.round(720 / multiplier));
+    }
+
+    // Hız göstergelerini güncelle
+    function updateSpeedUI() {
+      const mult = (state.speedLevel / 10).toFixed(1);
+      const interval = getDropIntervalMs();
+      speedMultiplierLabel.textContent = `${mult}x HIZLI`;
+      dropIntervalLabel.textContent = `${interval} ms`;
+      speedSlider.value = String(state.speedLevel);
+
+      document.querySelectorAll('.speed-preset-btn').forEach((btn) => {
+        const preset = btn.dataset.preset;
+        let isActive = false;
+        if (preset === 'fast' && state.speedLevel >= 18 && state.speedLevel < 32) isActive = true;
+        if (preset === 'turbo' && state.speedLevel >= 32 && state.speedLevel < 48) isActive = true;
+        if (preset === 'hyper' && state.speedLevel >= 48) isActive = true;
+
+        btn.classList.toggle('arcade-btn-primary', isActive);
+        btn.classList.toggle('arcade-btn-secondary', !isActive);
+      });
+    }
+
+    // Kullanıcı dostu durum bildirimi göster (alert kullanılmadan)
+    function showBanner(message, tone = 'info') {
+      statusBannerText.textContent = message;
+      statusBanner.classList.remove('hidden');
+
+      statusBannerInner.className =
+        'px-4 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between border ';
+      if (tone === 'warning') {
+        statusBannerInner.className += 'border-amber-400/45 bg-amber-950/65 text-amber-100';
+      } else if (tone === 'success') {
+        statusBannerInner.className += 'border-emerald-400/45 bg-emerald-950/65 text-emerald-100';
+      } else {
+        statusBannerInner.className += 'border-cyan-400/45 bg-cyan-950/65 text-cyan-100';
+      }
+    }
+
+    // Yeni düşen parça oluştur
+    function createPiece(type) {
+      const def = PIECE_DEFINITIONS[type] || PIECE_DEFINITIONS.T;
+      const matrix = def.matrix ? cloneMatrix(def.matrix) : [[1]];
+      const color = def.isCustom ? state.customColor : def.color;
+      const x = Math.floor((COLS - matrix[0].length) / 2);
+      const y = -1;
+
+      return {
+        type,
+        color,
+        matrix,
+        x,
+        y,
+        isSand: Boolean(def.isSand)
+      };
+    }
+
+    // Matrisi saat yönünde 90 derece döndür
+    function rotateMatrixCW(matrix) {
+      const rows = matrix.length;
+      const cols = matrix[0].length;
+      const rotated = Array.from({ length: cols }, () => Array(rows).fill(0));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          rotated[c][rows - 1 - r] = matrix[r][c];
+        }
+      }
+      return rotated;
+    }
+
+    // Aktif parçayı yatay hareket ettir
+    function movePieceHorizontal(dx) {
+      const piece = state.currentPiece;
+      if (!piece || state.paused || state.gameOver) return false;
+      if (!collides(state.board, piece, dx, 0, piece.matrix)) {
+        piece.x += dx;
+        soundEngine.playMove();
+        return true;
+      }
+      return false;
+    }
+
+    // Aktif parçayı döndür (duvar ve kum kenarlarında ufak itme/kick desteği ile)
+    function rotateCurrentPiece() {
+      const piece = state.currentPiece;
+      if (!piece || state.paused || state.gameOver || piece.isSand) return false;
+      const rotated = rotateMatrixCW(piece.matrix);
+      const kicks = [0, -1, 1, -2, 2];
+      for (const offsetX of kicks) {
+        if (!collides(state.board, piece, offsetX, 0, rotated)) {
+          piece.matrix = rotated;
+          piece.x += offsetX;
+          soundEngine.playRotate();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Aktif parçayı bir adım aşağı indir; çarparsa kuma parçala
+    function stepDown() {
+      const piece = state.currentPiece;
+      if (!piece || state.paused || state.gameOver) return false;
+      if (!collides(state.board, piece, 0, 1, piece.matrix)) {
+        piece.y += 1;
+        return true;
+      }
+      lockCurrentPiece();
+      return false;
+    }
+
+    // Sert düşüş (Space / DROP): parçayı en alta indir ve kuma dönüştür
+    function hardDrop() {
+      const piece = state.currentPiece;
+      if (!piece || state.paused || state.gameOver) return;
+      let droppedRows = 0;
+      while (!collides(state.board, piece, 0, 1, piece.matrix)) {
+        piece.y += 1;
+        droppedRows++;
+      }
+      if (droppedRows > 0) {
+        state.score += droppedRows * 2;
+      }
+      lockCurrentPiece(true);
+    }
+
+    // Duraklatma durumunu ayarla
+    function setPaused(paused) {
+      if (state.gameOver || !state.hasStarted) return;
+      state.paused = paused;
+      const pauseIcon = document.getElementById('pauseIcon');
+      const pauseText = document.getElementById('pauseText');
+      if (state.paused) {
+        pauseIcon.textContent = '▶';
+        pauseText.textContent = 'Devam';
+        overlayBadge.textContent = 'DURAKLATILDI';
+        overlayBadge.className =
+          'font-arcade text-xs uppercase tracking-widest px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 mb-2';
+        overlayTitle.textContent = 'OYUN DURAKLATILDI';
+        overlayMessage.textContent = 'Devam etmek için butona basabilir veya P tuşuna tekrar basabilirsin.';
+        resumeOrRestartBtn.textContent = 'Devam Et';
+        overlayModal.classList.remove('hidden');
+      } else {
+        pauseIcon.textContent = '⏸';
+        pauseText.textContent = 'Duraklat';
+        state.lastFrameTime = performance.now();
+        hideOverlay();
+      }
+    }
+
+    // Yuvarlatılmış dikdörtgen çizim yardımcısı
+    function roundRect(targetCtx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      targetCtx.beginPath();
+      targetCtx.moveTo(x + radius, y);
+      targetCtx.arcTo(x + w, y, x + w, y + h, radius);
+      targetCtx.arcTo(x + w, y + h, x, y + h, radius);
+      targetCtx.arcTo(x, y + h, x, y, radius);
+      targetCtx.arcTo(x, y, x + w, y, radius);
+      targetCtx.closePath();
+    }
+
+    // Çarpışma kontrolü (tetromino hücreleri + kilitlenmiş kum taneleri)
+    function collides(board, piece, offsetX = 0, offsetY = 0, testMatrix = piece.matrix) {
+      for (let r = 0; r < testMatrix.length; r++) {
+        for (let c = 0; c < testMatrix[r].length; c++) {
+          if (!testMatrix[r][c]) continue;
+          const newX = piece.x + c + offsetX;
+          const newY = piece.y + r + offsetY;
+
+          if (newX < 0 || newX >= COLS || newY >= ROWS) {
+            return true;
+          }
+          if (newY >= 0 && board[newY][newX] !== null) {
+            return true;
+          }
+          if (newY >= 0 && hasSandInCell(newX, newY)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // Belirli bir ana hücrenin alt 3x3 kum bölgesinde kum olup olmadığını kontrol et
+    function hasSandInCell(cellX, cellY) {
+      const startSc = cellX * SUB_COLS;
+      const startSr = cellY * SUB_ROWS;
+      for (let sr = startSr; sr < startSr + SUB_ROWS; sr++) {
+        for (let sc = startSc; sc < startSc + SUB_COLS; sc++) {
+          if (sr >= 0 && sr < SAND_ROWS && sc >= 0 && sc < SAND_COLS && state.sandGrid[sr][sc] !== null) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // Düşen parçayı kilitlediğinde doğrudan ince kum tanelerine parçala
+    function lockCurrentPiece(isHardDrop = false) {
+      const piece = state.currentPiece;
+      if (!piece) return;
+
+      soundEngine.playSandShatter(isHardDrop);
+      const overflowedTop = shatterPieceToSand(piece);
+
+      if (state.sandPhysicsEnabled) {
+        simulateSandStep(6);
+      }
+
+      const clearedCount = checkAndClearMatches();
+      if (clearedCount > 0) {
+        state.combo += 1;
+        soundEngine.playBridgeClear(state.combo);
+        const points = clearedCount * 150 * state.combo;
+        state.score += points;
+        state.lines += clearedCount;
+        showBanner(
+          `${clearedCount} ${state.bridgeClearMode ? 'renk köprüsü' : 'kum satırı'} patladı! +${points} puan (Kombo x${state.combo})`,
+          'success'
+        );
+      } else {
+        state.combo = 0;
+      }
+
+      updateScoreboard();
+
+      if (overflowedTop) {
+        triggerGameOver();
+        return;
+      }
+
+      spawnNextPiece();
+    }
+
+    // Hücre kaydırma yardımcısı (kum tanelerinin doğal yığın ve kayma hareketi için)
+    function moveSandGrain(fromSr, fromSc, toSr, toSc) {
+      const grain = state.sandGrid[fromSr][fromSc];
+      if (!grain || state.sandGrid[toSr][toSc] !== null) return false;
+      state.sandGrid[toSr][toSc] = grain;
+      state.sandGrid[fromSr][fromSc] = null;
+      return true;
+    }
+
+    // Kum kayma fiziği adımı: aşağı düşme ve çapraz kayma (şev açısı)
+    function simulateSandStep(iterations = 2) {
+      for (let step = 0; step < iterations; step++) {
+        for (let sr = SAND_ROWS - 2; sr >= 0; sr--) {
+          const leftToRight = ((sr + step) & 1) === 0;
+          for (let i = 0; i < SAND_COLS; i++) {
+            const sc = leftToRight ? i : SAND_COLS - 1 - i;
+            const grain = state.sandGrid[sr][sc];
+            if (!grain) continue;
+
+            // 1) Doğrudan aşağı boşsa düş
+            if (state.sandGrid[sr + 1][sc] === null) {
+              moveSandGrain(sr, sc, sr + 1, sc);
+              continue;
+            }
+
+            // 2) Aşağısı doluysa sol-çapraz veya sağ-çapraz kay (rastgele yönde)
+            const firstDir = Math.random() < 0.5 ? -1 : 1;
+            const secondDir = -firstDir;
+
+            const c1 = sc + firstDir;
+            const c2 = sc + secondDir;
+
+            if (c1 >= 0 && c1 < SAND_COLS && state.sandGrid[sr + 1][c1] === null) {
+              moveSandGrain(sr, sc, sr + 1, c1);
+            } else if (c2 >= 0 && c2 < SAND_COLS && state.sandGrid[sr + 1][c2] === null) {
+              moveSandGrain(sr, sc, sr + 1, c2);
+            }
+          }
+        }
+      }
+    }
+
+    // Patlayan kum taneleri için kıvılcım/parçacık efekti oluştur
+    function spawnClearSpark(sc, sr, color) {
+      const grainSize = state.cellSize / SUB_COLS;
+      const px = (sc + 0.5) * grainSize;
+      const py = (sr + 0.5) * grainSize;
+      for (let i = 0; i < 2; i++) {
+        state.particles.push({
+          x: px,
+          y: py,
+          vx: (Math.random() - 0.5) * 3.6,
+          vy: (Math.random() - 0.7) * 3.6,
+          life: 1,
+          decay: 0.045 + Math.random() * 0.035,
+          color,
+          size: Math.max(2, grainSize * 0.65)
+        });
+      }
+    }
+
+    // Soldan sağa aynı renk kum köprüsü oluşup oluşmadığını BFS ile kontrol et ve sil
+    function clearSameColorBridges() {
+      const visited = Array.from({ length: SAND_ROWS }, () => Array(SAND_COLS).fill(false));
+      const toClear = Array.from({ length: SAND_ROWS }, () => Array(SAND_COLS).fill(false));
+      let bridgesCleared = 0;
+
+      const dirs = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, 1],
+        [-1, 1],
+        [1, -1],
+        [-1, -1]
+      ];
+
+      for (let startSr = 0; startSr < SAND_ROWS; startSr++) {
+        const startGrain = state.sandGrid[startSr][0];
+        if (!startGrain || visited[startSr][0]) continue;
+
+        const targetColor = startGrain.color;
+        const queue = [[startSr, 0]];
+        const component = [];
+        visited[startSr][0] = true;
+        let touchesRightWall = false;
+
+        let head = 0;
+        while (head < queue.length) {
+          const [r, c] = queue[head++];
+          component.push([r, c]);
+          if (c === SAND_COLS - 1) {
+            touchesRightWall = true;
+          }
+
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (
+              nr >= 0 &&
+              nr < SAND_ROWS &&
+              nc >= 0 &&
+              nc < SAND_COLS &&
+              !visited[nr][nc]
+            ) {
+              const neighbor = state.sandGrid[nr][nc];
+              if (neighbor && neighbor.color === targetColor) {
+                visited[nr][nc] = true;
+                queue.push([nr, nc]);
+              }
+            }
+          }
+        }
+
+        if (touchesRightWall && component.length >= SAND_COLS) {
+          bridgesCleared++;
+          for (const [r, c] of component) {
+            toClear[r][c] = true;
+          }
+        }
+      }
+
+      if (bridgesCleared === 0) return 0;
+
+      for (let sr = 0; sr < SAND_ROWS; sr++) {
+        for (let sc = 0; sc < SAND_COLS; sc++) {
+          if (toClear[sr][sc]) {
+            const grain = state.sandGrid[sr][sc];
+            if (grain) {
+              spawnClearSpark(sc, sr, grain.color);
+            }
+            state.sandGrid[sr][sc] = null;
+          }
+        }
+      }
+
+      if (state.sandPhysicsEnabled) {
+        simulateSandStep(4);
+      }
+
+      return bridgesCleared;
+    }
+
+    // Klasik satır temizleme kuralı (opsiyonel mod: yatay kum yoğunluğu dolduğunda satırı sil)
+    function clearFullSandRows() {
+      let clearedRows = 0;
+      for (let sr = SAND_ROWS - 1; sr >= 0; sr--) {
+        let filledCount = 0;
+        for (let sc = 0; sc < SAND_COLS; sc++) {
+          if (state.sandGrid[sr][sc] !== null) filledCount++;
+        }
+        if (filledCount >= SAND_COLS - 2) {
+          for (let sc = 0; sc < SAND_COLS; sc++) {
+            const grain = state.sandGrid[sr][sc];
+            if (grain) spawnClearSpark(sc, sr, grain.color);
+          }
+          state.sandGrid.splice(sr, 1);
+          state.sandGrid.unshift(Array(SAND_COLS).fill(null));
+          clearedRows++;
+          sr++;
+        }
+      }
+      return Math.ceil(clearedRows / SUB_ROWS);
+    }
+
+    // Aktif kurala göre köprü veya satır temizliği uygula
+    function checkAndClearMatches() {
+      if (state.bridgeClearMode) {
+        return clearSameColorBridges();
+      }
+      return clearFullSandRows();
+    }
+
+    // Parçayı ince kum tanelerine parçala ve sandGrid'e bırak
+    function shatterPieceToSand(piece) {
+      let overflowedTop = false;
+      for (let r = 0; r < piece.matrix.length; r++) {
+        for (let c = 0; c < piece.matrix[r].length; c++) {
+          if (!piece.matrix[r][c]) continue;
+          const bx = piece.x + c;
+          const by = piece.y + r;
+
+          if (by < 0) {
+            overflowedTop = true;
+            continue;
+          }
+
+          const baseSc = bx * SUB_COLS;
+          const baseSr = by * SUB_ROWS;
+          for (let srOffset = 0; srOffset < SUB_ROWS; srOffset++) {
+            for (let scOffset = 0; scOffset < SUB_COLS; scOffset++) {
+              const sc = baseSc + scOffset;
+              const sr = baseSr + srOffset;
+              if (sr >= 0 && sr < SAND_ROWS && sc >= 0 && sc < SAND_COLS) {
+                if (state.sandGrid[sr][sc] === null) {
+                  // Bazı kum tanelerine hafif fırlama/hareket ivmesi kazandır
+                  if (state.sandPhysicsEnabled && Math.random() < 0.28) {
+                    const grainSize = state.cellSize / SUB_COLS;
+                    state.movingGrains.push({
+                      x: (sc + 0.5) * grainSize,
+                      y: (sr + 0.5) * grainSize,
+                      vx: (Math.random() - 0.5) * 2.4,
+                      vy: -0.6 - Math.random() * 1.6,
+                      color: piece.color,
+                      phase: Math.random() * Math.PI * 2
+                    });
+                  } else {
+                    state.sandGrid[sr][sc] = {
+                      color: piece.color,
+                      phase: Math.random() * Math.PI * 2,
+                      jitter: (Math.random() - 0.5) * 0.14
+                    };
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      return overflowedTop;
+    }
+
+    // Serbest/hareketli mikro kum tanelerini fizikle düşürüp uygun hücreye yerleştir
+    function updateMovingGrains() {
+      const grainSize = state.cellSize / SUB_COLS;
+      const width = SAND_COLS * grainSize;
+      const height = SAND_ROWS * grainSize;
+
+      for (let i = state.movingGrains.length - 1; i >= 0; i--) {
+        const mg = state.movingGrains[i];
+        mg.vy += 0.22; // yerçekimi
+        mg.vx *= 0.96; // hava direnci
+        mg.vx += Math.sin(state.animClock * 0.012 + mg.phase) * 0.03; // mikro hava titreşimi
+        mg.x += mg.vx;
+        mg.y += mg.vy;
+
+        if (mg.x < grainSize * 0.5) {
+          mg.x = grainSize * 0.5;
+          mg.vx = Math.abs(mg.vx) * 0.5;
+        } else if (mg.x > width - grainSize * 0.5) {
+          mg.x = width - grainSize * 0.5;
+          mg.vx = -Math.abs(mg.vx) * 0.5;
+        }
+
+        const sc = Math.max(0, Math.min(SAND_COLS - 1, Math.floor(mg.x / grainSize)));
+        const sr = Math.max(0, Math.min(SAND_ROWS - 1, Math.floor(mg.y / grainSize)));
+
+        const hitBottom = mg.y >= height - grainSize * 0.5;
+        const hitOccupied = state.sandGrid[sr][sc] !== null && mg.vy > 0;
+
+        if (hitBottom || hitOccupied) {
+          let placed = false;
+          for (let rTry = sr; rTry >= 0; rTry--) {
+            if (state.sandGrid[rTry][sc] === null) {
+              state.sandGrid[rTry][sc] = {
+                color: mg.color,
+                phase: mg.phase,
+                jitter: (Math.random() - 0.5) * 0.14
+              };
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            spawnClearSpark(sc, sr, mg.color);
+          }
+          state.movingGrains.splice(i, 1);
+        }
+      }
+    }
+
+    // Sıradaki parçayı veya seçili sandbox parçasını sahneye al
+    function spawnNextPiece(overrideType = null) {
+      let typeToSpawn = overrideType;
+
+      if (!typeToSpawn) {
+        if (
+          state.forceSelectedSpawn &&
+          state.selectedBrush !== 'ERASER'
+        ) {
+          typeToSpawn = state.selectedBrush;
+        } else {
+          typeToSpawn = state.nextType;
+          state.nextType = pickRandomTetromino();
+        }
+      }
+
+      const newPiece = createPiece(typeToSpawn);
+
+      if (collides(state.board, newPiece, 0, 0)) {
+        state.currentPiece = newPiece;
+        triggerGameOver();
+        return;
+      }
+
+      state.currentPiece = newPiece;
+      state.dropAccumulator = 0;
+      renderNextPreview();
+    }
+
+    // Seçili parçayı hemen aktif düşen parça olarak üret
+    function spawnSelectedPieceNow() {
+      if (state.gameOver) {
+        resetBoardAndGame(false);
+      }
+      if (state.paused) {
+        setPaused(false);
+      }
+
+      if (state.selectedBrush === 'ERASER') {
+        showBanner('Silgi fırçası seçili. Tuvaldeki bloklara tıklayarak veya sürükleyerek silebilirsin.', 'info');
+        return;
+      }
+
+      spawnNextPiece(state.selectedBrush);
+      const def = PIECE_DEFINITIONS[state.selectedBrush];
+      showBanner(`${def.name} sahneye bırakıldı!`, 'info');
+    }
+
+    // Alt satırı temizle (Sandbox aksiyonu)
+    function clearBottomRow() {
+      for (let k = 0; k < SUB_ROWS; k++) {
+        state.sandGrid.pop();
+        state.sandGrid.unshift(Array(SAND_COLS).fill(null));
+      }
+      state.score += 50;
+      updateScoreboard();
+      showBanner('En alt satırdaki kumlar temizlendi! (+50 puan)', 'success');
+    }
+
+    // Tahtanın üstünden farklı renklerde kum taneleri yağdır (Sandbox aksiyonu)
+    function rainSandBurst() {
+      const palette = ['#22d3ee', '#f43f5e', '#facc15', '#4ade80', '#c084fc'];
+      let placed = 0;
+      for (let i = 0; i < 42; i++) {
+        const randCol = Math.floor(Math.random() * SAND_COLS);
+        const randRow = Math.floor(Math.random() * 8);
+        if (state.sandGrid[randRow][randCol] === null) {
+          state.sandGrid[randRow][randCol] = {
+            color: palette[i % palette.length],
+            jitter: (Math.random() - 0.5) * 0.14
+          };
+          placed++;
+        }
+      }
+      if (state.sandPhysicsEnabled) {
+        simulateSandStep(5);
+      }
+      checkAndClearMatches();
+      updateScoreboard();
+      showBanner(`${placed} adet renkli kum tanesi yağdırıldı!`, 'warning');
+    }
+
+    // Tahtayı tamamen temizle
+    function clearBoardOnly() {
+      state.board = createEmptyBoard();
+      state.sandGrid = createEmptySandGrid();
+      state.particles = [];
+      state.movingGrains = [];
+      state.combo = 0;
+      state.gameOver = false;
+      state.paused = false;
+      hideOverlay();
+      spawnNextPiece();
+      showBanner('Kum havuzu ve oyun alanı temizlendi!', 'info');
+    }
+
+    // Skoru, köprü sayacını ve komboyu güncelle
+    function updateScoreboard() {
+      scoreDisplay.textContent = state.score.toLocaleString('tr-TR');
+      linesDisplay.textContent = state.lines.toLocaleString('tr-TR');
+      const comboEl = document.getElementById('comboDisplay');
+      if (comboEl) {
+        comboEl.textContent = `x${Math.max(1, state.combo)}`;
+      }
+    }
+
+    // Oyun bitti durumu
+    function triggerGameOver() {
+      state.gameOver = true;
+      state.paused = false;
+      overlayBadge.textContent = 'TEPEYE ULAŞILDI';
+      overlayBadge.className =
+        'font-arcade text-xs uppercase tracking-widest px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 mb-2';
+      overlayTitle.textContent = 'ALAN DOLDU';
+      overlayMessage.textContent = `Skorun: ${state.score.toLocaleString('tr-TR')} • Temizlenen Satır: ${state.lines}. Tahtayı temizleyip hemen yeniden başlayabilirsin.`;
+      resumeOrRestartBtn.textContent = 'Yeniden Başla';
+      overlayModal.classList.remove('hidden');
+    }
+
+    function hideOverlay() {
+      overlayModal.classList.add('hidden');
+    }
+
+    function resetBoardAndGame(resetStats = true) {
+      state.board = createEmptyBoard();
+      state.sandGrid = createEmptySandGrid();
+      state.particles = [];
+      if (resetStats) {
+        state.score = 0;
+        state.lines = 0;
+        state.combo = 0;
+        updateScoreboard();
+      }
+      state.gameOver = false;
+      state.paused = false;
+      state.nextType = pickRandomTetromino();
+      hideOverlay();
+      spawnNextPiece();
+    }
+
+    // Hayalet parçanın düşeceği en alt Y koordinatını bul
+    function getGhostY(piece) {
+      let ghostY = piece.y;
+      while (!collides(state.board, piece, 0, ghostY - piece.y + 1)) {
+        ghostY++;
+      }
+      return ghostY;
+    }
+
+    // Tek bir blok hücresini neon arcade stiliyle çiz
+    function drawBlockCell(targetCtx, px, py, size, color, options = {}) {
+      const { isGhost = false, isSand = false } = options;
+      const pad = Math.max(1, Math.round(size * 0.06));
+      const innerX = px + pad;
+      const innerY = py + pad;
+      const innerW = size - pad * 2;
+      const innerH = size - pad * 2;
+      const radius = isSand ? Math.max(2, size * 0.28) : Math.max(3, size * 0.16);
+
+      if (isGhost) {
+        targetCtx.save();
+        targetCtx.strokeStyle = color;
+        targetCtx.globalAlpha = 0.36;
+        targetCtx.lineWidth = 1.5;
+        targetCtx.setLineDash([4, 3]);
+        roundRect(targetCtx, innerX, innerY, innerW, innerH, radius);
+        targetCtx.stroke();
+        targetCtx.restore();
+        return;
+      }
+
+      targetCtx.save();
+      roundRect(targetCtx, innerX, innerY, innerW, innerH, radius);
+      targetCtx.fillStyle = color;
+      targetCtx.shadowColor = color;
+      targetCtx.shadowBlur = isSand ? 6 : 10;
+      targetCtx.fill();
+
+      // Üst iç parlaklık vurgusu
+      targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      targetCtx.lineWidth = 1;
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    // Ana oyun tuvalini çiz (60fps ince kum taneleri + düşen tetromino + kıvılcımlar)
+    function renderBoard() {
+      const size = state.cellSize;
+      const width = COLS * size;
+      const height = ROWS * size;
+      const grainSize = size / SUB_COLS;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Arka plan ızgara çizgileri
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let c = 1; c < COLS; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * size, 0);
+        ctx.lineTo(c * size, height);
+        ctx.stroke();
+      }
+      for (let r = 1; r < ROWS; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * size);
+        ctx.lineTo(width, r * size);
+        ctx.stroke();
+      }
+
+      // Sol ve sağ köprü duvarı vurgulama çizgileri
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.05)';
+      ctx.fillRect(0, 0, 3, height);
+      ctx.fillRect(width - 3, 0, 3, height);
+
+      // İnce kum tanelerini çiz
+      for (let sr = 0; sr < SAND_ROWS; sr++) {
+        for (let sc = 0; sc < SAND_COLS; sc++) {
+          const grain = state.sandGrid[sr][sc];
+          if (!grain) continue;
+          const gx = sc * grainSize;
+          const gy = sr * grainSize;
+          ctx.fillStyle = grain.color;
+          ctx.fillRect(gx, gy, Math.ceil(grainSize), Math.ceil(grainSize));
+
+          // Hafif kum dokusu parlaklığı
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+          ctx.fillRect(gx, gy, Math.max(1, grainSize * 0.45), Math.max(1, grainSize * 0.45));
+        }
+      }
+
+      // Aktif düşen parça ve hayalet parça
+      const piece = state.currentPiece;
+      if (piece && !state.gameOver) {
+        if (state.ghostEnabled && !piece.isSand) {
+          const ghostY = getGhostY(piece);
+          if (ghostY > piece.y) {
+            for (let r = 0; r < piece.matrix.length; r++) {
+              for (let c = 0; c < piece.matrix[r].length; c++) {
+                if (!piece.matrix[r][c]) continue;
+                const gx = (piece.x + c) * size;
+                const gy = (ghostY + r) * size;
+                if (ghostY + r >= 0) {
+                  drawBlockCell(ctx, gx, gy, size, piece.color, { isGhost: true });
+                }
+              }
+            }
+          }
+        }
+
+        for (let r = 0; r < piece.matrix.length; r++) {
+          for (let c = 0; c < piece.matrix[r].length; c++) {
+            if (!piece.matrix[r][c]) continue;
+            const px = (piece.x + c) * size;
+            const py = (piece.y + r) * size;
+            if (piece.y + r >= 0) {
+              drawBlockCell(ctx, px, py, size, piece.color, { isSand: piece.isSand });
+            }
+          }
+        }
+      }
+
+      // İnce kum tanelerini çiz (canlı parıltı ve mikro titreşim animasyonu ile)
+      for (let sr = 0; sr < SAND_ROWS; sr++) {
+        for (let sc = 0; sc < SAND_COLS; sc++) {
+          const grain = state.sandGrid[sr][sc];
+          if (!grain) continue;
+          const shimmer = state.sandPhysicsEnabled
+            ? Math.sin(state.animClock * 0.008 + (grain.phase || 0) + sc * 0.35 + sr * 0.2)
+            : 0;
+          const microShiftX = state.sandPhysicsEnabled ? shimmer * 0.55 : 0;
+          const gx = sc * grainSize + microShiftX;
+          const gy = sr * grainSize;
+          ctx.fillStyle = grain.color;
+          ctx.fillRect(gx, gy, Math.max(1.5, grainSize * 0.96), Math.max(1.5, grainSize * 0.96));
+
+          // Animasyonlu kum ışıltısı
+          const highlightAlpha = state.sandPhysicsEnabled
+            ? Math.max(0.08, Math.min(0.45, 0.22 + shimmer * 0.18))
+            : 0.18;
+          ctx.fillStyle = `rgba(255, 255, 255, ${highlightAlpha.toFixed(2)})`;
+          ctx.fillRect(gx, gy, Math.max(1, grainSize * 0.45), Math.max(1, grainSize * 0.45));
+        }
+      }
+
+      // Havada uçuşan / saçılan canlı kum tanelerini çiz
+      for (const mg of state.movingGrains) {
+        ctx.save();
+        ctx.fillStyle = mg.color;
+        ctx.shadowColor = mg.color;
+        ctx.shadowBlur = 5;
+        ctx.beginPath();
+        ctx.arc(mg.x, mg.y, Math.max(1.5, grainSize * 0.55), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Patlama / temizleme kıvılcımlarını güncelle ve çiz
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Sıradaki parça önizlemesini çiz
+    function renderNextPreview() {
+      const def = PIECE_DEFINITIONS[state.nextType] || PIECE_DEFINITIONS.I;
+      nextPieceName.textContent = def.name;
+      const mobileNextName = document.getElementById('mobileNextName');
+      if (mobileNextName) {
+        mobileNextName.textContent = def.name;
+      }
+
+      nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+      const matrix = def.matrix;
+      const isMobile = state.deviceMode === 'mobile';
+      const previewCell = isMobile ? 8 : 16;
+      const mw = matrix[0].length * previewCell;
+      const mh = matrix.length * previewCell;
+      const startX = Math.floor((nextCanvas.width - mw) / 2);
+      const startY = Math.floor((nextCanvas.height - mh) / 2);
+
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (matrix[r][c]) {
+            drawBlockCell(nextCtx, startX + c * previewCell, startY + r * previewCell, previewCell, def.color);
+          }
+        }
+      }
+
+      // Mobil kompakt şeritteki mini önizleme tuvalini de güncelle
+      const mobileMiniCanvas = document.getElementById('mobileMiniNextCanvas');
+      if (mobileMiniCanvas) {
+        const mCtx = mobileMiniCanvas.getContext('2d');
+        mCtx.clearRect(0, 0, mobileMiniCanvas.width, mobileMiniCanvas.height);
+        const mCell = 7;
+        const mmw = matrix[0].length * mCell;
+        const mmh = matrix.length * mCell;
+        const mStartX = Math.floor((mobileMiniCanvas.width - mmw) / 2);
+        const mStartY = Math.floor((mobileMiniCanvas.height - mmh) / 2);
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (matrix[r][c]) {
+              drawBlockCell(mCtx, mStartX + c * mCell, mStartY + r * mCell, mCell, def.color);
+            }
+          }
+        }
+      }
+    }
+
+    // Tuval boyutunu ekran ve kapsayıcı genişliğine göre duyarlı ayarla
+    function resizeGameCanvas() {
+      const parentWidth = canvas.parentElement ? canvas.parentElement.clientWidth : 320;
+      const isMobile = state.deviceMode === 'mobile';
+      // Mobilde üst çubuk + mini sonraki şeridi + alt tuş takımına yer bırakıp geri kalan tüm yüksekliği tuvale ver
+      const reservedVertical = isMobile ? 225 : 255;
+      const maxHeightByViewport = Math.max(300, window.innerHeight - reservedVertical);
+      const maxWidthByViewport = Math.min(
+        parentWidth - 4,
+        isMobile ? Math.min(window.innerWidth - 24, 460) : state.gameMode === 'custom' ? 420 : 480
+      );
+
+      const cellByWidth = Math.floor(maxWidthByViewport / COLS);
+      const cellByHeight = Math.floor(maxHeightByViewport / ROWS);
+      const minCell = isMobile ? 16 : 18;
+      const maxCell = isMobile ? 38 : 34;
+      const optimalCell = Math.max(minCell, Math.min(maxCell, cellByWidth, cellByHeight));
+
+      state.cellSize = optimalCell;
+      canvas.width = COLS * optimalCell;
+      canvas.height = ROWS * optimalCell;
+      renderBoard();
+    }
+
+    // Ana oyun döngüsü
+    // Ana oyun döngüsü (60fps render + kum kayması + tetromino düşüşü)
+    function gameLoop(timestamp) {
+      if (!state.lastFrameTime) {
+        state.lastFrameTime = timestamp;
+      }
+      const delta = Math.min(120, timestamp - state.lastFrameTime);
+      state.lastFrameTime = timestamp;
+      state.animClock += delta;
+
+      if (state.hasStarted && !state.paused && !state.gameOver) {
+        state.dropAccumulator += delta;
+        const interval = getDropIntervalMs();
+
+        while (state.dropAccumulator >= interval && !state.paused && !state.gameOver) {
+          state.dropAccumulator -= interval;
+          stepDown();
+        }
+
+        updateMovingGrains();
+
+        if (state.sandPhysicsEnabled) {
+          state.sandAccumulator += delta;
+          if (state.sandAccumulator >= 18) {
+            state.sandAccumulator = 0;
+            simulateSandStep(2);
+            if (checkAndClearMatches()) {
+              updateScoreboard();
+            }
+          }
+        }
+      }
+
+      renderBoard();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Parça seçici butonlarını oluştur
+    function buildPieceSelector() {
+      const grid = document.getElementById('pieceSelectorGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      SELECTOR_ORDER.forEach((key) => {
+        const def = PIECE_DEFINITIONS[key];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.brush = key;
+        btn.className = 'piece-chip rounded-xl py-2 px-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer';
+        if (state.selectedBrush === key) {
+          btn.classList.add('active');
+        }
+
+        const dot = document.createElement('span');
+        dot.className = 'w-3.5 h-3.5 rounded-sm inline-block';
+        dot.style.backgroundColor = key === 'CUSTOM' ? state.customColor : def.color;
+        dot.style.boxShadow = `0 0 8px ${key === 'CUSTOM' ? state.customColor : def.color}`;
+
+        const label = document.createElement('span');
+        label.className = 'font-arcade text-[10px] font-bold tracking-tight text-slate-100';
+        label.textContent = def.shortLabel;
+
+        btn.appendChild(dot);
+        btn.appendChild(label);
+
+        btn.addEventListener('click', () => {
+          selectBrush(key);
+        });
+
+        grid.appendChild(btn);
+      });
+
+      updateSelectedBrushUI();
+    }
+
+    function selectBrush(key) {
+      state.selectedBrush = key;
+      document.querySelectorAll('.piece-chip').forEach((el) => {
+        el.classList.toggle('active', el.dataset.brush === key);
+      });
+      updateSelectedBrushUI();
+    }
+
+    function updateSelectedBrushUI() {
+      if (!spawnSelectedLabel) return;
+      const def = PIECE_DEFINITIONS[state.selectedBrush];
+      if (state.selectedBrush === 'ERASER') {
+        spawnSelectedLabel.textContent = 'Silgi Modu Aktif (Çiz/Sil)';
+      } else {
+        spawnSelectedLabel.textContent = `${def.shortLabel} Parçasını Düşür`;
+      }
+    }
+
+    // Özel renk örneklerini oluştur
+    function buildColorSwatches() {
+      const container = document.getElementById('colorSwatches');
+      container.innerHTML = '';
+
+      CUSTOM_COLORS.forEach((hex) => {
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.className =
+          'w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer ' +
+          (state.customColor.toLowerCase() === hex.toLowerCase() ? 'border-white scale-110' : 'border-transparent');
+        swatch.style.backgroundColor = hex;
+        swatch.title = hex;
+
+        swatch.addEventListener('click', () => {
+          state.customColor = hex;
+          PIECE_DEFINITIONS.CUSTOM.color = hex;
+          customColorHex.textContent = hex.toUpperCase();
+          buildColorSwatches();
+          buildPieceSelector();
+        });
+
+        container.appendChild(swatch);
+      });
+    }
+
+    // Tuval üzerinde tıklayarak veya sürükleyerek blok çizme / silme
+    function getBoardCoordsFromClient(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (clientX - rect.left) * scaleX;
+      const y = (clientY - rect.top) * scaleY;
+      const col = Math.floor(x / state.cellSize);
+      const row = Math.floor(y / state.cellSize);
+      if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return null;
+      return { row, col };
+    }
+
+    function applyBrushAtCell(row, col, forceErase = false) {
+      if (state.gameOver) return;
+
+      const baseSc = col * SUB_COLS;
+      const baseSr = row * SUB_ROWS;
+
+      for (let srOffset = 0; srOffset < SUB_ROWS; srOffset++) {
+        for (let scOffset = 0; scOffset < SUB_COLS; scOffset++) {
+          const sc = baseSc + scOffset;
+          const sr = baseSr + srOffset;
+          if (sr < 0 || sr >= SAND_ROWS || sc < 0 || sc >= SAND_COLS) continue;
+
+          if (forceErase || state.selectedBrush === 'ERASER') {
+            state.sandGrid[sr][sc] = null;
+          } else if (state.selectedBrush === 'SAND') {
+            state.sandGrid[sr][sc] = { color: '#f59e0b', jitter: (Math.random() - 0.5) * 0.14 };
+          } else if (state.selectedBrush === 'CUSTOM') {
+            state.sandGrid[sr][sc] = { color: state.customColor, jitter: (Math.random() - 0.5) * 0.14 };
+          } else {
+            const def = PIECE_DEFINITIONS[state.selectedBrush] || PIECE_DEFINITIONS.T;
+            state.sandGrid[sr][sc] = { color: def.color, jitter: (Math.random() - 0.5) * 0.14 };
+          }
+        }
+      }
+
+      if (checkAndClearMatches()) {
+        updateScoreboard();
+      }
+    }
+
+    // Olay dinleyicilerini bağla
+    function bindEvents() {
+      window.addEventListener('resize', resizeGameCanvas);
+
+      // Başlangıç ekranı: Klasik / Özel mod seçimi ve Oyuna Başla
+      document.getElementById('chooseClassicBtn').addEventListener('click', () => {
+        state.gameMode = 'classic';
+        applyGameModeUI();
+      });
+
+      document.getElementById('chooseCustomBtn').addEventListener('click', () => {
+        state.gameMode = 'custom';
+        applyGameModeUI();
+      });
+
+      document.getElementById('chooseDesktopDeviceBtn').addEventListener('click', () => {
+        state.deviceMode = 'desktop';
+        applyDeviceModeUI();
+      });
+
+      document.getElementById('chooseMobileDeviceBtn').addEventListener('click', () => {
+        state.deviceMode = 'mobile';
+        applyDeviceModeUI();
+      });
+
+      document.getElementById('toggleDeviceModeBtn').addEventListener('click', () => {
+        state.deviceMode = state.deviceMode === 'mobile' ? 'desktop' : 'mobile';
+        applyDeviceModeUI();
+        showBanner(
+          state.deviceMode === 'mobile'
+            ? 'Mobil düzen açıldı: Tek ekranda büyük oyun alanı, kompakt sonraki parça ve basılı tutulabilir tuşlar aktif.'
+            : 'Masaüstü düzenine geçildi.',
+          'info'
+        );
+      });
+
+      const mobileOpenBrushBtn = document.getElementById('mobileOpenBrushBtn');
+      if (mobileOpenBrushBtn) {
+        mobileOpenBrushBtn.addEventListener('click', () => {
+          const rightPanel = document.getElementById('rightSandboxPanel');
+          if (rightPanel) {
+            rightPanel.classList.toggle('hidden');
+          }
+        });
+      }
+
+      document.getElementById('startGameBtn').addEventListener('click', startSelectedGame);
+
+      // Ayarlar modalı aç/kapat
+      const settingsModal = document.getElementById('settingsModal');
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.remove('hidden');
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+      });
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) {
+          settingsModal.classList.add('hidden');
+        }
+      });
+      document.getElementById('returnMainMenuBtn').addEventListener('click', returnToMainMenu);
+
+      // Klavye kontrolleri (Ok tuşları + WASD + Space + P)
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+
+        if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(key)) {
+          e.preventDefault();
+        }
+
+        if (key === 'p') {
+          setPaused(!state.paused);
+          return;
+        }
+
+        if (state.paused || state.gameOver) return;
+
+        if (key === 'arrowleft' || key === 'a') {
+          movePieceHorizontal(-1);
+        } else if (key === 'arrowright' || key === 'd') {
+          movePieceHorizontal(1);
+        } else if (key === 'arrowup' || key === 'w') {
+          rotateCurrentPiece();
+        } else if (key === 'arrowdown' || key === 's') {
+          if (stepDown()) {
+            state.score += 1;
+            updateScoreboard();
+          }
+        } else if (key === ' ') {
+          hardDrop();
+        }
+      });
+
+      // Hız ön ayar butonları
+      document.querySelectorAll('.speed-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.preset;
+          if (preset === 'fast') state.speedLevel = 24;
+          if (preset === 'turbo') state.speedLevel = 38;
+          if (preset === 'hyper') state.speedLevel = 58;
+          updateSpeedUI();
+          showBanner(`Hız modu ayarlandı: ${btn.textContent.trim()}`, 'info');
+        });
+      });
+
+      // Hız kaydırıcısı
+      speedSlider.addEventListener('input', (e) => {
+        state.speedLevel = Number(e.target.value);
+        updateSpeedUI();
+      });
+
+      // Sol->Sağ Aynı Renk Köprü vs Klasik Satır Temizleme toggle
+      const toggleLineClearBtn = document.getElementById('toggleLineClearBtn');
+      const lineClearDesc = document.getElementById('lineClearDesc');
+      toggleLineClearBtn.addEventListener('click', () => {
+        state.bridgeClearMode = !state.bridgeClearMode;
+        if (state.bridgeClearMode) {
+          toggleLineClearBtn.textContent = 'KÖPRÜ';
+          toggleLineClearBtn.className =
+            'arcade-btn px-3 py-1.5 text-xs bg-cyan-500/20 text-cyan-200 border border-cyan-400/50';
+          lineClearDesc.textContent = 'Sol→Sağ Aynı Renk Köprü';
+          lineClearDesc.className = 'text-[11px] text-cyan-300';
+          checkAndClearMatches();
+          updateScoreboard();
+        } else {
+          toggleLineClearBtn.textContent = 'SATIR';
+          toggleLineClearBtn.className =
+            'arcade-btn px-3 py-1.5 text-xs bg-purple-500/20 text-purple-200 border border-purple-400/50';
+          lineClearDesc.textContent = 'Yatay Kum Satırı Dolumu';
+          lineClearDesc.className = 'text-[11px] text-purple-300';
+          checkAndClearMatches();
+          updateScoreboard();
+        }
+      });
+      document.getElementById('touchDrop').addEventListener('click', hardDrop);
+
+      // Tuval üzerinde doğrudan blok çizme / silme (Mouse + Touch)
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.hasStarted || state.gameMode !== 'custom' || state.paused || state.gameOver) return;
+        const coords = getBoardCoordsFromClient(e.clientX, e.clientY);
+        if (!coords) return;
+        state.isPointerDrawing = true;
+        state.pointerEraseMode = e.button === 2 || state.selectedBrush === 'ERASER';
+        applyBrushAtCell(coords.row, coords.col, state.pointerEraseMode);
+        renderBoard();
+      });
+
+      // Ekstra sandbox ve kontrol butonları
+      document.getElementById('closeBannerBtn').addEventListener('click', () => {
+        statusBanner.classList.add('hidden');
+      });
+
+      document.getElementById('clearBottomRowBtn').addEventListener('click', clearBottomRow);
+      document.getElementById('spawnBurstBtn').addEventListener('click', rainSandBurst);
+      document.getElementById('clearCanvasBtn').addEventListener('click', clearBoardOnly);
+      document.getElementById('spawnSelectedBtn').addEventListener('click', spawnSelectedPieceNow);
+
+      const randomQueueBtn = document.getElementById('randomQueueBtn');
+      randomQueueBtn.addEventListener('click', () => {
+        state.forceSelectedSpawn = !state.forceSelectedSpawn;
+        randomQueueBtn.textContent = state.forceSelectedSpawn ? 'Seçili Mod' : 'Rastgele Mod';
+        showBanner(
+          state.forceSelectedSpawn
+            ? 'Sıradaki parçalar seçili fırça/parçadan üretilecek.'
+            : 'Rastgele tetromino sırası aktif.',
+          'info'
+        );
+      });
+
+      const toggleSandBtn = document.getElementById('toggleSandBtn');
+      const sandPhysicsDesc = document.getElementById('sandPhysicsDesc');
+      if (toggleSandBtn && sandPhysicsDesc) {
+        toggleSandBtn.addEventListener('click', () => {
+          state.sandPhysicsEnabled = !state.sandPhysicsEnabled;
+          if (state.sandPhysicsEnabled) {
+            toggleSandBtn.textContent = 'AKTİF';
+            toggleSandBtn.className =
+              'arcade-btn px-3 py-1.5 text-xs bg-amber-500/20 text-amber-200 border border-amber-400/50';
+            sandPhysicsDesc.textContent = 'Aktif (Mikro kumlar kayar & canlanır)';
+            sandPhysicsDesc.className = 'text-[11px] text-amber-300';
+          } else {
+            toggleSandBtn.textContent = 'SABİT';
+            toggleSandBtn.className =
+              'arcade-btn px-3 py-1.5 text-xs bg-slate-700/60 text-slate-300 border border-slate-600';
+            sandPhysicsDesc.textContent = 'Sabit (Kum taneleri akmaz)';
+            sandPhysicsDesc.className = 'text-[11px] text-slate-400';
+          }
+        });
+      }
+
+      const toggleGhostBtn = document.getElementById('toggleGhostBtn');
+      const ghostDesc = document.getElementById('ghostDesc');
+      if (toggleGhostBtn && ghostDesc) {
+        toggleGhostBtn.addEventListener('click', () => {
+          state.ghostEnabled = !state.ghostEnabled;
+          if (state.ghostEnabled) {
+            toggleGhostBtn.textContent = 'AÇIK';
+            toggleGhostBtn.className =
+              'arcade-btn px-3 py-1.5 text-xs bg-emerald-500/20 text-emerald-200 border border-emerald-400/50';
+            ghostDesc.textContent = 'Görünür';
+            ghostDesc.className = 'text-[11px] text-emerald-300';
+          } else {
+            toggleGhostBtn.textContent = 'KAPALI';
+            toggleGhostBtn.className =
+              'arcade-btn px-3 py-1.5 text-xs bg-slate-700/60 text-slate-300 border border-slate-600';
+            ghostDesc.textContent = 'Gizli';
+            ghostDesc.className = 'text-[11px] text-slate-400';
+          }
+        });
+      }
+
+      const toggleSoundBtn = document.getElementById('toggleSoundBtn');
+      const soundDesc = document.getElementById('soundDesc');
+      if (toggleSoundBtn && soundDesc) {
+        toggleSoundBtn.addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          if (state.soundEnabled) {
+            soundEngine.init();
+            toggleSoundBtn.textContent = 'AÇIK';
+            toggleSoundBtn.className =
+              'arcade-btn px-3 py-1.5 text-xs bg-indigo-500/20 text-indigo-200 border border-indigo-400/50';
+            soundDesc.textContent = 'Açık (Yumuşak ambiyans & kum sesi)';
+            soundDesc.className = 'text-[11px] text-indigo-300';
+          } else {
+            soundEngine.stopAmbient();
+            toggleSoundBtn.textContent = 'KAPALI';
+            toggleSoundBtn.className =
+              'arcade-btn px-3 py-1.5 text-xs bg-slate-700/60 text-slate-300 border border-slate-600';
+            soundDesc.textContent = 'Sessiz mod aktif';
+            soundDesc.className = 'text-[11px] text-slate-400';
+          }
+        });
+      }
+
+      // Basılı tutunca seri tekrar eden dokunmatik tuş yardımcısı (gerçek mobil kontrol hissi)
+      function bindHoldButton(btnId, actionFn, initialDelay = 190, repeatInterval = 65) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        let holdTimeout = null;
+        let holdInterval = null;
+
+        const stopHold = () => {
+          if (holdTimeout) clearTimeout(holdTimeout);
+          if (holdInterval) clearInterval(holdInterval);
+          holdTimeout = null;
+          holdInterval = null;
+        };
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          stopHold();
+          actionFn();
+          holdTimeout = setTimeout(() => {
+            holdInterval = setInterval(actionFn, repeatInterval);
+          }, initialDelay);
+        });
+
+        btn.addEventListener('pointerup', stopHold);
+        btn.addEventListener('pointerleave', stopHold);
+        btn.addEventListener('pointercancel', stopHold);
+      }
+
+      bindHoldButton('touchLeft', () => movePieceHorizontal(-1));
+      bindHoldButton('touchRight', () => movePieceHorizontal(1));
+      bindHoldButton('touchDown', () => {
+        if (!state.paused && !state.gameOver && stepDown()) {
+          state.score += 1;
+          updateScoreboard();
+        }
+      }, 140, 50);
+
+      document.getElementById('touchRotate').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        rotateCurrentPiece();
+      });
+
+      document.getElementById('touchDrop').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        hardDrop();
+      });
+
+      resumeOrRestartBtn.addEventListener('click', () => {
+        if (state.gameOver) {
+          resetBoardAndGame(true);
+        } else {
+          setPaused(false);
+        }
+      });
+
+      overlayClearBtn.addEventListener('click', clearBoardOnly);
+
+      // Duraklat, Yeniden Başlat ve modal butonları
+      document.getElementById('restartBtn').addEventListener('click', () => {
+        resetBoardAndGame(true);
+        showBanner('Oyun sıfırlandı! İyi eğlenceler.', 'info');
+      });
+
+      document.getElementById('pauseBtn').addEventListener('click', () => {
+        setPaused(!state.paused);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.isPointerDrawing || state.gameMode !== 'custom') return;
+        const coords = getBoardCoordsFromClient(e.clientX, e.clientY);
+        if (!coords) return;
+        applyBrushAtCell(coords.row, coords.col, state.pointerEraseMode);
+        renderBoard();
+      });
+
+      window.addEventListener('pointerup', () => {
+        state.isPointerDrawing = false;
+        state.pointerEraseMode = false;
+      });
+    }
+
+    // Başlatma fonksiyonu
+    function init() {
+      buildPieceSelector();
+      buildColorSwatches();
+      updateSpeedUI();
+      updateScoreboard();
+      bindEvents();
+      applyGameModeUI();
+      resizeGameCanvas();
+      spawnNextPiece();
+      renderNextPreview();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
