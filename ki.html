@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Küpİstilası 3D</title>
+<style>
+  :root {
+    --bg: #eef7ff;
+    --panel: rgba(255, 255, 255, 0.92);
+    --text: #1e293b;
+    --accent: #ff477e;
+    --accent2: #7209b7;
+    --gold: #ffb703;
+    --green: #06d6a0;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: linear-gradient(135deg, #ffe5f1 0%, #e0f2fe 50%, #f3e8ff 100%);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Ekranlar */
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 20;
+    padding: 16px;
+  }
+  .screen.active {
+    display: flex;
+  }
+
+  .card {
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 28px;
+    padding: 26px 22px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 22px 55px rgba(30, 41, 59, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.95);
+    text-align: center;
+    border: 3px solid rgba(255, 255, 255, 0.85);
+  }
+  .title {
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    margin: 0 0 6px;
+    background: linear-gradient(135deg, #ff477e, #7209b7, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 8px 20px rgba(114, 9, 183, 0.14);
+  }
+  .subtitle {
+    color: #64748b;
+    font-weight: 600;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .coin-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff3cd;
+    color: #9a6700;
+    font-weight: 800;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 15px;
+    border: 2px solid #ffe082;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 10px rgba(255, 183, 3, 0.2);
+  }
+
+  /* Butonlar */
+  .btn {
+    width: 100%;
+    padding: 14px 18px;
+    margin: 7px 0;
+    border: none;
+    border-radius: 18px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    color: #fff;
+    transition: transform 0.12s, box-shadow 0.12s;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.16);
+  }
+  .btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.16);
+  }
+  .btn-play { background: linear-gradient(135deg, #ff477e, #ff7096); }
+  .btn-quick { background: linear-gradient(135deg, #3a86ff, #4cc9f0); }
+  .btn-shop { background: linear-gradient(135deg, #ff9f1c, #ffb703); }
+  .btn-set { background: linear-gradient(135deg, #7209b7, #9d4edd); }
+  .btn-gray { background: #94a3b8; }
+  .btn-green { background: linear-gradient(135deg, #06d6a0, #1b9aaa); }
+  .btn-row { display: flex; gap: 10px; margin-top: 8px; }
+  .btn-row .btn { margin: 0; font-size: 15px; padding: 12px; }
+
+  /* Market */
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab {
+    flex: 1;
+    padding: 10px 6px;
+    border-radius: 12px;
+    border: none;
+    background: #e2e8f0;
+    color: #334155;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .tab.active {
+    background: #7209b7;
+    color: #fff;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+    max-height: 46vh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .item {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .item.selected {
+    border-color: #06d6a0;
+    background: #ecfdf5;
+  }
+  .swatch {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.14);
+  }
+  .item-name {
+    font-weight: 800;
+    font-size: 13px;
+    color: #1e293b;
+  }
+  .item-btn {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    color: #fff;
+    background: #ff9f1c;
+    width: 100%;
+  }
+  .item-btn.owned { background: #3a86ff; }
+  .item-btn.equipped { background: #06d6a0; }
+
+  /* Ayarlar */
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8fafc;
+    padding: 12px 14px;
+    border-radius: 14px;
+    margin-bottom: 10px;
+    font-weight: 700;
+    color: #1e293b;
+    font-size: 14px;
+  }
+  select {
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+    background: #fff;
+  }
+  input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: #7209b7;
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    display: none;
+  }
+  #hud.active { display: block; }
+  .hud-tl {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pill {
+    background: rgba(15, 23, 42, 0.78);
+    color: #fff;
+    font-weight: 800;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    backdrop-filter: blur(6px);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  }
+  .hud-tr {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    min-width: 155px;
+  }
+  .lb-row {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.9);
+    color: #1e293b;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  .lb-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    display: inline-block;
+  }
+  .pause-btn {
+    pointer-events: auto;
+    position: absolute;
+    bottom: 18px;
+    right: 18px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15, 23, 42, 0.78);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+  #minimap {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    border: 5px solid #a855f7;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 8px 24px rgba(114, 9, 183, 0.35);
+    overflow: hidden;
+  }
+
+  /* Sanal Joystick */
+  #joyZone {
+    position: fixed;
+    inset: 0;
+    pointer-events: auto;
+    z-index: 5;
+    display: none;
+  }
+  #joyZone.active { display: block; }
+  #joyBase, #joyKnob {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    display: none;
+    transform: translate(-50%, -50%);
+    z-index: 6;
+  }
+  #joyBase {
+    width: 112px;
+    height: 112px;
+    background: rgba(255, 255, 255, 0.32);
+    border: 3px solid rgba(255, 255, 255, 0.75);
+  }
+  #joyKnob {
+    width: 48px;
+    height: 48px;
+    background: rgba(255, 71, 126, 0.9);
+    border: 3px solid #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Sanal Joystick Alanı -->
+<div id="joyZone"></div>
+<div id="joyBase"></div>
+<div id="joyKnob"></div>
+
+<!-- Oyun İçi HUD -->
+<div id="hud">
+  <div class="hud-tl">
+    <div class="pill">🗺️ <span id="hudPct">0.0%</span></div>
+    <div class="pill">💀 <span id="hudKills">0</span> &nbsp;|&nbsp; <span id="hudMode">Lvl 1</span></div>
+    <div class="pill" id="hudShield" style="display:none; background:rgba(6,214,160,0.92);">🛡️ Kalkan Aktif</div>
+  </div>
+  <div class="hud-tr">
+    <div class="pill" style="background:#ffb703; color:#1e293b;">🪙 <span id="hudCoins">0</span></div>
+    <div id="leaderboard" style="width:100%; display:flex; flex-direction:column; gap:4px;"></div>
+  </div>
+  <canvas id="minimap" width="128" height="128"></canvas>
+  <button class="pause-btn" id="btnMenuFromGame" title="Ana Menü">⌂</button>
+</div>
+
+<!-- ANA MENÜ (Başlangıçta hemen görünür) -->
+<div class="screen active" id="menuScreen">
+  <div class="card">
+    <h1 class="title">Küpİstilası 3D</h1>
+    <div class="subtitle">Alanını büyüt, rakipleri kes, herkesi ele!</div>
+    <div class="coin-pill">🪙 <span id="menuCoins">150</span> Coin &nbsp;|&nbsp; 🏆 Level <span id="menuLevel">1</span></div>
+    <button class="btn btn-play" id="btnPlayLevel">🎮 OYNA (Level <span id="btnLvlNum">1</span>)</button>
+    <button class="btn btn-quick" id="btnOpenQuick">⚔️ DÜZ OYUN (Bot Seç)</button>
+    <div class="btn-row">
+      <button class="btn btn-shop" id="btnOpenShop">🛒 MARKET</button>
+      <button class="btn btn-set" id="btnOpenSettings">⚙️ AYARLAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- DÜZ OYUN SEÇİM -->
+<div class="screen" id="quickScreen">
+  <div class="card">
+    <h2 style="margin-top:0; font-size:28px; color:#1e293b;">Düz Oyun</h2>
+    <div class="subtitle">Kaç bot ile kapışmak istiyorsun? Herkesi eleyince kazanırsın!</div>
+    <button class="btn btn-green" id="btnQuick3">😊 3 Bot (Kolay)</button>
+    <button class="btn btn-quick" id="btnQuick5">🔥 5 Bot (Orta)</button>
+    <button class="btn btn-play" id="btnQuick10">💀 10 Bot (Zor)</button>
+    <button class="btn btn-gray" id="btnQuickBack">← Geri</button>
+  </div>
+</div>
+
+<!-- MARKET -->
+<div class="screen" id="shopScreen">
+  <div class="card">
+    <h2 style="margin-top:0; font-size:26px; color:#1e293b;">🛒 Market</h2>
+    <div class="coin-pill">🪙 <span id="shopCoins">150</span> Coin</div>
+    <div class="tabs">
+      <button class="tab active" data-tab="skins">Kaplamalar (14)</button>
+      <button class="tab" data-tab="trails">İz Efekti (7)</button>
+      <button class="tab" data-tab="boosts">Güçlendirme (5)</button>
+    </div>
+    <div class="grid" id="shopGrid"></div>
+    <button class="btn btn-gray" id="btnShopBack">← Geri</button>
+  </div>
+</div>
+
+<!-- AYARLAR -->
+<div class="screen" id="settingsScreen">
+  <div class="card">
+    <h2 style="margin-top:0; font-size:26px; color:#1e293b;">⚙️ Ayarlar</h2>
+    <div class="setting-row">
+      <span>🔊 Ses Efektleri</span>
+      <input type="checkbox" id="setSound" checked />
+    </div>
+    <div class="setting-row">
+      <span>🎮 Kontrol Tipi</span>
+      <select id="setControl">
+        <option value="both">Otomatik (Klavye + Dokunmatik)</option>
+        <option value="joystick">Joystick / Fare</option>
+        <option value="keys">Klavye</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <span>✨ Grafik Kalitesi</span>
+      <select id="setQuality">
+        <option value="high">Yüksek (3D + Parçacık)</option>
+        <option value="low">Düşük (Hızlı)</option>
+      </select>
+    </div>
+    <button class="btn btn-play" id="btnResetSave" style="margin-top:14px;">🗑️ İlerlemeyi Sıfırla</button>
+    <button class="btn btn-gray" id="btnSettingsBack">← Geri</button>
+  </div>
+</div>
+
+<!-- SIFIRLAMA ONAY (confirm() yerine) -->
+<div class="screen" id="resetConfirmScreen">
+  <div class="card" style="max-width:340px;">
+    <h2 style="margin-top:0; font-size:24px; color:#1e293b;">⚠️ Emin misin?</h2>
+    <p class="subtitle">Tüm para, level ve market eşyaların sıfırlanacak!</p>
+    <div class="btn-row">
+      <button class="btn btn-play" id="btnResetYes">Evet, Sıfırla</button>
+      <button class="btn btn-gray" id="btnResetNo">Vazgeç</button>
+    </div>
+  </div>
+</div>
+
+<!-- OYUN SONU -->
+<div class="screen" id="endScreen">
+  <div class="card">
+    <h2 id="endTitle" style="margin-top:0; font-size:32px;"></h2>
+    <p id="endDesc" style="color:#475569; font-weight:700; margin:8px 0 18px;"></p>
+    <div class="coin-pill" id="endRewardPill">🪙 +<span id="endReward">0</span> Coin</div>
+    <button class="btn btn-green" id="btnEndPrimary">Tekrar Dene</button>
+    <button class="btn btn-gray" id="btnEndMenu">Ana Menü</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =================== KATALOG & VERİ =================== */
+  const SKINS = [
+    { id: 'donut', name: 'Donut', emoji: '🍩', color: '#ff4da6', top: '#ff85c8', side: '#f97316', price: 0 },
+    { id: 'duck', name: 'Ördek', emoji: '🦆', color: '#facc15', top: '#fef08a', side: '#ca8a04', price: 120 },
+    { id: 'pig', name: 'Domuzcuk', emoji: '🐷', color: '#fb7185', top: '#fecdd3', side: '#e11d48', price: 180 },
+    { id: 'frog', name: 'Kurbağa', emoji: '🐸', color: '#22c55e', top: '#86efac', side: '#15803d', price: 220 },
+    { id: 'unicorn', name: 'Unicorn', emoji: '🦄', color: '#c084fc', top: '#e9d5ff', side: '#7e22ce', price: 320 },
+    { id: 'panda', name: 'Panda', emoji: '🐼', color: '#475569', top: '#f8fafc', side: '#0f172a', price: 400 },
+    { id: 'robot', name: 'Robot', emoji: '🤖', color: '#38bdf8', top: '#bae6fd', side: '#0284c7', price: 480 },
+    { id: 'dragon', name: 'Ejderha', emoji: '🐲', color: '#ef4444', top: '#fca5a5', side: '#991b1b', price: 650 },
+    { id: 'fox', name: 'Tilki', emoji: '🦊', color: '#f97316', top: '#fdba74', side: '#c2410c', price: 260 },
+    { id: 'lion', name: 'Aslan', emoji: '🦁', color: '#eab308', top: '#fde047', side: '#a16207', price: 360 },
+    { id: 'shark', name: 'Köpekbalığı', emoji: '🦈', color: '#0ea5e9', top: '#7dd3fc', side: '#0369a1', price: 520 },
+    { id: 'cat', name: 'Kedi', emoji: '🐱', color: '#ec4899', top: '#fbcfe8', side: '#be185d', price: 300 },
+    { id: 'alien', name: 'Uzaylı', emoji: '👽', color: '#10b981', top: '#6ee7b7', side: '#047857', price: 580 },
+    { id: 'snowman', name: 'Kardan Adam', emoji: '⛄', color: '#94a3b8', top: '#f1f5f9', side: '#475569', price: 440 }
+  ];
+
+  const TRAILS = [
+    { id: 'solid', name: 'Klasik', emoji: '➖', price: 0 },
+    { id: 'neon', name: 'Neon', emoji: '💡', price: 150 },
+    { id: 'spark', name: 'Kıvılcım', emoji: '✨', price: 250 },
+    { id: 'rainbow', name: 'Gökkuşağı', emoji: '🌈', price: 420 },
+    { id: 'lava', name: 'Lav', emoji: '🔥', price: 380 },
+    { id: 'ice', name: 'Buz', emoji: '❄️', price: 340 },
+    { id: 'gold', name: 'Altın', emoji: '👑', price: 550 }
+  ];
+
+  const BOOSTS = [
+    { id: 'speed', name: 'Hız Artışı', emoji: '⚡', price: 150, desc: '+15% Hız' },
+    { id: 'area', name: 'Geniş Başlangıç', emoji: '🟦', price: 200, desc: 'Büyük Alan' },
+    { id: 'shield', name: 'İz Kalkanı', emoji: '🛡️', price: 250, desc: '1 kez kurtarır' },
+    { id: 'magnet', name: 'Para Mıknatısı', emoji: '🧲', price: 300, desc: '+30% Coin' },
+    { id: 'turn', name: 'Hızlı Dönüş', emoji: '🔄', price: 220, desc: 'Keskin Dönüş' }
+  ];
+
+  const BOT_PALETTE = [
+    { color: '#3a86ff', top: '#93c5fd', side: '#1d4ed8', name: 'Maviş' },
+    { color: '#8338ec', top: '#c4b5fd', side: '#5b21b6', name: 'MorKüp' },
+    { color: '#fb5607', top: '#fdba74', side: '#c2410c', name: 'Ateş' },
+    { color: '#06d6a0', top: '#6ee7b7', side: '#0f766e', name: 'Nane' },
+    { color: '#ffbe0b', top: '#fef08a', side: '#b45309', name: 'Limon' },
+    { color: '#ef476f', top: '#fda4af', side: '#be123c', name: 'Kiraz' },
+    { color: '#00bbf9', top: '#7dd3fc', side: '#0369a1', name: 'Buzul' },
+    { color: '#9b5de5', top: '#d8b4fe', side: '#6b21a8', name: 'Lavanta' },
+    { color: '#00f5d4', top: '#99f6e4', side: '#0d9488', name: 'Turkuaz' },
+    { color: '#f15bb5', top: '#f9a8d4', side: '#be185d', name: 'Şeker' }
+  ];
+
+  /* =================== GÜVENLİ KAYIT (localStorage) =================== */
+  const SAVE_KEY = 'kupistilasi_3d_v2';
+  const defaultSave = {
+    coins: 150,
+    level: 1,
+    skin: 'donut',
+    trail: 'solid',
+    ownedSkins: ['donut'],
+    ownedTrails: ['solid'],
+    boosts: { speed: false, area: false, shield: false, magnet: false, turn: false },
+    settings: { sound: true, control: 'both', quality: 'high' }
+  };
+
+  function loadSave() {
+    try {
+      const raw = window.localStorage.getItem(SAVE_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(defaultSave));
+      const parsed = JSON.parse(raw);
+      return {
+        coins: typeof parsed.coins === 'number' ? parsed.coins : 150,
+        level: typeof parsed.level === 'number' ? parsed.level : 1,
+        skin: parsed.skin || 'donut',
+        trail: parsed.trail || 'solid',
+        ownedSkins: Array.isArray(parsed.ownedSkins) ? parsed.ownedSkins : ['donut'],
+        ownedTrails: Array.isArray(parsed.ownedTrails) ? parsed.ownedTrails : ['solid'],
+        boosts: Object.assign({}, defaultSave.boosts, parsed.boosts || {}),
+        settings: Object.assign({}, defaultSave.settings, parsed.settings || {})
+      };
+    } catch (e) {
+      return JSON.parse(JSON.stringify(defaultSave));
+    }
+  }
+
+  let save = loadSave();
+
+  function persist() {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    } catch (e) {
+      // Depolama kapalıysa sessizce yoksay
+    }
+  }
+
+  /* =================== GÜVENLİ SES (Web Audio API) =================== */
+  let audioCtx = null;
+  function beep(freq, dur, type, vol) {
+    if (!save.settings.sound) return;
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      if (!audioCtx) audioCtx = new AudioCtor();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(function() {});
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq || 440;
+      const v = vol || 0.08;
+      const d = dur || 0.08;
+      g.gain.setValueAtTime(v, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + d);
+    } catch (e) {}
+  }
+
+  /* =================== CANVAS & DÜNYA =================== */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const mini = document.getElementById('minimap');
+  const mctx = mini.getContext('2d');
+
+  let W = window.innerWidth || 800;
+  let H = window.innerHeight || 600;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth || 800;
+    H = window.innerHeight || 600;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const WORLD_SIZE = 2400;
+  const CELL = 24;
+  const GRID = Math.floor(WORLD_SIZE / CELL);
+  const owner = new Int16Array(GRID * GRID);
+  owner.fill(-1);
+
+  let entities = [];
+  let particles = [];
+  let gameMode = 'menu'; // 'menu', 'level', 'quick', 'end'
+  let currentLevel = 1;
+  let lastPlayedMode = 'level';
+  let quickBotCount = 5;
+  let playerKills = 0;
+  let camX = WORLD_SIZE / 2;
+  let camY = WORLD_SIZE / 2;
+  let lastTime = 0;
+  let animTimer = 0;
+
+  /* =================== EKRAN YÖNETİMİ =================== */
+  function showScreen(id) {
+    const screens = document.querySelectorAll('.screen');
+    for (let i = 0; i < screens.length; i++) {
+      screens[i].classList.remove('active');
+    }
+    if (id) {
+      const target = document.getElementById(id);
+      if (target) target.classList.add('active');
+    }
+    const inGame = !id;
+    document.getElementById('hud').classList.toggle('active', inGame);
+    document.getElementById('joyZone').classList.toggle('active', inGame);
+    if (!inGame) {
+      endJoy();
+      if (id !== 'endScreen') gameMode = 'menu';
+      updateMenuUI();
+    }
+  }
+
+  function updateMenuUI() {
+    document.getElementById('menuCoins').textContent = save.coins;
+    document.getElementById('shopCoins').textContent = save.coins;
+    document.getElementById('menuLevel').textContent = save.level;
+    document.getElementById('btnLvlNum').textContent = save.level;
+    document.getElementById('setSound').checked = !!save.settings.sound;
+    document.getElementById('setControl').value = save.settings.control || 'both';
+    document.getElementById('setQuality').value = save.settings.quality || 'high';
+  }
+
+  /* =================== MARKET =================== */
+  let activeTab = 'skins';
+
+  function renderShop() {
+    const grid = document.getElementById('shopGrid');
+    grid.innerHTML = '';
+    document.getElementById('shopCoins').textContent = save.coins;
+
+    if (activeTab === 'skins') {
+      SKINS.forEach(function(s) {
+        const owned = save.ownedSkins.indexOf(s.id) !== -1;
+        const eq = save.skin === s.id;
+        const el = document.createElement('div');
+        el.className = 'item' + (eq ? ' selected' : '');
+        el.innerHTML =
+          '<div class="swatch" style="background:linear-gradient(145deg,' + s.top + ',' + s.color + '); border-bottom:4px solid ' + s.side + ';">' + s.emoji + '</div>' +
+          '<div class="item-name">' + s.name + '</div>' +
+          '<button class="item-btn ' + (eq ? 'equipped' : owned ? 'owned' : '') + '">' +
+          (eq ? 'Seçili' : owned ? 'Seç' : '🪙 ' + s.price) +
+          '</button>';
+        el.querySelector('button').onclick = function() {
+          if (owned) {
+            save.skin = s.id;
+            beep(520, 0.08, 'sine');
+          } else if (save.coins >= s.price) {
+            save.coins -= s.price;
+            save.ownedSkins.push(s.id);
+            save.skin = s.id;
+            beep(700, 0.12, 'triangle');
+          } else {
+            beep(180, 0.12, 'sawtooth');
+          }
+          persist();
+          renderShop();
+        };
+        grid.appendChild(el);
+      });
+    } else if (activeTab === 'trails') {
+      TRAILS.forEach(function(t) {
+        const owned = save.ownedTrails.indexOf(t.id) !== -1;
+        const eq = save.trail === t.id;
+        const el = document.createElement('div');
+        el.className = 'item' + (eq ? ' selected' : '');
+        el.innerHTML =
+          '<div class="swatch" style="background:#e2e8f0;">' + t.emoji + '</div>' +
+          '<div class="item-name">' + t.name + '</div>' +
+          '<button class="item-btn ' + (eq ? 'equipped' : owned ? 'owned' : '') + '">' +
+          (eq ? 'Seçili' : owned ? 'Seç' : '🪙 ' + t.price) +
+          '</button>';
+        el.querySelector('button').onclick = function() {
+          if (owned) {
+            save.trail = t.id;
+            beep(520, 0.08, 'sine');
+          } else if (save.coins >= t.price) {
+            save.coins -= t.price;
+            save.ownedTrails.push(t.id);
+            save.trail = t.id;
+            beep(700, 0.12, 'triangle');
+          } else {
+            beep(180, 0.12, 'sawtooth');
+          }
+          persist();
+          renderShop();
+        };
+        grid.appendChild(el);
+      });
+    } else {
+      BOOSTS.forEach(function(b) {
+        const owned = !!save.boosts[b.id];
+        const el = document.createElement('div');
+        el.className = 'item' + (owned ? ' selected' : '');
+        el.innerHTML =
+          '<div class="swatch" style="background:#fef3c7;">' + b.emoji + '</div>' +
+          '<div class="item-name">' + b.name + '</div>' +
+          '<div style="font-size:11px;color:#64748b;font-weight:700;">' + b.desc + '</div>' +
+          '<button class="item-btn ' + (owned ? 'equipped' : '') + '">' +
+          (owned ? 'Hazır ✓' : '🪙 ' + b.price) +
+          '</button>';
+        el.querySelector('button').onclick = function() {
+          if (!owned && save.coins >= b.price) {
+            save.coins -= b.price;
+            save.boosts[b.id] = true;
+            beep(760, 0.12, 'triangle');
+            persist();
+            renderShop();
+          } else if (!owned) {
+            beep(180, 0.12, 'sawtooth');
+          }
+        };
+        grid.appendChild(el);
+      });
+    }
+  }
+
+  const tabBtns = document.querySelectorAll('.tab');
+  for (let i = 0; i < tabBtns.length; i++) {
+    tabBtns[i].onclick = function() {
+      for (let j = 0; j < tabBtns.length; j++) tabBtns[j].classList.remove('active');
+      this.classList.add('active');
+      activeTab = this.getAttribute('data-tab');
+      renderShop();
+    };
+  }
+
+  /* =================== OYUN MANTIĞI =================== */
+  function idx(gx, gy) { return gy * GRID + gx; }
+  function inGrid(gx, gy) { return gx >= 0 && gy >= 0 && gx < GRID && gy < GRID; }
+
+  function stampCircle(id, wx, wy, radiusCells) {
+    const cx = Math.floor(wx / CELL);
+    const cy = Math.floor(wy / CELL);
+    const r2 = radiusCells * radiusCells;
+    for (let y = cy - radiusCells; y <= cy + radiusCells; y++) {
+      for (let x = cx - radiusCells; x <= cx + radiusCells; x++) {
+        if (inGrid(x, y) && (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r2) {
+          owner[idx(x, y)] = id;
+        }
+      }
+    }
+  }
+
+  function createEntity(id, name, x, y, color, top, side, skinId, isPlayer) {
+    const startAng = Math.random() * Math.PI * 2;
+    return {
+      id: id,
+      name: name,
+      x: x,
+      y: y,
+      angle: startAng,
+      targetAngle: startAng,
+      speed: isPlayer ? 225 * (save.boosts.speed ? 1.15 : 1) : 170,
+      turnRate: isPlayer && save.boosts.turn ? 16 : 11,
+      color: color,
+      top: top,
+      side: side,
+      skinId: skinId,
+      isPlayer: isPlayer,
+      alive: true,
+      trail: [],
+      shield: isPlayer && !!save.boosts.shield,
+      aiTimer: 0,
+      score: 0
+    };
+  }
+
+  function startGame(mode, botCount) {
+    gameMode = mode;
+    lastPlayedMode = mode;
+    currentLevel = save.level;
+    const count = mode === 'level' ? Math.min(2 + currentLevel, 10) : (botCount || 5);
+    quickBotCount = count;
+    playerKills = 0;
+    owner.fill(-1);
+    entities = [];
+    particles = [];
+
+    const skin = SKINS.find(function(s) { return s.id === save.skin; }) || SKINS[0];
+    const p = createEntity(0, 'Sen', WORLD_SIZE / 2, WORLD_SIZE / 2, skin.color, skin.top, skin.side, skin.id, true);
+    entities.push(p);
+    stampCircle(0, p.x, p.y, save.boosts.area ? 5 : 4);
+
+    for (let i = 1; i <= count; i++) {
+      const pal = BOT_PALETTE[(i - 1) % BOT_PALETTE.length];
+      const ang = (Math.PI * 2 * i) / count;
+      const dist = 420 + Math.random() * 480;
+      const bx = Math.max(220, Math.min(WORLD_SIZE - 220, WORLD_SIZE / 2 + Math.cos(ang) * dist));
+      const by = Math.max(220, Math.min(WORLD_SIZE - 220, WORLD_SIZE / 2 + Math.sin(ang) * dist));
+      const bot = createEntity(i, pal.name, bx, by, pal.color, pal.top, pal.side, 'bot', false);
+      bot.speed = 150 + (mode === 'level' ? Math.min(currentLevel * 9, 75) : 25);
+      entities.push(bot);
+      stampCircle(i, bx, by, 3);
+    }
+
+    camX = p.x;
+    camY = p.y;
+    document.getElementById('hudMode').textContent = mode === 'level' ? 'Lvl ' + currentLevel : count + ' Bot';
+    document.getElementById('hudShield').style.display = p.shield ? 'inline-flex' : 'none';
+    document.getElementById('hudCoins').textContent = save.coins;
+    showScreen(null);
+    beep(440, 0.1, 'triangle', 0.08);
+  }
+
+  /* =================== KONTROLLER =================== */
+  const keys = {};
+  window.addEventListener('keydown', function(e) {
+    const k = (e.key || '').toLowerCase();
+    keys[k] = true;
+    if (k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright' || k === ' ') {
+      if (gameMode === 'level' || gameMode === 'quick') e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', function(e) {
+    keys[(e.key || '').toLowerCase()] = false;
+  });
+
+  const joyZone = document.getElementById('joyZone');
+  const joyBase = document.getElementById('joyBase');
+  const joyKnob = document.getElementById('joyKnob');
+  let joyActive = false;
+  let joyStartX = 0;
+  let joyStartY = 0;
+
+  function startJoy(x, y) {
+    if (save.settings.control === 'keys') return;
+    if (gameMode !== 'level' && gameMode !== 'quick') return;
+    joyActive = true;
+    joyStartX = x;
+    joyStartY = y;
+    joyBase.style.display = 'block';
+    joyKnob.style.display = 'block';
+    joyBase.style.left = x + 'px';
+    joyBase.style.top = y + 'px';
+    joyKnob.style.left = x + 'px';
+    joyKnob.style.top = y + 'px';
+  }
+
+  function moveJoy(x, y) {
+    if (!joyActive) return;
+    const dx = x - joyStartX;
+    const dy = y - joyStartY;
+    const dist = Math.hypot(dx, dy);
+    const maxR = 44;
+    const clamped = Math.min(dist, maxR);
+    const ang = Math.atan2(dy, dx);
+    joyKnob.style.left = (joyStartX + Math.cos(ang) * clamped) + 'px';
+    joyKnob.style.top = (joyStartY + Math.sin(ang) * clamped) + 'px';
+    const p = entities[0];
+    if (p && p.alive && dist > 6) {
+      p.targetAngle = ang;
+    }
+  }
+
+  function endJoy() {
+    joyActive = false;
+    joyBase.style.display = 'none';
+    joyKnob.style.display = 'none';
+  }
+
+  joyZone.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    if (e.touches && e.touches[0]) startJoy(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+
+  joyZone.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    if (e.touches && e.touches[0]) moveJoy(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+
+  joyZone.addEventListener('touchend', endJoy);
+  joyZone.addEventListener('touchcancel', endJoy);
+
+  joyZone.addEventListener('mousedown', function(e) { startJoy(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', function(e) { if (joyActive) moveJoy(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', endJoy);
+
+  /* =================== PARÇACIKLAR =================== */
+  function spawnBurst(x, y, color, count) {
+    if (save.settings.quality === 'low') return;
+    const n = count || 14;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 60 + Math.random() * 170;
+      particles.push({
+        x: x,
+        y: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.45 + Math.random() * 0.35,
+        color: i % 4 === 0 ? '#ffffff' : color,
+        size: 4 + Math.random() * 5
+      });
+    }
+  }
+
+  /* =================== ALAN DOLDURMA (Flood Fill) =================== */
+  function fillTerritory(id) {
+    const visited = new Uint8Array(GRID * GRID);
+    const q = [];
+    for (let x = 0; x < GRID; x++) {
+      const top = idx(x, 0);
+      const bot = idx(x, GRID - 1);
+      if (owner[top] !== id) { visited[top] = 1; q.push(top); }
+      if (owner[bot] !== id) { visited[bot] = 1; q.push(bot); }
+    }
+    for (let y = 0; y < GRID; y++) {
+      const left = idx(0, y);
+      const right = idx(GRID - 1, y);
+      if (owner[left] !== id && !visited[left]) { visited[left] = 1; q.push(left); }
+      if (owner[right] !== id && !visited[right]) { visited[right] = 1; q.push(right); }
+    }
+
+    let head = 0;
+    while (head < q.length) {
+      const cur = q[head++];
+      const gx = cur % GRID;
+      if (gx > 0 && !visited[cur - 1] && owner[cur - 1] !== id) {
+        visited[cur - 1] = 1; q.push(cur - 1);
+      }
+      if (gx < GRID - 1 && !visited[cur + 1] && owner[cur + 1] !== id) {
+        visited[cur + 1] = 1; q.push(cur + 1);
+      }
+      if (cur >= GRID && !visited[cur - GRID] && owner[cur - GRID] !== id) {
+        visited[cur - GRID] = 1; q.push(cur - GRID);
+      }
+      if (cur + GRID < GRID * GRID && !visited[cur + GRID] && owner[cur + GRID] !== id) {
+        visited[cur + GRID] = 1; q.push(cur + GRID);
+      }
+    }
+
+    let gained = 0;
+    for (let i = 0; i < GRID * GRID; i++) {
+      if (!visited[i] && owner[i] !== id) {
+        owner[i] = id;
+        gained++;
+      }
+    }
+    return gained;
+  }
+
+  /* =================== GÜNCELLEME =================== */
+  function lerpAngle(a, b, t) {
+    const diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    return a + diff * t;
+  }
+
+  function killEntity(victim, killer) {
+    if (!victim || !victim.alive) return;
+    if (victim.isPlayer && victim.shield) {
+      victim.shield = false;
+      victim.trail = [];
+      document.getElementById('hudShield').style.display = 'none';
+      spawnBurst(victim.x, victim.y, '#06d6a0', 26);
+      beep(620, 0.2, 'triangle', 0.1);
+      return;
+    }
+    victim.alive = false;
+    victim.trail = [];
+    for (let i = 0; i < GRID * GRID; i++) {
+      if (owner[i] === victim.id) owner[i] = -1;
+    }
+    spawnBurst(victim.x, victim.y, victim.color, 28);
+
+    if (killer && killer.isPlayer && !victim.isPlayer) {
+      playerKills++;
+      beep(800, 0.14, 'square', 0.08);
+    }
+    if (victim.isPlayer) {
+      beep(150, 0.35, 'sawtooth', 0.1);
+      endGame(false);
+    }
+  }
+
+  function endGame(win) {
+    gameMode = 'end';
+    endJoy();
+    const title = document.getElementById('endTitle');
+    const desc = document.getElementById('endDesc');
+    const pill = document.getElementById('endRewardPill');
+    const btn = document.getElementById('btnEndPrimary');
+
+    if (win) {
+      let reward = 80 + playerKills * 25 + currentLevel * 20;
+      if (save.boosts.magnet) reward = Math.round(reward * 1.3);
+      save.coins += reward;
+      if (lastPlayedMode === 'level') {
+        save.level++;
+      }
+      save.boosts.shield = false;
+      persist();
+      title.textContent = '🎉 KAZANDIN!';
+      title.style.color = '#06d6a0';
+      desc.textContent = 'Tüm rakipleri eledin! (' + playerKills + ' öldürme)';
+      document.getElementById('endReward').textContent = reward;
+      pill.style.display = 'inline-flex';
+      btn.textContent = lastPlayedMode === 'level' ? 'Sonraki Level ▶' : 'Tekrar Oyna ▶';
+      btn.onclick = function() { startGame(lastPlayedMode, quickBotCount); };
+      beep(660, 0.25, 'triangle', 0.1);
+    } else {
+      title.textContent = '💀 KAYBETTİN';
+      title.style.color = '#ef4444';
+      desc.textContent = 'İzin kesildi veya duvara çarptın. Bu tur ödül yok!';
+      pill.style.display = 'none';
+      btn.textContent = '🔄 Tekrar Dene';
+      btn.onclick = function() { startGame(lastPlayedMode, quickBotCount); };
+    }
+    showScreen('endScreen');
+  }
+
+  function update(dt) {
+    animTimer += dt;
+    if (gameMode !== 'level' && gameMode !== 'quick') return;
+
+    const p = entities[0];
+    if (p && p.alive && save.settings.control !== 'joystick') {
+      let dx = 0;
+      let dy = 0;
+      if (keys['w'] || keys['arrowup']) dy -= 1;
+      if (keys['s'] || keys['arrowdown']) dy += 1;
+      if (keys['a'] || keys['arrowleft']) dx -= 1;
+      if (keys['d'] || keys['arrowright']) dx += 1;
+      if (dx !== 0 || dy !== 0) {
+        p.targetAngle = Math.atan2(dy, dx);
+      }
+    }
+
+    for (let ei = 0; ei < entities.length; ei++) {
+      const e = entities[ei];
+      if (!e.alive) continue;
+
+      if (!e.isPlayer) {
+        e.aiTimer -= dt;
+        if (e.aiTimer <= 0) {
+          e.aiTimer = 0.35 + Math.random() * 0.55;
+          const margin = 170;
+          if (e.x < margin || e.x > WORLD_SIZE - margin || e.y < margin || e.y > WORLD_SIZE - margin) {
+            e.targetAngle = Math.atan2(WORLD_SIZE / 2 - e.y, WORLD_SIZE / 2 - e.x);
+          } else if (e.trail.length > 16) {
+            e.targetAngle += (Math.random() - 0.5) * 1.9;
+          } else {
+            e.targetAngle += (Math.random() - 0.5) * 1.25;
+          }
+        }
+      }
+
+      e.angle = lerpAngle(e.angle, e.targetAngle, Math.min(1, dt * e.turnRate));
+      e.x += Math.cos(e.angle) * e.speed * dt;
+      e.y += Math.sin(e.angle) * e.speed * dt;
+
+      if (e.x < 16 || e.y < 16 || e.x > WORLD_SIZE - 16 || e.y > WORLD_SIZE - 16) {
+        killEntity(e, null);
+        continue;
+      }
+
+      const gx = Math.floor(e.x / CELL);
+      const gy = Math.floor(e.y / CELL);
+      if (!inGrid(gx, gy)) continue;
+
+      const cellOwner = owner[idx(gx, gy)];
+      if (cellOwner === e.id) {
+        if (e.trail.length > 0) {
+          for (let ti = 0; ti < e.trail.length; ti++) {
+            const tx = Math.floor(e.trail[ti].x / CELL);
+            const ty = Math.floor(e.trail[ti].y / CELL);
+            if (inGrid(tx, ty)) owner[idx(tx, ty)] = e.id;
+          }
+          const gained = fillTerritory(e.id);
+          e.trail = [];
+          if (e.isPlayer && gained > 0) {
+            spawnBurst(e.x, e.y, e.color, 14);
+            beep(520, 0.08, 'sine', 0.06);
+          }
+        }
+      } else {
+        const last = e.trail[e.trail.length - 1];
+        if (!last || Math.hypot(e.x - last.x, e.y - last.y) > 10) {
+          e.trail.push({ x: e.x, y: e.y });
+          if (e.isPlayer && save.settings.quality === 'high' && (save.trail === 'spark' || save.trail === 'lava' || save.trail === 'gold') && Math.random() < 0.35) {
+            const pc = save.trail === 'lava' ? '#f97316' : save.trail === 'gold' ? '#fde047' : '#ffffff';
+            particles.push({
+              x: e.x,
+              y: e.y,
+              vx: (Math.random() - 0.5) * 60,
+              vy: (Math.random() - 0.5) * 60,
+              life: 0.35,
+              color: pc,
+              size: 4
+            });
+          }
+        }
+      }
+
+      // İz çarpışmaları
+      for (let oi = 0; oi < entities.length; oi++) {
+        const other = entities[oi];
+        if (!other.alive || other.trail.length < 3) continue;
+        const limit = (other.id === e.id) ? other.trail.length - 9 : other.trail.length;
+        for (let k = 0; k < limit; k++) {
+          const t = other.trail[k];
+          if (Math.hypot(e.x - t.x, e.y - t.y) < 15) {
+            if (other.id === e.id) killEntity(other, null);
+            else killEntity(other, e);
+            break;
+          }
+        }
+      }
+    }
+
+    // Parçacıklar
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    // Skor hesapla
+    for (let i = 0; i < entities.length; i++) entities[i].score = 0;
+    for (let i = 0; i < GRID * GRID; i++) {
+      const o = owner[i];
+      if (o >= 0 && entities[o]) entities[o].score++;
+    }
+
+    if (p && p.alive) {
+      camX += (p.x - camX) * Math.min(1, dt * 8);
+      camY += (p.y - camY) * Math.min(1, dt * 8);
+      const pct = ((p.score / (GRID * GRID)) * 100).toFixed(1);
+      document.getElementById('hudPct').textContent = pct + '%';
+      document.getElementById('hudKills').textContent = playerKills;
+
+      let aliveBots = 0;
+      for (let i = 1; i < entities.length; i++) {
+        if (entities[i].alive) aliveBots++;
+      }
+      if (aliveBots === 0 && gameMode !== 'end') {
+        endGame(true);
+      }
+    }
+
+    // Canlı Sıralama
+    const sorted = entities.filter(function(e) { return e.alive; }).sort(function(a, b) {
+      return b.score - a.score;
+    }).slice(0, 4);
+    let lbHtml = '';
+    for (let i = 0; i < sorted.length; i++) {
+      const e = sorted[i];
+      lbHtml += '<div class="lb-row"><span><span class="lb-dot" style="background:' + e.color + '"></span>' + (i + 1) + '. ' + e.name + '</span><span>' + ((e.score / (GRID * GRID)) * 100).toFixed(1) + '%</span></div>';
+    }
+    document.getElementById('leaderboard').innerHTML = lbHtml;
+  }
+
+  /* =================== 3D ÇİZİM =================== */
+  function drawCube(x, y, size, skinColor, topColor, sideColor, emoji, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Gölge
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(4, 15, size * 0.65, size * 0.36, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3D Alt / Yan derinlik
+    ctx.fillStyle = sideColor;
+    ctx.beginPath();
+    ctx.roundRect(-size / 2, -size / 2 + 8, size, size * 0.85, 6);
+    ctx.fill();
+
+    // 3D Üst yüzey
+    ctx.fillStyle = topColor;
+    ctx.beginPath();
+    ctx.roundRect(-size / 2, -size / 2 - 4, size, size * 0.85, 6);
+    ctx.fill();
+
+    // Kenarlık ve parlama
+    ctx.strokeStyle = skinColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.beginPath();
+    ctx.roundRect(-size / 2 + 4, -size / 2 - 1, size - 8, 6, 3);
+    ctx.fill();
+
+    // Yüz / Emoji
+    if (emoji && emoji !== 'bot') {
+      ctx.font = Math.floor(size * 0.68) + 'px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(emoji, 0, 3);
+    } else {
+      const ex = Math.cos(angle) * 4;
+      const ey = Math.sin(angle) * 3;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(-6 + ex, -1 + ey, 4.2, 0, Math.PI * 2);
+      ctx.arc(6 + ex, -1 + ey, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-6 + ex * 1.35, -1 + ey * 1.35, 2.2, 0, Math.PI * 2);
+      ctx.arc(6 + ex * 1.35, -1 + ey * 1.35, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawMinimap() {
+    mctx.clearRect(0, 0, 128, 128);
+    mctx.fillStyle = '#f1f5f9';
+    mctx.fillRect(0, 0, 128, 128);
+    const scale = 128 / GRID;
+    for (let y = 0; y < GRID; y += 2) {
+      for (let x = 0; x < GRID; x += 2) {
+        const o = owner[idx(x, y)];
+        if (o >= 0 && entities[o]) {
+          mctx.fillStyle = entities[o].color;
+          mctx.fillRect(x * scale, y * scale, scale * 2.2, scale * 2.2);
+        }
+      }
+    }
+    for (let i = 0; i < entities.length; i++) {
+      const e = entities[i];
+      if (!e.alive) continue;
+      mctx.fillStyle = e.isPlayer ? '#0f172a' : '#ffffff';
+      mctx.beginPath();
+      mctx.arc((e.x / WORLD_SIZE) * 128, (e.y / WORLD_SIZE) * 128, e.isPlayer ? 4.2 : 2.6, 0, Math.PI * 2);
+      mctx.fill();
+    }
+  }
+
+  function getTrailColor(e) {
+    if (!e.isPlayer) return e.color + 'bb';
+    const tr = save.trail;
+    if (tr === 'rainbow') return 'hsl(' + ((animTimer * 180) % 360) + ', 92%, 58%)';
+    if (tr === 'neon') return e.top;
+    if (tr === 'lava') return '#f97316';
+    if (tr === 'ice') return '#38bdf8';
+    if (tr === 'gold') return '#facc15';
+    return e.color + 'cc';
+  }
+
+  function render() {
+    if (gameMode === 'menu') {
+      // Canlı pastel arka plan
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#ffe5f1');
+      grad.addColorStop(0.5, '#e0f2fe');
+      grad.addColorStop(1, '#f3e8ff');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Yüzen 3D renkli küpler
+      for (let i = 0; i < 8; i++) {
+        const pal = BOT_PALETTE[i % BOT_PALETTE.length];
+        const x = (W / 2) + Math.cos(animTimer * 0.45 + i * 0.9) * (W * 0.38);
+        const y = (H / 2) + Math.sin(animTimer * 0.6 + i * 1.1) * (H * 0.34);
+        drawCube(x, y, 36 + (i % 3) * 10, pal.color, pal.top, pal.side, 'bot', animTimer + i);
+      }
+      return;
+    }
+
+    ctx.fillStyle = '#eaf7ff';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    const zoom = Math.min(1, Math.max(0.7, W / 1100));
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-camX, -camY);
+
+    // Izgara
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+    ctx.lineWidth = 1;
+    const startX = Math.max(0, Math.floor((camX - W / zoom) / 60) * 60);
+    const endX = Math.min(WORLD_SIZE, camX + W / zoom);
+    const startY = Math.max(0, Math.floor((camY - H / zoom) / 60) * 60);
+    const endY = Math.min(WORLD_SIZE, camY + H / zoom);
+    for (let x = startX; x <= endX; x += 60) {
+      ctx.beginPath(); ctx.moveTo(x, startY); ctx.lineTo(x, endY); ctx.stroke();
+    }
+    for (let y = startY; y <= endY; y += 60) {
+      ctx.beginPath(); ctx.moveTo(startX, y); ctx.lineTo(endX, y); ctx.stroke();
+    }
+
+    // 3D Kalınlıklı Bölgeler
+    const gx0 = Math.max(0, Math.floor((camX - W / zoom) / CELL));
+    const gx1 = Math.min(GRID - 1, Math.ceil((camX + W / zoom) / CELL));
+    const gy0 = Math.max(0, Math.floor((camY - H / zoom) / CELL));
+    const gy1 = Math.min(GRID - 1, Math.ceil((camY + H / zoom) / CELL));
+
+    // Alt koyu kalınlık
+    for (let y = gy0; y <= gy1; y++) {
+      for (let x = gx0; x <= gx1; x++) {
+        const o = owner[idx(x, y)];
+        if (o >= 0 && entities[o]) {
+          ctx.fillStyle = entities[o].side;
+          ctx.fillRect(x * CELL, y * CELL + 6, CELL + 1, CELL + 1);
+        }
+      }
+    }
+    // Üst ana renk
+    for (let y = gy0; y <= gy1; y++) {
+      for (let x = gx0; x <= gx1; x++) {
+        const o = owner[idx(x, y)];
+        if (o >= 0 && entities[o]) {
+          ctx.fillStyle = entities[o].color;
+          ctx.fillRect(x * CELL, y * CELL, CELL + 1, CELL + 1);
+        }
+      }
+    }
+
+    // Dünya Sınırı
+    ctx.strokeStyle = '#ff477e';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+    // İzler
+    for (let i = 0; i < entities.length; i++) {
+      const e = entities[i];
+      if (!e.alive || e.trail.length < 2) continue;
+      ctx.beginPath();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = getTrailColor(e);
+      ctx.moveTo(e.trail[0].x, e.trail[0].y);
+      for (let t = 1; t < e.trail.length; t++) {
+        ctx.lineTo(e.trail[t].x, e.trail[t].y);
+      }
+      ctx.lineTo(e.x, e.y);
+      ctx.stroke();
+    }
+
+    // Parçacıklar
+    for (let i = 0; i < particles.length; i++) {
+      const pt = particles[i];
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+    }
+    ctx.globalAlpha = 1;
+
+    // 3D Karakter Küpleri
+    for (let i = 0; i < entities.length; i++) {
+      const e = entities[i];
+      if (!e.alive) continue;
+      const skin = SKINS.find(function(s) { return s.id === e.skinId; });
+      drawCube(e.x, e.y, 34, e.color, e.top, e.side, skin ? skin.emoji : 'bot', e.angle);
+    }
+
+    ctx.restore();
+    drawMinimap();
+  }
+
+  function loop(t) {
+    const dt = Math.min(0.05, (t - lastTime) / 1000 || 0.016);
+    lastTime = t;
+    update(dt);
+    render();
+    window.requestAnimationFrame(loop);
+  }
+
+  /* =================== BUTON BAĞLANTILARI =================== */
+  document.getElementById('btnPlayLevel').onclick = function() { startGame('level'); };
+  document.getElementById('btnOpenQuick').onclick = function() { showScreen('quickScreen'); };
+  document.getElementById('btnQuick3').onclick = function() { startGame('quick', 3); };
+  document.getElementById('btnQuick5').onclick = function() { startGame('quick', 5); };
+  document.getElementById('btnQuick10').onclick = function() { startGame('quick', 10); };
+  document.getElementById('btnQuickBack').onclick = function() { showScreen('menuScreen'); };
+
+  document.getElementById('btnOpenShop').onclick = function() { renderShop(); showScreen('shopScreen'); };
+  document.getElementById('btnShopBack').onclick = function() { showScreen('menuScreen'); };
+
+  document.getElementById('btnOpenSettings').onclick = function() { updateMenuUI(); showScreen('settingsScreen'); };
+  document.getElementById('btnSettingsBack').onclick = function() { showScreen('menuScreen'); };
+
+  document.getElementById('btnMenuFromGame').onclick = function() { showScreen('menuScreen'); };
+  document.getElementById('btnEndMenu').onclick = function() { showScreen('menuScreen'); };
+
+  document.getElementById('setSound').onchange = function(e) { save.settings.sound = !!e.target.checked; persist(); };
+  document.getElementById('setControl').onchange = function(e) { save.settings.control = e.target.value; persist(); };
+  document.getElementById('setQuality').onchange = function(e) { save.settings.quality = e.target.value; persist(); };
+
+  document.getElementById('btnResetSave').onclick = function() { showScreen('resetConfirmScreen'); };
+  document.getElementById('btnResetNo').onclick = function() { showScreen('settingsScreen'); };
+  document.getElementById('btnResetYes').onclick = function() {
+    try { window.localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    save = JSON.parse(JSON.stringify(defaultSave));
+    persist();
+    updateMenuUI();
+    showScreen('menuScreen');
+  };
+
+  /* =================== BAŞLAT =================== */
+  updateMenuUI();
+  showScreen('menuScreen');
+  lastTime = performance.now();
+  window.requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
