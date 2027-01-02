@@ -65,6 +65,11 @@ header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 0}
 .hero-ikon{font-size:clamp(90px,18vw,170px);filter:drop-shadow(0 8px 0 #0003);animation:bn 2.6s ease-in-out infinite}
 .btn{display:inline-block;background:#fff;color:#15123a;font-weight:700;font-size:18px;padding:12px 28px;min-height:44px;border-radius:99px;box-shadow:0 5px 0 #0003;transition:transform .12s}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0003}
+.onlbtn{display:block;width:100%;margin:-8px 0 20px;background:linear-gradient(135deg,#10b981,#3b82f6);color:#fff}
+.onl{display:grid;gap:12px;max-height:calc(100vh - 90px);overflow-y:auto}
+.onl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;max-height:60vh;overflow-y:auto}
+.onl-o{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:8px;color:#fff;font-weight:600;font-size:15px;min-height:96px}
+.onl-o img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;margin-bottom:6px}
 .btn.alt{background:#0004;color:#fff;box-shadow:none;font-size:16px}
 .bs{font-size:20px;margin:6px 0 10px}
 .sec2{margin-bottom:12px}
@@ -116,6 +121,8 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
 .hd{display:none;position:absolute;z-index:5;transform:translateX(-50%)}
 .fr.fs .hd,.fr:fullscreen .hd{display:block}
 #hb{width:42px;height:42px;border-radius:50%;background:#15123a99;border:2px solid #fff6;font-size:18px;touch-action:none;opacity:.5;backdrop-filter:blur(4px)}
+#hb::before{content:"";display:block;width:18px;height:2px;margin:auto;background:currentColor;box-shadow:0 -6px,0 6px}
+.fr,.hd,.hd *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #hb:hover,#hb.on{opacity:1}
 #hm{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px;top:48px;background:#15123aee;padding:6px;border-radius:99px;border:1px solid #fff4}
 #hm.yu{top:auto;bottom:48px}
@@ -342,6 +349,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
 .dg-lb-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px 0}
 .dg-lb-tab{min-height:44px;border:1px solid #ffffff22;border-radius:12px;background:#ffffff08;color:#c8c9ed;font-weight:700}
 .dg-lb-tab.active{background:linear-gradient(135deg,#3b82f6,#6554d9);border-color:#9bbcff;color:#fff;box-shadow:0 4px 14px #315ac755}
+.dg-lb-rank{white-space:nowrap}.dg-lb-row{content-visibility:auto;contain-intrinsic-size:auto 64px;flex-shrink:0}
 .dg-lb-body{overflow:auto;overscroll-behavior:contain;padding:12px 16px 16px;min-height:220px}
 .dg-lb-note{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:11px 12px;border:1px solid #ffffff18;border-radius:13px;background:#ffffff08;color:#c4c7e8;font-size:12px;line-height:1.4}
 .dg-lb-note button{flex:none;padding:8px 12px;border:1px solid #a5b4fc77;border-radius:10px;background:#3b82f6;color:#fff;font-weight:700}
@@ -372,7 +380,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
 .dg-lb-refresh{transition:background .18s,border-color .18s}.dg-lb-refresh:hover{background:#ffffff18;border-color:#aab8ff88}
 .dg-lb-empty,.dg-lb-loading{border:1px dashed #ffffff20;border-radius:16px;background:#ffffff05}
 @media(prefers-reduced-motion:reduce){.dg-lb-row,.dg-lb-tab,.dg-lb-refresh{transition:none}}
-@media(max-width:520px){.dg-lb-layer{padding:6px}.dg-lb-window{border-radius:18px;max-height:96dvh}.dg-lb-head{padding:13px}.dg-lb-tabs{padding:10px 10px 0}.dg-lb-body{padding:10px}.dg-lb-row{grid-template-columns:27px 42px minmax(0,1fr) auto;gap:7px;padding:8px}.dg-lb-avatar{width:40px;height:40px}.dg-lb-score{font-size:12px}.dg-lb-footer{padding:10px}}
+@media(max-width:520px){.dg-lb-layer{padding:6px}.dg-lb-window{border-radius:18px;max-height:96dvh}.dg-lb-head{padding:13px}.dg-lb-tabs{padding:10px 10px 0}.dg-lb-body{padding:10px}.dg-lb-row{grid-template-columns:36px 42px minmax(0,1fr) auto;gap:7px;padding:8px}.dg-lb-avatar{width:40px;height:40px}.dg-lb-score{font-size:12px}.dg-lb-footer{padding:10px}}
 </style>
 
 </head>
@@ -391,6 +399,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
     <button class="ib" id="bprof" type="button">👤</button>
   </header>
   <section class="hero" id="hero"></section>
+  <button class="btn onlbtn" id="bonline" type="button">🌐 ONLİNE HEMEN OYNA</button>
   <section class="sec2" id="favs" hidden><h2 class="bs" id="fvb"></h2><div class="srow" id="frow"></div></section>
   <section class="sec2" id="sonlar" hidden><h2 class="bs" id="sb"></h2><div class="srow" id="srow"></div></section>
   <h2 class="bs" id="tb"></h2>
@@ -409,7 +418,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:36px}
       <div class="fr" id="fr">
         <div class="fload" id="fload" hidden><i></i></div>
         <iframe id="oyun" allow="autoplay; fullscreen; gamepad" title="game"></iframe>
-        <div class="hd" id="hd"><button id="hb" type="button">☰</button><div id="hm" hidden><button id="hk" type="button"></button><button id="hc" class="x" type="button"></button></div></div>
+        <div class="hd" id="hd"><button id="hb" type="button" aria-label="Menü"></button><div id="hm" hidden><button id="hk" type="button"></button><button id="hc" class="x" type="button"></button></div></div>
       </div>
       <div class="fb"><span id="fad"></span><button class="btn alt" id="fbuy" type="button"></button></div>
     </div>
@@ -523,6 +532,20 @@ const oyunlar = [
         gorev: [ { tr: "20 dakika oyna", en: "Play for 20 minutes", dk: 20, odul: 250 } ] },
 
 ];
+
+// =========================================================================
+// 🌐🌐🌐  ONLINE OYUNLAR BURAYA EKLENİR  🌐🌐🌐
+// Sadece online oyunları yaz. "online / offline" yazmana gerek yok.
+// "ONLİNE HEMEN OYNA" bölümünde SADECE bu listedekiler görünür.
+// ÖRNEK: { ad: "Online Oyun", dosya: "online1.html", kapak: "online1.png", ikon: "⚔️", yon: "yatay" },
+// Dik oynanan oyuna mutlaka yon: "dikey" yaz (yazmazsan yatay sayılır).
+// Normal oyun listesinde de görünsün istersen yukarıdaki "oyunlar"a da ekle.
+// =========================================================================
+const onlineOyunlar = [
+ { ad: "KediBalıkçı", dosya: "Kedi Balıkçı 2-1.html", kapak: "oyun1.png", ikon: "", yon: "yatay" },
+
+];
+
 
 const KATL = {
   en:["All","Action","Arcade","Puzzle","Racing","Sports","2 Players"],
@@ -1203,7 +1226,7 @@ const yatay = () => {
 };
 
 // Oyun yönü: Her oyun kendi "yon" ayarını taşır; alan yoksa yatay kabul edilir.
-const oyunYonu = o => o && o.yon === "dikey" ? "dikey" : "yatay";
+const oyunYonu = o => String((o && o.yon) || "").trim().toLowerCase() === "dikey" ? "dikey" : "yatay";
 const yonUygun = o => !dokunmatik() ||
   (oyunYonu(o) === "dikey" ? !yatay() : yatay());
 
@@ -1768,7 +1791,7 @@ async function liderListeYukle() {
     return;
   }
   try {
-    const sonuc = await fb.d.collection("leaderboard").orderBy(alan, "desc").limit(10).get();
+    const sonuc = await fb.d.collection("leaderboard").orderBy(alan, "desc").limit(100).get();
     if (!liderKatman || seciliSekme !== liderTab) return;
     const belgeler = sonuc.docs.map(doc => ({ id: doc.id, data: doc.data() }))
       .filter(x => x.data && typeof x.data.displayName === "string");
@@ -1806,7 +1829,7 @@ async function liderAc() {
   not.append(notYazi);
   if (!kul) { const gir = el("button", null, tr2("Giriş yap", "Sign in")); gir.type = "button"; gir.onclick = () => { liderKapat(); hesapModal(); }; not.append(gir); }
   const alt = el("footer", "dg-lb-footer");
-  alt.append(el("span", null, tr2("İlk 10 oyuncu gösterilir", "Top 10 players are shown")));
+  alt.append(el("span", null, tr2("İlk 100 oyuncu gösterilir", "Top 100 players are shown")));
   const yenileBtn = el("button", "dg-lb-refresh", "↻ " + tr2("Yenile", "Refresh")); yenileBtn.type = "button"; yenileBtn.onclick = () => { if (kul && bulutHazir) liderlikGuncelle(true).then(liderListeYukle); else liderListeYukle(); };
   alt.append(yenileBtn);
   pencere.append(baslik, sekmeler, body, not, alt);
@@ -2207,7 +2230,7 @@ function metinler() {
   document.documentElement.lang = dil;
   $("ara").placeholder = t.ara; $("ara").setAttribute("aria-label", t.ara);
   $("bgun").setAttribute("aria-label", t.gunluk); $("bgor").setAttribute("aria-label", t.gorev); $("blider").setAttribute("aria-label", tr2("Liderlik tablosu", "Leaderboard")); $("bayar").setAttribute("aria-label", t.ayar); $("bprof").setAttribute("aria-label", t.prof);
-  $("tb").textContent = "🎮 " + t.tum; $("dp").textContent = t.don; $("dv").textContent = t.vaz;
+  $("bonline").textContent = "🌐 " + tr2("ONLİNE HEMEN OYNA", "PLAY ONLINE NOW"); $("tb").textContent = "🎮 " + t.tum; if (!$("don").hidden && (ist || cur)) donGoster(ist || cur); $("dv").textContent = t.vaz;
   const atlaDugmesi = $("atla"); if (atlaDugmesi) atlaDugmesi.textContent = t.atl; // Yükleme ekranı kaldırıldıktan sonra da dil/yenileme işlemleri hata vermez.
   $("alt").textContent = "© " + new Date().getFullYear() + " DesaGames · " + t.alt;
 }
@@ -2235,7 +2258,7 @@ function kart(o) {
   const c = el("button", "card"); c.type = "button"; c.dataset.i = oyunlar.indexOf(o);
   c.style.cssText = renk(o.kategori); c.setAttribute("aria-label", o.ad);
   const ik = el("div", "ikon", o.ikon || "🎮"); c.append(ik);
-  if (o.kapak) { const im = new Image(); im.decoding = "async"; im.alt = ""; im.onload = () => ik.remove(); im.onerror = () => im.remove(); im.src = o.kapak; c.append(im); }
+  if (o.kapak) { const im = new Image(); im.decoding = "async"; im.alt = ""; im.fetchPriority = oyunlar.indexOf(o) < 8 ? "high" : "low"; im.onload = () => ik.remove(); im.onerror = () => im.remove(); im.src = o.kapak; c.append(im); }
   c.append(el("div", "ct", kadi(o.kategori)));
   const f = fiyat(o);
   if (f > 0) c.append(S.sahip[o.dosya] ? el("div", "pr ok", "✓") : el("div", "pr", "💎 " + f));
@@ -2286,8 +2309,8 @@ function oyunKur(src, o) {
   $("fload").hidden = bos;
   if (!bos) {
     f.onload = () => { if ($("oyun") !== f) return; f.dataset.ok = "1"; $("fload").hidden = true; sigdirPlan(f, o); };
-    setTimeout(() => { if ($("oyun") === f && !f.dataset.ok && acik) f.src = src + (src.indexOf("?") < 0 ? "?" : "&") + "r=" + Date.now(); }, 6000);
-    setTimeout(() => { if ($("oyun") === f && !f.dataset.ok) $("fload").hidden = true; }, 15000);
+    setTimeout(() => { if ($("oyun") === f && !f.dataset.ok && acik) f.src = src + (src.indexOf("?") < 0 ? "?" : "&") + "r=" + Date.now(); }, 20000);
+    setTimeout(() => { if ($("oyun") === f && !f.dataset.ok) $("fload").hidden = true; }, 30000);
   }
   $("oyun").replaceWith(f);
   f.src = src;
@@ -2423,6 +2446,36 @@ const tikla = e => {
 };
 ["grid","srow","frow","gp"].forEach(i => $(i).addEventListener("click", tikla));
 ["kats","srow","frow"].forEach(i => yatayKaydir($(i)));
+// =========================================================================
+// ONLİNE HEMEN OYNA: Firebase bağlıysa direkt oyun seçme ekranı (liste: onlineOyunlar).
+// Oda kurma / katılma oyunların kendi içindedir.
+// =========================================================================
+let onlineBekliyor = false;
+async function onlineAc() {
+  if (onlineBekliyor) return;
+  onlineBekliyor = true;
+  if (!fb && navigator.onLine) toast(tr2("Firebase'e bağlanılıyor...", "Connecting..."));
+  for (let i = 0; i < 40 && !fb && navigator.onLine; i++) await new Promise(r => setTimeout(r, 200));
+  onlineBekliyor = false;
+  if (!fb || !navigator.onLine) return toast(tr2("Bağlantı yok. İnterneti kontrol edip sayfayı yenile", "No connection. Check your internet and reload"));
+  modal(b => {
+    const k = el("div", "onl"), g = el("div", "onl-g"), x = el("button", "kat", tr2("Kapat", "Close"));
+    onlineOyunlar.forEach(o => {
+      const d = el("button", "onl-o"); d.type = "button";
+      if (o.kapak) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = o.kapak; d.append(im); }
+      d.append((o.kapak ? "" : (o.ikon || "🎮") + " ") + o.ad);
+      const asil = oyunlar.find(y => y.dosya === o.dosya) || {};   // normal listede de varsa yönünü oradan alır
+      d.onclick = () => { mkapat(); gir({ kategori: "Online", gorev: [], yon: asil.yon, ...o, puan: 0 }); };
+      g.append(d);
+    });
+    x.type = "button"; x.onclick = mkapat;
+    k.append(el("h2", null, "🌐 " + tr2("Oyun Seç", "Choose a Game")),
+      onlineOyunlar.length ? g : el("p", null, tr2("Henüz online oyun yok", "No online games yet")), x);
+    b.append(k);
+  });
+}
+$("bonline").onclick = onlineAc;
+
 $("kats").addEventListener("click", e => {
   const b = e.target.closest(".kat"); if (!b) return;
   const on = $("kats").querySelector(".on"); if (on) on.classList.remove("on");
@@ -2446,6 +2499,7 @@ hb.addEventListener("pointermove", e => {
   S.hy = Math.min(90, Math.max(0, (e.clientY-r.top)/r.height*100));
   hdKonum();
 });
+["touchstart", "touchend", "selectstart", "contextmenu", "dblclick"].forEach(t => hb.addEventListener(t, e => e.preventDefault(), { passive: false }));
 hb.addEventListener("pointerup", () => { if (dr && !dr.m) hmGoster($("hm").hidden); else kaydet(true); dr = null; });
 const fsDeg = () => {
   const tamEkran = !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -2478,25 +2532,23 @@ addEventListener("keydown", e => {
 // Oyun kartı, liste ve oyun penceresi işlemleri yukarıdaki fonksiyonlarda tanımlıdır.
 
 // ================= AÇILIŞ EKRANI =================
-// Kapaklar, yazı tipi, oyun dosyaları, kayıt yedeği ve hesap inmeden site açılmaz.
-// Güvenlik: 40 saniye sonra "Yine de gir" çıkar, 120 saniyede otomatik girer.
+// SADECE fotoğraflar yüklenir; oyun dosyaları oyuna girince iner.
+// İlk 8 kapak gelince (en geç 4 sn) site açılır, kalan kapaklar arkadan iner.
 function yukle() {
   return new Promise(res => {
-    const urls = [...new Set(oyunlar.map(o => o.kapak).filter(Boolean))], htm = [...new Set(oyunlar.map(o => o.dosya))];
-    const top = urls.length + htm.length + 3, bas = Date.now(); let say = 0, gos = 0, atl = false;
+    const urls = [...new Set(oyunlar.map(o => o.kapak).filter(Boolean))].slice(0, 8);
+    const bas = Date.now(); let say = 0, kayit = false;
     const ok = () => { say++; };
-    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(ok, ok);
-    idbOku().then(ok).then(() => fbBaslat()).then(ok).catch(ok);
+    idbOku().catch(() => {}).then(() => {
+      kayit = true;
+      return fbBaslat();   // site bunu beklemez
+    }).then(() => { if (hazir) { uygula(); gpanel(); } }).catch(() => {});
     urls.forEach(u => { const im = new Image(); im.onload = im.onerror = ok; im.src = u; });
-    const q = htm.slice(), w = () => { const d = q.shift(); if (!d) return; fetch(d).then(r => r.blob()).catch(()=>{}).then(() => { ok(); w(); }); };
-    for (let i = 0; i < 3; i++) w();
-    $("atla").onclick = () => { atl = true; };
     const iv = setInterval(() => {
-      const gec = Date.now() - bas, son2 = say >= top || atl || gec > 120000;
-      if (gec > 40000) $("atla").hidden = false;
-      gos = Math.min(100, gos + ((son2 ? 100 : Math.min(95, say / top * 100)) - gos) * .15 + (son2 ? 1 : .05));
-      $("lb").style.width = gos + "%"; $("lt").textContent = L().yuk + " %" + Math.floor(gos);
-      if (son2 && gos >= 99.9 && gec > 1200) { clearInterval(iv); res(); }
+      const gec = Date.now() - bas, bitti = (kayit && (say >= urls.length || gec > 4000)) || gec > 10000;
+      const y = bitti ? 100 : Math.floor(say / (urls.length || 1) * 95);
+      $("lb").style.width = y + "%"; $("lt").textContent = L().yuk + " %" + y;
+      if (bitti) { clearInterval(iv); res(); }
     }, 50);
   });
 }
