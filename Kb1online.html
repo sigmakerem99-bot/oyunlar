@@ -1,0 +1,2795 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kedi Balıkçı — Online VS (v2)</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #06121f;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
+    overscroll-behavior: none; touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+
+  #hud {
+    position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left));
+    display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; z-index: 5; max-width: calc(100vw - 180px);
+  }
+  .pill {
+    background: rgba(8, 20, 40, .68); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: clamp(12px, 2.5vw, 15px);
+    backdrop-filter: blur(4px); width: fit-content;
+  }
+  #myScore { color: #ffd54a; }
+  #enemyScore { color: #ff7b8a; }
+  #timerPill { color: #7ff6ff; }
+
+  #side {
+    position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
+    display: flex; gap: 8px; z-index: 6;
+  }
+  button {
+    font: inherit; font-weight: 800; color: #fff; cursor: pointer; border: 0;
+    border-radius: 14px; padding: 11px 18px; font-size: clamp(14px, 3vw, 17px);
+    background: linear-gradient(#ff9d3c, #f06a1a); box-shadow: 0 4px 0 #a8420c, 0 8px 18px rgba(0,0,0,.35);
+    pointer-events: auto; touch-action: manipulation;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a8420c; }
+  button:disabled { filter: grayscale(.8) brightness(.8); cursor: default; }
+  button.blue { background: linear-gradient(#4aa8ff, #2a72d8); box-shadow: 0 4px 0 #1a4b94, 0 8px 18px rgba(0,0,0,.35); }
+  button.ghost { background: rgba(255,255,255,.12); box-shadow: none; border: 1px solid rgba(255,255,255,.22); }
+  #side button {
+    padding: 8px 12px; background: rgba(8, 20, 40, .68); box-shadow: none;
+    border: 1px solid rgba(255,255,255,.2); border-radius: 12px;
+  }
+
+  #toast {
+    position: fixed; top: 18%; left: 50%; transform: translate(-50%, -10px); opacity: 0;
+    background: rgba(8, 20, 40, .86); border: 2px solid #fff; border-radius: 16px;
+    padding: 10px 20px; font-weight: 800; text-align: center; pointer-events: none; z-index: 20;
+    font-size: clamp(14px, 3.4vw, 22px); transition: opacity .25s, transform .25s; max-width: 86vw;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.big { font-size: clamp(20px, 5vw, 34px); padding: 14px 26px; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 30; display: flex; overflow-y: auto; touch-action: pan-y;
+    padding: 16px; background: radial-gradient(circle at top, rgba(24, 68, 120, .84), rgba(4, 12, 24, .96));
+    backdrop-filter: blur(8px);
+  }
+  .hidden { display: none !important; }
+  .card {
+    margin: auto; box-sizing: border-box; width: min(460px, 100%); background: linear-gradient(#1b2d52, #0d172c);
+    border: 2px solid rgba(74, 168, 255, .65); border-radius: 24px;
+    padding: 24px 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  }
+  .card h1 { margin: 0 0 6px; font-size: clamp(24px, 6vw, 34px); }
+  .sub { margin: 0 0 18px; opacity: .82; font-size: 14px; }
+  .nickRow { display: flex; gap: 8px; margin-bottom: 14px; }
+  .nickRow input {
+    flex: 1; border-radius: 12px; border: 1px solid rgba(255,255,255,.22);
+    background: rgba(0,0,0,.28); color: #fff; padding: 11px 14px; font: inherit; font-weight: 700;
+  }
+  .queueBox {
+    background: rgba(255,255,255,.06); border: 1px dashed rgba(127,246,255,.45);
+    border-radius: 18px; padding: 18px 14px; margin-bottom: 16px;
+  }
+  .queueBox.fail { border-color: rgba(255, 106, 90, .85); background: rgba(255, 106, 90, .12); }
+  .spinner {
+    width: 42px; height: 42px; margin: 0 auto 12px; border-radius: 50%;
+    border: 4px solid rgba(255,255,255,.18); border-top-color: #ffd54a;
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .vsBadge {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+    margin: 14px 0 18px; font-weight: 800;
+  }
+  .vsBox { background: rgba(255,255,255,.08); border-radius: 14px; padding: 12px 8px; }
+  .vsMid { font-size: 22px; color: #ffd54a; }
+  .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .resultScores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 18px; }
+  .scoreBox { background: rgba(255,255,255,.08); border-radius: 16px; padding: 14px; }
+  .scoreBox b { display: block; font-size: 24px; margin-top: 4px; color: #ffd54a; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="pill" id="myScore">Sen: ₺ 0</div>
+  <div class="pill" id="enemyScore">Rakip: ₺ 0</div>
+  <div class="pill" id="timerPill">⏱ 03:00</div>
+  <div class="pill" id="rodPill">🎣 Olta</div>
+</div>
+
+<div id="side">
+  <button id="sndBtn" title="Ses">🔊</button>
+  <button id="fsBtn" title="Tam ekran">⛶</button>
+  <button id="leaveBtn" title="Odadan çık">🚪</button>
+</div>
+
+<div id="toast"></div>
+
+<div id="lobby" class="overlay">
+  <div class="card">
+    <h1>🐱 Kedi Balıkçı VS</h1>
+    <p class="sub">Sadece Gerçek Online · Saat Senkronlu Havuz · Doğrulanmış Yakalama</p>
+
+    <div class="nickRow">
+      <input id="nickInput" maxlength="16" placeholder="Oyuncu adın..." value="BalıkçıKedi">
+    </div>
+
+    <div class="queueBox" id="queueBox">
+      <div class="spinner" id="spinner" style="display:none"></div>
+      <div id="queueStatus" style="font-weight:800;font-size:17px;">Bağlanıyor...</div>
+      <div id="queueSub" style="display:none;opacity:.78;font-size:13px;margin-top:4px;">
+        Kalan süre: <span id="queueLeft">02:00</span>
+      </div>
+    </div>
+
+    <div class="vsBadge">
+      <div class="vsBox" id="myCard">Sen</div>
+      <div class="vsMid">VS</div>
+      <div class="vsBox" id="enemyCard">?</div>
+    </div>
+
+    <div class="actions">
+      <button id="findMatchBtn" class="blue">🔎 Rakip Ara</button>
+      <button id="cancelMatchBtn" class="ghost hidden">İptal</button>
+    </div>
+  </div>
+</div>
+
+<div id="resultModal" class="overlay hidden">
+  <div class="card">
+    <h1 id="resultTitle">🏆 Kazandın!</h1>
+    <p class="sub" id="resultSub">3 dakika sona erdi.</p>
+    <div class="resultScores">
+      <div class="scoreBox"><span>Senin Kazancın</span><b id="resMy">₺ 0</b></div>
+      <div class="scoreBox"><span>Rakip Kazancı</span><b id="resEnemy">₺ 0</b></div>
+    </div>
+    <div class="actions">
+      <button id="rematchBtn" class="blue">🔄 Tekrar Oda Bul</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {
+  getDatabase, ref, set, get, push, update as updateDb, remove,
+  onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, runTransaction,
+  serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
+import {
+  getAuth, signInAnonymously, onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+const fmt = n => Math.round(n).toLocaleString('tr-TR');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const MATCH_DURATION = 180;         // 3 dakika
+const MATCHMAKE_TIMEOUT = 120;      // 2 dakika
+const POOL_TARGET = 12;             // Ortak havuz hedef balık sayısı
+const STALE_QUEUE_MS = 15000;       // 15 sn heartbeat gelmeyen kuyruk kaydı bayat sayılır
+const HEARTBEAT_MS = 4000;
+const LOCK_TTL_MS = 30000;          // Çift kilidi kısa süreli kilit TTL
+const CLAIM_TTL_MS = 360000;        // 180 sn maç + 120 sn bekleme + güvenlik payı (~360 sn)
+const DISCONNECT_GRACE_MS = 6000;
+const ROOM_WAIT_TIMEOUT_MS = 20000;
+const ENDED_ROOM_CLEANUP_MS = 60000;
+const TIMEOUT_RETRY_MS = 1200;
+
+/* ============================================================================
+   FIREBASE AYARLARI (Project ID: kedibalikcivs | Region: europe-west1)
+   ============================================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyDo0wIIEwFcGuQGPBOFcSA6I254eEt3eM0",
+  authDomain: "kedibalikcivs.firebaseapp.com",
+  databaseURL: "https://kedibalikcivs-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "kedibalikcivs",
+  storageBucket: "kedibalikcivs.firebasestorage.app",
+  messagingSenderId: "359283491744",
+  appId: "1:359283491744:web:c509e5dcffcafdbd0e1ac5"
+};
+
+const REQUIRED_CONFIG_FIELDS = [
+  'apiKey',
+  'authDomain',
+  'databaseURL',
+  'projectId',
+  'messagingSenderId',
+  'appId'
+];
+
+function validateFirebaseConfig(cfg = firebaseConfig) {
+  if (!cfg || typeof cfg !== 'object') {
+    return { ok: false, missing: [...REQUIRED_CONFIG_FIELDS], message: 'Firebase yapılandırma nesnesi eksik.' };
+  }
+  const missing = [];
+  for (const field of REQUIRED_CONFIG_FIELDS) {
+    const val = cfg[field];
+    if (typeof val !== 'string' || !val.trim() || val.includes('BURAYA_')) {
+      missing.push(field);
+    }
+  }
+  if (missing.length) {
+    return {
+      ok: false,
+      missing,
+      message: 'Eksik veya yer tutucu Firebase alanları: ' + missing.join(', ')
+    };
+  }
+  return { ok: true, missing: [], message: '' };
+}
+
+const isFirebaseConfigured = () => validateFirebaseConfig(firebaseConfig).ok;
+
+let firebaseApp = null;
+let db = null;
+let auth = null;
+let serverTimeOffset = 0;
+let isFirebaseConnected = true;
+let wasDisconnectedDuringMatch = false;
+let wasDisconnectedDuringSearch = false;
+let searchReconnectInFlight = false;
+let currentAuthUid = null;
+let authErrorMessage = null;
+let authReadySettled = false;
+let authReadyResolve = null;
+const authReadyPromise = new Promise(resolve => {
+  authReadyResolve = resolve;
+});
+let authInitStarted = false;
+let authListenerAttached = false;
+let inFlightSignInPromise = null;
+
+function settleAuthReady(uid = null) {
+  if (!authReadySettled) {
+    authReadySettled = true;
+    if (typeof authReadyResolve === 'function') {
+      authReadyResolve(uid || null);
+    }
+  }
+}
+
+const nowServer = () => Date.now() + serverTimeOffset;
+const getMyUid = () => {
+  if (!auth || !auth.currentUser || !auth.currentUser.uid) {
+    return null;
+  }
+  return auth.currentUser.uid;
+};
+
+function logFbError(code, path, action, err, extra = {}) {
+  console.error('[KB1_ONLINE_VS]', {
+    code,
+    path,
+    action,
+    message: err && err.message ? err.message : String(err || ''),
+    rawCode: err && err.code ? err.code : undefined,
+    ...extra
+  });
+}
+
+/* ---------------- VERİ ---------------- */
+const RAR = [
+  { n: 'Normal',   c: '#c3cfda' },
+  { n: 'Nadir',    c: '#4da3ff' },
+  { n: 'Epik',     c: '#c07bff' },
+  { n: 'Efsanevi', c: '#ffc933' }
+];
+const SPD = [75, 120, 165, 215];
+const DODGE = [0, .12, .25, .4];
+const HV   = [1, 2.5, 4.5, 7];
+const PULL = [2, 3, 4.5, 6, 8, 10.5, 14];
+
+const FISH = [
+  { id: 'hamsi',    n: 'Hamsi',               r: 0, p: 4,    s: 28,  c: '#7fa3bd', c2: '#a9c6da', ry: .26, d: 'stripe' },
+  { id: 'sardalya', n: 'Sardalya',            r: 0, p: 5,    s: 34,  c: '#9fb7c9', c2: '#cfe1ee', ry: .25, d: 'stripe' },
+  { id: 'cipura',   n: 'Çipura',              r: 0, p: 9,    s: 44,  c: '#c9ced6', c2: '#e6e9ee', ry: .32, d: 'stripe' },
+  { id: 'levrek',   n: 'Levrek',              r: 0, p: 12,   s: 52,  c: '#8fa88c', c2: '#bcd0b8', ry: .28 },
+  { id: 'somon',    n: 'Somon',               r: 1, p: 45,   s: 60,  c: '#ff8f7a', c2: '#ffc1b3', ry: .27 },
+  { id: 'ton',      n: 'Ton Balığı',          r: 1, p: 60,   s: 78,  c: '#3d6ea8', c2: '#7fa8d6', ry: .3 },
+  { id: 'kilic',    n: 'Kılıç Balığı',        r: 1, p: 85,   s: 90,  c: '#5f7f9f', c2: '#a3bdd6', ry: .22, d: 'sword' },
+  { id: 'fener',    n: 'Fener Balığı',        r: 2, p: 260,  s: 66,  c: '#5b3a8c', c2: '#8a62c4', ry: .36, d: 'lantern' },
+  { id: 'hayalet',  n: 'Hayalet Balık',       r: 2, p: 320,  s: 62,  c: '#bfe9ff', c2: '#f0fbff', ry: .28, d: 'ghost' },
+  { id: 'kristal',  n: 'Kristal Balık',       r: 2, p: 400,  s: 58,  c: '#58e6ff', c2: '#c8fbff', ry: .3,  d: 'crystal' },
+  { id: 'ejder',    n: 'Altın Ejderha Balığı',r: 3, p: 2500, s: 120, c: '#ffb81f', c2: '#fff0a0', ry: .2,  d: 'whisker' },
+  { id: 'kraken',   n: 'Kraken Yavrusu',      r: 3, p: 4000, s: 100, c: '#8a2be2', c2: '#c78bff', ry: .34, d: 'tentacles' },
+  { id: 'kozmik',   n: 'Kozmik Balina',       r: 3, p: 6000, s: 160, c: '#2b1b6e', c2: '#5a46b0', ry: .36, d: 'stars' }
+];
+const FISH_BY_ID = Object.fromEntries(FISH.map(f => [f.id, f]));
+
+const RODS = [
+  { id: 0, name: 'Bambu Olta',          icon: '🎣', mode: 'hook',    r: 16,  max: 1,  cd: 1.05, len: 78, spd: 800,  fx: .35 },
+  { id: 1, name: 'Zıpkın Fırlatıcı',    icon: '🔱', mode: 'harpoon', r: 14,  max: 3,  cd: 1.0,  len: 64, spd: 1100, fx: .3 },
+  { id: 2, name: 'Pompalı Olta',        icon: '🔫', mode: 'shotgun', r: 58,  max: 4,  cd: .95,  len: 56, spd: 1500, fx: .05 },
+  { id: 3, name: 'Minigun Olta',        icon: '⚙️', mode: 'mini',    r: 22,  max: 1,  cd: .14,  len: 60, spd: 1500, fx: .05 },
+  { id: 4, name: 'Roketatar Olta',      icon: '🚀', mode: 'rocket',  r: 105, max: 8,  cd: 1.3,  len: 62, spd: 1500, fx: .05 },
+  { id: 5, name: 'Lazer Topu Olta',     icon: '⚡', mode: 'laser',   r: 16,  max: 10, cd: 1.1,  len: 60, spd: 1500, fx: .35 },
+  { id: 6, name: 'Nükleer Olta',        icon: '☢️', mode: 'nuke',    r: 230, max: 25, cd: 2.8,  len: 64, spd: 1500, fx: .05 }
+];
+
+/* ---------------- SES ---------------- */
+let AC = null, mute = false;
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f, d, type = 'sine', v = .15, slide = 0) {
+  if (mute) return; const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d);
+}
+function noise(d, v = .2, lp = 2000) {
+  if (mute) return; const a = ac(); if (!a) return;
+  const n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), data = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter();
+  s.buffer = buf; f.type = 'lowpass'; f.frequency.value = lp; g.gain.value = v;
+  s.connect(f); f.connect(g); g.connect(a.destination); s.start();
+}
+function sfxShot(m) {
+  switch (m) {
+    case 'hook': tone(520, .14, 'sine', .1, -330); break;
+    case 'harpoon': noise(.12, .12, 3000); tone(300, .15, 'sawtooth', .07, -200); break;
+    case 'shotgun': noise(.28, .3, 1800); break;
+    case 'mini': noise(.05, .1, 3500); break;
+    case 'rocket': noise(.4, .25, 900); tone(130, .4, 'sawtooth', .1, -70); break;
+    case 'laser': tone(1300, .28, 'square', .07, -1000); break;
+    case 'nuke': noise(.9, .4, 500); tone(70, .9, 'sawtooth', .2, -40); break;
+  }
+}
+const sfxCatch = r => { tone(660 + r * 120, .12, 'triangle', .14); setTimeout(() => tone(880 + r * 150, .16, 'triangle', .14), 90); };
+
+/* ---------------- DURUM ---------------- */
+let phase = 'lobby'; // 'lobby' | 'searching' | 'playing' | 'ended'
+let match = {
+  roomId: null, myAttemptId: null, enemyAttemptId: null, hostUid: null, peerUid: null,
+  isHost: false, rodId: 0, startedAt: 0, timeLeft: MATCH_DURATION,
+  myScore: 0, myCaught: 0, enemyUid: null, enemyName: 'Rakip', enemyScore: 0, enemyCaught: 0,
+  endReason: 'timeout', leftByUid: null, roomEverLoaded: false, matchStartedOnce: false
+};
+let unsubs = [];
+let matchLoop = null;
+let matchingBusy = false;
+let matchingBusyAttemptId = null;
+let matchingBusyGen = 0;
+let joiningRoom = false;
+let searchGeneration = 0;
+let activeAttemptId = null;
+let activeClaimMeta = new Map(); // uid -> { attemptId, roomId, ownerUid }
+let queueTimer = null, heartbeatTimer = null, enemyDisconnectTimer = null, roomWaitTimer = null, timeoutRetryTimer = null, queueLeft = MATCHMAKE_TIMEOUT;
+let hostSyncAcc = 0;
+let pendingFishSpawns = 0;
+let matchFinishedOnce = false;
+let disconnectHandlers = [];
+const appliedCatches = new Set();
+const catchRecords = new Map();
+
+let W = window.innerWidth, H = window.innerHeight, U = 1, dpr = 1;
+let waterY = 0, deckY = 0, pierEnd = 0, enemyPierStart = 0, mySpotX = 0, enemySpotX = 0;
+const cat = { x: 0, dir: 1, ang: -.85, recoil: 0 };
+const enemyCat = { x: 0, dir: -1, ang: -.85, recoil: 0, aimT: 0 };
+
+const fishMap = new Map();
+let shots = [], parts = [], rings = [], floats = [], bubbles = [], clouds = [], weeds = [];
+let cool = 0, aimT = 0, holding = false, shake = 0, flash = 0, time = 0;
+const aim = { x: 0, y: 0 };
+
+function layout() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  U = clamp(Math.min(W / 860, H / 520), .62, 1.45);
+  waterY = H * .33;
+  deckY = waterY - 16 * U;
+  pierEnd = Math.min(260 * U, W * .29);
+  enemyPierStart = Math.max(W - 260 * U, W * .71);
+  mySpotX = pierEnd - 34 * U;
+  enemySpotX = enemyPierStart + 34 * U;
+  cat.x = mySpotX;
+  enemyCat.x = enemySpotX;
+  weeds = Array.from({ length: Math.ceil(W / (46 * U)) }, (_, i) => ({ x: i * 46 * U + rnd(0, 30 * U), h: rnd(34, 90), ph: rnd(0, 6) }));
+  if (!clouds.length) clouds = Array.from({ length: 5 }, () => ({ x: rnd(0, W), y: rnd(.05, .6) * waterY, s: rnd(.6, 1.3), v: rnd(4, 12) }));
+  if (!bubbles.length) for (let i = 0; i < 26; i++) bubbles.push({ x: rnd(0, W), y: rnd(waterY, H), r: rnd(1, 3.5) * U, v: rnd(10, 30) * U });
+}
+
+/* ---------------- ORTAK HAVUZ (SAAT SENKRONLU) ---------------- */
+function makeSharedFishData(initial) {
+  const ny = rnd(.08, .92);
+  const w = [70 * (1 - ny) + 20, 12 + 9 * ny, 1.5 + 8 * ny, .2 + 2.6 * ny];
+  let tot = w.reduce((a, b) => a + b, 0), pick = Math.random() * tot, r = 0;
+  for (; r < 3; r++) { pick -= w[r]; if (pick <= 0) break; }
+  const pool = FISH.filter(f => f.r === r);
+  const T = pool[Math.floor(Math.random() * pool.length)];
+  const dir = Math.random() < .5 ? 1 : -1;
+  const nx = initial ? rnd(.28, .72) : (dir > 0 ? -.06 : 1.06);
+  const nv = (SPD[r] * rnd(.85, 1.25)) / 1000;
+  return {
+    typeId: T.id,
+    nx,
+    ny,
+    dir,
+    nv,
+    scale: rnd(.9, 1.15),
+    ph: rnd(0, 6.283),
+    spawnedAt: nowServer(),
+    claimedBy: null
+  };
+}
+
+function hydrateFish(id, d) {
+  if (!id || !d || typeof d !== 'object') return null;
+  const myUid = getMyUid();
+  const catchInfo = catchRecords.get(id);
+  const resolvedTypeId = (typeof d.typeId === 'string' && FISH_BY_ID[d.typeId])
+    ? d.typeId
+    : (catchInfo && typeof catchInfo.typeId === 'string' && FISH_BY_ID[catchInfo.typeId] ? catchInfo.typeId : null);
+  if (!resolvedTypeId) return null;
+  const T = FISH_BY_ID[resolvedTypeId];
+
+  const effectiveClaimedBy =
+    (typeof d.claimedBy === 'string' && d.claimedBy)
+      ? d.claimedBy
+      : (catchInfo && typeof catchInfo.winnerUid === 'string' ? catchInfo.winnerUid : null);
+
+  const ymin = waterY + 34 * U;
+  const ymax = H - 54 * U;
+  const safeNy = typeof d.ny === 'number' && Number.isFinite(d.ny) ? clamp(d.ny, 0, 1) : .5;
+  const safeScale = typeof d.scale === 'number' && Number.isFinite(d.scale) ? clamp(d.scale, .5, 2) : 1;
+  const by = ymin + safeNy * Math.max(40, ymax - ymin);
+  const existing = fishMap.get(id);
+
+  if (existing) {
+    if (typeof d.nx === 'number' && Number.isFinite(d.nx)) existing.nx = d.nx;
+    existing.ny = safeNy;
+    if (typeof d.spawnedAt === 'number' && Number.isFinite(d.spawnedAt)) existing.spawnedAt = d.spawnedAt;
+    if (effectiveClaimedBy) {
+      existing.claimedBy = effectiveClaimedBy;
+      existing.state = 'reel';
+      existing.ownerSide = myUid && effectiveClaimedBy === myUid ? 'me' : 'enemy';
+      const ra = clamp(PULL[match.rodId] / HV[T.r], .15, 1);
+      existing.ratio = ra;
+      existing.vmax = ra >= 1 ? 1100 * U : Math.max(85 * U, 1100 * U * ra * ra);
+    }
+    return existing;
+  }
+
+  const isClaimed = Boolean(effectiveClaimedBy);
+  const ra = clamp(PULL[match.rodId] / HV[T.r], .15, 1);
+  const f = {
+    id, T,
+    nx: typeof d.nx === 'number' && Number.isFinite(d.nx) ? d.nx : .5,
+    ny: safeNy,
+    dir: d.dir === -1 ? -1 : 1,
+    nv: typeof d.nv === 'number' && Number.isFinite(d.nv) ? Math.abs(d.nv) : .09,
+    scale: safeScale,
+    ph: typeof d.ph === 'number' && Number.isFinite(d.ph) ? d.ph : 0,
+    spawnedAt: typeof d.spawnedAt === 'number' && Number.isFinite(d.spawnedAt) ? d.spawnedAt : nowServer(),
+    x: .5 * W, y: by, by,
+    size: T.s * U * safeScale,
+    state: isClaimed ? 'reel' : 'swim',
+    claimedBy: effectiveClaimedBy || null,
+    ownerSide: isClaimed ? (myUid && effectiveClaimedBy === myUid ? 'me' : 'enemy') : null,
+    rv: 0, ratio: ra, vmax: ra >= 1 ? 1100 * U : Math.max(85 * U, 1100 * U * ra * ra)
+  };
+  fishMap.set(id, f);
+  return f;
+}
+
+const ring = (x, y, R, col, life = .5, w = 3) => rings.push({ x, y, R, col, life, max: life, w });
+function burst(x, y, n, col, spd, grav = 0, life = .8, size = 3) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, 6.283), s = rnd(.3, 1) * spd;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: grav, life: rnd(.5, 1) * life, max: life, size: size * U * rnd(.6, 1.2), col });
+  }
+}
+const floatText = (x, y, text, col, size = 18) => floats.push({ x, y, text, col, size, life: 1.4 });
+
+let toastTimer = 0;
+function toast(text, col = '#fff', ms = 1800, big = false) {
+  const t = $('toast');
+  t.textContent = text; t.style.borderColor = col; t.style.color = col;
+  t.className = 'show' + (big ? ' big' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, ms);
+}
+
+function fmtSec(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function updateHUD() {
+  const rod = RODS[match.rodId] || RODS[0];
+  $('myScore').textContent = 'Sen: ₺ ' + fmt(match.myScore);
+  $('enemyScore').textContent = match.enemyName + ': ₺ ' + fmt(match.enemyScore);
+  $('timerPill').textContent = '⏱ ' + fmtSec(match.timeLeft);
+  $('rodPill').textContent = rod.icon + ' ' + rod.name;
+}
+
+/* ---------------- FIREBASE & ANONYMOUS AUTH ---------------- */
+async function startAnonymousSignIn() {
+  if (!auth) {
+    authErrorMessage = 'Firebase Auth başlatılmadı.';
+    logFbError('AUTH_NOT_READY', 'auth', 'startAnonymousSignIn', new Error(authErrorMessage));
+    return null;
+  }
+  if (auth.currentUser && auth.currentUser.uid) {
+    currentAuthUid = auth.currentUser.uid;
+    authErrorMessage = null;
+    return auth.currentUser;
+  }
+  if (inFlightSignInPromise) {
+    return inFlightSignInPromise;
+  }
+
+  inFlightSignInPromise = (async () => {
+    try {
+      const cred = await signInAnonymously(auth);
+      const user = cred && cred.user && cred.user.uid ? cred.user : (auth.currentUser || null);
+      if (user && user.uid) {
+        currentAuthUid = user.uid;
+        authErrorMessage = null;
+        return user;
+      }
+      authErrorMessage = 'Anonim oturum bilgisi alınamadı.';
+      logFbError('AUTH_NOT_READY', 'auth/anonymous', 'signInAnonymously', new Error(authErrorMessage));
+      return null;
+    } catch (err) {
+      authErrorMessage = 'Anonim giriş başarısız: ' + (err && err.message ? err.message : 'Bilinmeyen hata');
+      logFbError('AUTH_NOT_READY', 'auth/anonymous', 'signInAnonymously', err);
+      return null;
+    } finally {
+      inFlightSignInPromise = null;
+    }
+  })();
+
+  return inFlightSignInPromise;
+}
+
+async function initFirebaseAndAuth() {
+  if (authInitStarted) return authReadyPromise;
+  authInitStarted = true;
+
+  const cfgCheck = validateFirebaseConfig(firebaseConfig);
+  if (!cfgCheck.ok) {
+    authErrorMessage = cfgCheck.message;
+    settleAuthReady(null);
+    return authReadyPromise;
+  }
+
+  try {
+    firebaseApp = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    db = getDatabase(firebaseApp);
+    auth = getAuth(firebaseApp);
+
+    if (!authListenerAttached) {
+      authListenerAttached = true;
+      onAuthStateChanged(auth, async user => {
+        if (user && user.uid) {
+          const prevUid = currentAuthUid;
+          currentAuthUid = user.uid;
+          authErrorMessage = null;
+          if (prevUid && prevUid !== user.uid && (phase === 'searching' || phase === 'playing')) {
+            failMatchmaking('Kimlik oturumu değişti, eşleşme sıfırlandı.', activeAttemptId, searchGeneration);
+          }
+          if (phase === 'lobby' && !$('queueBox').classList.contains('fail')) {
+            $('queueStatus').textContent = 'Hazır! Gerçek online rakip için Rakip Ara’ya bas';
+          }
+          settleAuthReady(user.uid);
+        } else {
+          currentAuthUid = null;
+          const signedInUser = await startAnonymousSignIn();
+          if (signedInUser && signedInUser.uid) {
+            settleAuthReady(signedInUser.uid);
+          } else if (phase === 'searching') {
+            failMatchmaking(authErrorMessage || 'Anonim oturum açılamadı.', activeAttemptId, searchGeneration);
+          } else if (authErrorMessage) {
+            $('queueBox').classList.add('fail');
+            $('spinner').style.display = 'none';
+            $('queueSub').style.display = 'none';
+            $('queueStatus').textContent = authErrorMessage;
+          }
+        }
+      }, err => {
+        authErrorMessage = 'Kimlik doğrulama durumu okunamadı: ' + (err && err.message ? err.message : 'Bilinmeyen hata');
+        logFbError('AUTH_NOT_READY', 'auth/state', 'onAuthStateChanged', err);
+        settleAuthReady(null);
+      });
+    }
+
+    if (auth.currentUser && auth.currentUser.uid) {
+      currentAuthUid = auth.currentUser.uid;
+      authErrorMessage = null;
+      settleAuthReady(auth.currentUser.uid);
+    } else {
+      const signedInUser = await startAnonymousSignIn();
+      if (signedInUser && signedInUser.uid) {
+        settleAuthReady(signedInUser.uid);
+      } else {
+        settleAuthReady(null);
+      }
+    }
+
+    onValue(ref(db, '.info/serverTimeOffset'), s => {
+      const v = s.val();
+      if (typeof v === 'number' && Number.isFinite(v)) serverTimeOffset = v;
+    }, err => {
+      logFbError('NETWORK_ERROR', '.info/serverTimeOffset', 'onValue', err);
+    });
+
+    onValue(ref(db, '.info/connected'), s => {
+      const connected = Boolean(s.val());
+      if (!connected && isFirebaseConnected) {
+        isFirebaseConnected = false;
+        if (phase === 'playing') {
+          wasDisconnectedDuringMatch = true;
+          toast('⚠️ İnternet bağlantısı kesildi...', '#ff7b8a', 2600);
+        } else if (phase === 'searching') {
+          wasDisconnectedDuringSearch = true;
+          toast('⚠️ Bağlantı kesildi, yeniden bağlanılıyor...', '#ffd54a', 2200);
+        }
+      } else if (connected && !isFirebaseConnected) {
+        isFirebaseConnected = true;
+        if (phase === 'playing' && wasDisconnectedDuringMatch) {
+          wasDisconnectedDuringMatch = false;
+          syncRoomAfterReconnect();
+        } else if (phase === 'searching' && wasDisconnectedDuringSearch) {
+          wasDisconnectedDuringSearch = false;
+          recoverSearchAfterReconnect(activeAttemptId, searchGeneration);
+        }
+      }
+    }, err => {
+      logFbError('DISCONNECTED', '.info/connected', 'onValue', err);
+    });
+  } catch (initErr) {
+    authErrorMessage = 'Firebase başlatılamadı: ' + (initErr && initErr.message ? initErr.message : 'Bilinmeyen hata');
+    logFbError('NETWORK_ERROR', 'firebase/init', 'initFirebaseAndAuth', initErr);
+    settleAuthReady(null);
+  }
+
+  return authReadyPromise;
+}
+
+async function ensureAuthenticatedUid() {
+  const cfgCheck = validateFirebaseConfig(firebaseConfig);
+  if (!cfgCheck.ok) {
+    return { uid: null, error: cfgCheck.message };
+  }
+  await initFirebaseAndAuth();
+  if (!firebaseApp || !db || !auth) {
+    return { uid: null, error: authErrorMessage || 'Firebase bağlantısı hazır değil.' };
+  }
+
+  if (auth.currentUser && auth.currentUser.uid) {
+    currentAuthUid = auth.currentUser.uid;
+    authErrorMessage = null;
+    return { uid: auth.currentUser.uid, error: null };
+  }
+
+  currentAuthUid = null;
+  const signedInUser = await startAnonymousSignIn();
+  if (signedInUser && signedInUser.uid) {
+    currentAuthUid = signedInUser.uid;
+    authErrorMessage = null;
+    return { uid: signedInUser.uid, error: null };
+  }
+
+  return { uid: null, error: authErrorMessage || 'Oyuncu kimliği (UID) doğrulanamadı.' };
+}
+
+function isAsyncContextValid(expectedGen, expectedAttemptId = null, expectedPhase = null, expectedUid = null) {
+  if (typeof expectedGen === 'number' && expectedGen !== searchGeneration) return false;
+  if (expectedAttemptId && activeAttemptId !== expectedAttemptId) return false;
+  if (expectedPhase && phase !== expectedPhase) return false;
+  if (expectedUid) {
+    const curUid = getMyUid();
+    if (!curUid || curUid !== expectedUid) return false;
+  }
+  return true;
+}
+
+function createAttemptId() {
+  return 'att_' + nowServer().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+}
+
+function sanitizeNick(raw) {
+  const cleaned = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  return cleaned || 'BalıkçıKedi';
+}
+
+function clearSearchTimers() {
+  clearInterval(queueTimer); queueTimer = null;
+  clearInterval(heartbeatTimer); heartbeatTimer = null;
+  if (matchLoop) { clearInterval(matchLoop); matchLoop = null; }
+  matchingBusy = false;
+  matchingBusyAttemptId = null;
+  matchingBusyGen = 0;
+  wasDisconnectedDuringSearch = false;
+  searchReconnectInFlight = false;
+}
+
+function clearEnemyDisconnectTimer() {
+  if (enemyDisconnectTimer) {
+    clearTimeout(enemyDisconnectTimer);
+    enemyDisconnectTimer = null;
+  }
+}
+
+function clearRoomWaitTimer() {
+  if (roomWaitTimer) {
+    clearTimeout(roomWaitTimer);
+    roomWaitTimer = null;
+  }
+}
+
+function clearTimeoutRetryTimer() {
+  if (timeoutRetryTimer) {
+    clearTimeout(timeoutRetryTimer);
+    timeoutRetryTimer = null;
+  }
+}
+
+async function cancelAllDisconnectHandlers() {
+  const list = disconnectHandlers.splice(0, disconnectHandlers.length);
+  await Promise.all(list.map(async od => {
+    if (od && typeof od.cancel === 'function') {
+      try { await od.cancel(); } catch (err) {
+        logFbError('DISCONNECTED', 'onDisconnect', 'cancel', err);
+      }
+    }
+  }));
+}
+
+async function registerQueueOnDisconnect(myUid, attemptId, expectedGen) {
+  if (!db || !myUid || !attemptId) return false;
+  if (!isAsyncContextValid(expectedGen, attemptId, 'searching', myUid)) return false;
+
+  const qPath = `matchmaking/queue/${myUid}`;
+  const qRef = ref(db, qPath);
+  const odQueue = onDisconnect(qRef);
+  try {
+    await odQueue.remove();
+    if (!isAsyncContextValid(expectedGen, attemptId, 'searching', myUid)) {
+      try { await odQueue.cancel(); } catch (_) {}
+      return false;
+    }
+    disconnectHandlers.push(odQueue);
+    return true;
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'DISCONNECTED', qPath, 'onDisconnect.remove', err, { attemptId });
+    try { await odQueue.cancel(); } catch (_) {}
+    return false;
+  }
+}
+
+function startQueueHeartbeatLoop(boundGen, boundAttempt, boundUid) {
+  clearInterval(heartbeatTimer);
+  const qPath = `matchmaking/queue/${boundUid}`;
+  const myQueueRef = ref(db, qPath);
+  heartbeatTimer = setInterval(() => {
+    if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+      clearInterval(heartbeatTimer);
+      return;
+    }
+    updateDb(myQueueRef, { heartbeat: nowServer(), attemptId: boundAttempt }).catch(err => {
+      if (isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+        const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+        logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', qPath, 'heartbeat.update', err, { attemptId: boundAttempt });
+      }
+    });
+  }, HEARTBEAT_MS);
+}
+
+async function recoverSearchAfterReconnect(boundAttempt, boundGen) {
+  if (searchReconnectInFlight) return;
+  const myUid = getMyUid();
+  if (!db || !myUid || !boundAttempt) return;
+  if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', myUid)) return;
+
+  // Oda kurulduysa kuyruk yerine oda bağlantısını yenile
+  if (match.roomId && match.myAttemptId === boundAttempt) {
+    const rid = match.roomId;
+    const pres = await registerConnectionPresence(rid, boundAttempt, boundGen, myUid);
+    if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', myUid)) return;
+    if (!pres.ok) failMatchmaking('Bağlantı yenilenemedi, tekrar ara.', boundAttempt, boundGen);
+    else await tryPromoteRoomToPlaying(rid, boundAttempt, boundGen);
+    return;
+  }
+  if (joiningRoom) return;
+
+  searchReconnectInFlight = true;
+  const qPath = `matchmaking/queue/${myUid}`;
+  const qRef = ref(db, qPath);
+  try {
+    const snap = await get(qRef);
+    if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', myUid)) return;
+
+    const nick = sanitizeNick($('nickInput').value);
+    const ts = nowServer();
+
+    if (!snap || !snap.exists()) {
+      await set(qRef, {
+        uid: myUid,
+        name: nick,
+        attemptId: boundAttempt,
+        heartbeat: ts
+      });
+    } else {
+      const cur = snap.val() || {};
+      if (cur.attemptId && cur.attemptId !== boundAttempt) {
+        failMatchmaking('Eski arama geçersiz, lütfen tekrar ara.', boundAttempt, boundGen);
+        return;
+      }
+      await updateDb(qRef, {
+        uid: myUid,
+        name: typeof cur.name === 'string' && cur.name.trim() ? sanitizeNick(cur.name) : nick,
+        attemptId: boundAttempt,
+        heartbeat: ts
+      });
+    }
+
+    if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', myUid)) return;
+    await registerQueueOnDisconnect(myUid, boundAttempt, boundGen);
+    if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', myUid)) return;
+    startQueueHeartbeatLoop(boundGen, boundAttempt, myUid);
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', qPath, 'recoverSearchAfterReconnect', err, { attemptId: boundAttempt });
+    if (isAsyncContextValid(boundGen, boundAttempt, 'searching', myUid)) {
+      failMatchmaking('Bağlantı yenilenemedi, lütfen tekrar arama başlat.', boundAttempt, boundGen);
+    }
+  } finally {
+    searchReconnectInFlight = false;
+  }
+}
+
+async function removeQueueIfAttemptMatches(targetUid, expectedAttemptId) {
+  if (!db || !targetUid || !expectedAttemptId) return false;
+  const qPath = `matchmaking/queue/${targetUid}`;
+  const qRef = ref(db, qPath);
+  try {
+    const snap = await get(qRef);
+    if (!snap || !snap.exists()) return false;
+    const existing = snap.val();
+    if (!existing || existing.uid !== targetUid || existing.attemptId !== expectedAttemptId) {
+      return false;
+    }
+
+    const tx = await runTransaction(qRef, cur => {
+      if (!cur) return null;
+      if (cur.uid !== targetUid || cur.attemptId !== expectedAttemptId) return undefined;
+      return null;
+    });
+    return Boolean(tx && tx.committed);
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', qPath, 'removeQueueIfAttemptMatches', err, { targetUid, expectedAttemptId });
+    return false;
+  }
+}
+
+async function removeTicketIfMatches(targetUid, expectedAttemptId = null, expectedRoomId = null) {
+  if (!db || !targetUid) return false;
+  const tPath = `matchmaking/tickets/${targetUid}`;
+  const tRef = ref(db, tPath);
+  try {
+    const snap = await get(tRef);
+    if (!snap || !snap.exists()) return false;
+    const existing = snap.val();
+    if (!existing) return false;
+    if (expectedAttemptId && existing.attemptId !== expectedAttemptId) return false;
+    if (expectedRoomId && existing.roomId !== expectedRoomId) return false;
+
+    const tx = await runTransaction(tRef, cur => {
+      if (!cur) return null;
+      if (expectedAttemptId && cur.attemptId !== expectedAttemptId) return undefined;
+      if (expectedRoomId && cur.roomId !== expectedRoomId) return undefined;
+      return null;
+    });
+    return Boolean(tx && tx.committed);
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', tPath, 'removeTicketIfMatches', err, { targetUid, expectedAttemptId, expectedRoomId });
+    return false;
+  }
+}
+
+async function registerConnectionPresence(roomId, attemptId, expectedGen = null, expectedUid = null) {
+  const myUid = getMyUid();
+  if (!db || !roomId || !myUid) {
+    logFbError('AUTH_NOT_READY', `rooms/${roomId || '?'}/connections/${myUid || '?'}`, 'registerConnectionPresence', new Error('UID veya oda eksik'));
+    return { ok: false, error: 'Bağlantı kaydı için UID veya oda eksik.' };
+  }
+  if (expectedUid && myUid !== expectedUid) {
+    logFbError('ATTEMPT_MISMATCH', `rooms/${roomId}/connections/${myUid}`, 'registerConnectionPresence', new Error('UID değişti'), { expectedUid, myUid });
+    return { ok: false, error: 'Kimlik doğrulaması değişti.' };
+  }
+  if (typeof expectedGen === 'number' && expectedGen !== searchGeneration) {
+    return { ok: false, error: 'İşlem iptal edildi.' };
+  }
+
+  await cancelAllDisconnectHandlers();
+  if (typeof expectedGen === 'number' && expectedGen !== searchGeneration) {
+    return { ok: false, error: 'İşlem iptal edildi.' };
+  }
+
+  const connPath = `rooms/${roomId}/connections/${myUid}`;
+  const connRef = ref(db, connPath);
+  const odConn = onDisconnect(connRef);
+  try {
+    await odConn.set({
+      uid: myUid,
+      roomId,
+      attemptId: attemptId || null,
+      online: false,
+      disconnectedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    disconnectHandlers.push(odConn);
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'DISCONNECTED', connPath, 'onDisconnect.set', err, { attemptId });
+    try { await odConn.cancel(); } catch (_) {}
+    return { ok: false, error: 'Bağlantı kopma kancası kurulamadı.' };
+  }
+
+  if (typeof expectedGen === 'number' && expectedGen !== searchGeneration) {
+    await cancelAllDisconnectHandlers();
+    return { ok: false, error: 'İşlem iptal edildi.' };
+  }
+
+  try {
+    await set(connRef, {
+      uid: myUid,
+      roomId,
+      attemptId: attemptId || null,
+      online: true,
+      disconnectedAt: null,
+      updatedAt: nowServer()
+    });
+    return { ok: true, error: null };
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', connPath, 'set(online:true)', err, { attemptId });
+    await cancelAllDisconnectHandlers();
+    return { ok: false, error: 'Bağlantı durumu yazılamadı.' };
+  }
+}
+
+async function releaseClaimsForEntries(entries, expectedAttemptId = null, expectedRoomId = null) {
+  const myUid = getMyUid();
+  if (!db || !myUid || !Array.isArray(entries) || !entries.length) return;
+  for (const entry of entries) {
+    if (!entry || !entry.uid) continue;
+    const targetUid = entry.uid;
+    const targetAttemptId = entry.attemptId || expectedAttemptId;
+    const targetRoomId = entry.roomId || expectedRoomId;
+    const targetOwnerUid = entry.ownerUid || null;
+    const isSelfClaim = targetUid === myUid;
+
+    const claimPath = `matchmaking/claims/${targetUid}`;
+    const claimRef = ref(db, claimPath);
+    try {
+      const snap = await get(claimRef);
+      if (!snap || !snap.exists()) {
+        activeClaimMeta.delete(targetUid);
+        continue;
+      }
+      const curVal = snap.val();
+      if (!curVal) {
+        activeClaimMeta.delete(targetUid);
+        continue;
+      }
+
+      const now = nowServer();
+      const expired = typeof curVal.expiresAt === 'number' && curVal.expiresAt <= now;
+      if (!expired) {
+        if (curVal.uid && curVal.uid !== targetUid) continue;
+        if (targetAttemptId && curVal.attemptId && curVal.attemptId !== targetAttemptId) continue;
+        if (targetRoomId && curVal.roomId && curVal.roomId !== targetRoomId) continue;
+
+        if (!isSelfClaim) {
+          const authorizedCoordinator =
+            (targetOwnerUid && curVal.ownerUid === targetOwnerUid && targetOwnerUid === myUid) ||
+            (curVal.ownerUid === myUid);
+          if (!authorizedCoordinator || !targetAttemptId || !targetRoomId) {
+            continue;
+          }
+        }
+      }
+
+      const tx = await runTransaction(claimRef, cur => {
+        if (!cur) return null;
+        const ts = nowServer();
+        const isExp = typeof cur.expiresAt === 'number' && cur.expiresAt <= ts;
+        if (isExp) return null;
+
+        if (cur.uid && cur.uid !== targetUid) return undefined;
+        if (targetAttemptId && cur.attemptId && cur.attemptId !== targetAttemptId) return undefined;
+        if (targetRoomId && cur.roomId && cur.roomId !== targetRoomId) return undefined;
+
+        if (targetUid === myUid) {
+          return null;
+        }
+
+        const authCoord =
+          (targetOwnerUid && cur.ownerUid === targetOwnerUid && targetOwnerUid === myUid) ||
+          (cur.ownerUid === myUid);
+
+        if (!authCoord || !targetAttemptId || !targetRoomId) {
+          return undefined;
+        }
+        return null;
+      });
+
+      if (tx && tx.committed) {
+        activeClaimMeta.delete(targetUid);
+      }
+    } catch (err) {
+      const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+      logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', claimPath, 'releaseClaimsForEntries', err, { targetUid, targetAttemptId, targetRoomId });
+    }
+  }
+}
+
+async function releaseMyClaims(uids = null, expectedAttemptId = activeAttemptId, expectedRoomId = null) {
+  const myUid = getMyUid();
+  if (!db || !myUid) return;
+  const entries = [];
+  if (Array.isArray(uids) && uids.length) {
+    for (const u of uids) {
+      if (!u) continue;
+      const cached = activeClaimMeta.get(u);
+      entries.push({
+        uid: u,
+        attemptId: (cached && cached.attemptId) || expectedAttemptId,
+        roomId: (cached && cached.roomId) || expectedRoomId,
+        ownerUid: (cached && cached.ownerUid) || myUid
+      });
+    }
+  } else {
+    for (const [u, meta] of activeClaimMeta.entries()) {
+      entries.push({
+        uid: u,
+        attemptId: meta.attemptId || expectedAttemptId,
+        roomId: meta.roomId || expectedRoomId,
+        ownerUid: meta.ownerUid || myUid
+      });
+    }
+    if (!entries.some(e => e.uid === myUid)) {
+      entries.push({
+        uid: myUid,
+        attemptId: expectedAttemptId,
+        roomId: expectedRoomId,
+        ownerUid: null
+      });
+    }
+  }
+  await releaseClaimsForEntries(entries, expectedAttemptId, expectedRoomId);
+}
+
+async function cleanupExpiredLockForPair(pairKey) {
+  if (!db || !pairKey) return false;
+  const lockPath = `matchmaking/locks/${pairKey}`;
+  const lockRef = ref(db, lockPath);
+  try {
+    const snap = await get(lockRef);
+    if (!snap || !snap.exists()) return false;
+    const curVal = snap.val();
+    const ts = nowServer();
+    const exp = curVal && typeof curVal.expiresAt === 'number'
+      ? curVal.expiresAt
+      : ((curVal && curVal.createdAt ? curVal.createdAt : 0) + LOCK_TTL_MS);
+    if (!curVal || exp > ts) return false;
+
+    const tx = await runTransaction(lockRef, cur => {
+      if (!cur) return null;
+      const nowTs = nowServer();
+      const expiry = typeof cur.expiresAt === 'number' ? cur.expiresAt : ((cur.createdAt || 0) + LOCK_TTL_MS);
+      return expiry <= nowTs ? null : undefined;
+    });
+    return Boolean(tx && tx.committed);
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', lockPath, 'cleanupExpiredLockForPair', err, { pairKey });
+    return false;
+  }
+}
+
+async function cleanupFinishedRoomIfEligible(roomId, expectedAttemptId = null, expectedHostUid = null) {
+  const myUid = getMyUid();
+  if (!db || !roomId || !myUid) return false;
+  const roomPath = `rooms/${roomId}`;
+  try {
+    const roomSnap = await get(ref(db, roomPath));
+    if (!roomSnap || !roomSnap.exists()) return false;
+    const rData = roomSnap.val() || {};
+    const state = rData.state || rData;
+    const status = state.status || rData.status;
+    if (status !== 'ended' && status !== 'forfeit') return false;
+
+    const endedAt = typeof state.endedAt === 'number' ? state.endedAt : (typeof rData.endedAt === 'number' ? rData.endedAt : 0);
+    if (!endedAt || (nowServer() - endedAt) < ENDED_ROOM_CLEANUP_MS) return false;
+
+    const hostUid = rData.hostUid || null;
+    const roomAttempt =
+      rData.attemptId ||
+      (hostUid && rData.attempts ? rData.attempts[hostUid] : null) ||
+      (rData.attempts ? rData.attempts[myUid] : null) ||
+      null;
+
+    if (expectedHostUid && hostUid !== expectedHostUid) return false;
+    if (expectedAttemptId && roomAttempt && roomAttempt !== expectedAttemptId) return false;
+    if (hostUid && hostUid !== myUid) return false;
+
+    await remove(ref(db, roomPath));
+    return true;
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', roomPath, 'cleanupFinishedRoomIfEligible', err, { roomId, expectedAttemptId });
+    return false;
+  }
+}
+
+async function cleanupStaleAttemptArtifacts(attemptId, roomId = null) {
+  const myUid = getMyUid();
+  if (!db || !myUid || !attemptId) return;
+  let resolvedRoomId = roomId;
+  try {
+    const ticketSnap = await get(ref(db, `matchmaking/tickets/${myUid}`));
+    if (ticketSnap && ticketSnap.exists()) {
+      const t = ticketSnap.val() || {};
+      if (!resolvedRoomId && t.roomId && (!t.attemptId || t.attemptId === attemptId)) {
+        resolvedRoomId = t.roomId;
+      }
+      if (t.attemptId === attemptId) {
+        await removeTicketIfMatches(myUid, attemptId, t.roomId || null);
+      }
+    }
+  } catch (err) {
+    logFbError('NETWORK_ERROR', `matchmaking/tickets/${myUid}`, 'cleanupStaleAttemptArtifacts', err, { attemptId });
+  }
+
+  if (resolvedRoomId) {
+    try {
+      const roomSnap = await get(ref(db, `rooms/${resolvedRoomId}`));
+      if (roomSnap && roomSnap.exists()) {
+        const rData = roomSnap.val() || {};
+        const state = rData.state || rData;
+        const status = state.status || rData.status;
+        const belongsToAttempt =
+          rData.attemptId === attemptId ||
+          (rData.attempts && rData.attempts[myUid] === attemptId);
+        if (belongsToAttempt && rData.hostUid === myUid && status === 'waiting') {
+          await remove(ref(db, `rooms/${resolvedRoomId}`));
+        }
+      }
+    } catch (err) {
+      logFbError('NETWORK_ERROR', `rooms/${resolvedRoomId}`, 'cleanupStaleAttemptArtifacts.room', err, { attemptId });
+    }
+  }
+}
+
+/* ---------------- YENİDEN TASARLANMIŞ EŞLEŞTİRME ---------------- */
+async function startSearch() {
+  if (phase === 'searching' || matchingBusy || joiningRoom) return;
+
+  const prevAttempt = activeAttemptId;
+  const prevRoomId = match.roomId;
+  searchGeneration++;
+  const myGen = searchGeneration;
+
+  cleanupMatchListeners();
+  clearSearchTimers();
+  clearEnemyDisconnectTimer();
+  clearRoomWaitTimer();
+  clearTimeoutRetryTimer();
+  await cancelAllDisconnectHandlers();
+  if (!isAsyncContextValid(myGen)) return;
+
+  joiningRoom = false;
+
+  const authCheck = await ensureAuthenticatedUid();
+  if (!isAsyncContextValid(myGen)) return;
+
+  if (!db || !authCheck.uid) {
+    $('queueBox').classList.add('fail');
+    $('spinner').style.display = 'none';
+    $('queueSub').style.display = 'none';
+    $('queueStatus').textContent = authCheck.error || 'Firebase bağlantısı veya anonim giriş hazır değil.';
+    $('findMatchBtn').textContent = '🔄 Tekrar Ara';
+    $('findMatchBtn').classList.remove('hidden');
+    $('cancelMatchBtn').classList.add('hidden');
+    return;
+  }
+
+  const myUid = authCheck.uid;
+  await releaseMyClaims(null, prevAttempt, prevRoomId);
+  if (!isAsyncContextValid(myGen, null, null, myUid)) return;
+
+  if (prevAttempt) {
+    await cleanupStaleAttemptArtifacts(prevAttempt, prevRoomId);
+    if (!isAsyncContextValid(myGen, null, null, myUid)) return;
+  }
+  if (prevRoomId) {
+    await cleanupFinishedRoomIfEligible(prevRoomId);
+    if (!isAsyncContextValid(myGen, null, null, myUid)) return;
+  }
+
+  const attemptId = createAttemptId();
+  activeAttemptId = attemptId;
+  phase = 'searching';
+  queueLeft = MATCHMAKE_TIMEOUT;
+
+  const nick = sanitizeNick($('nickInput').value);
+  $('nickInput').value = nick;
+  $('myCard').textContent = '🐱 ' + nick;
+  $('enemyCard').textContent = '⏳ Bekleniyor...';
+  $('queueBox').classList.remove('fail');
+  $('spinner').style.display = '';
+  $('queueSub').style.display = '';
+  $('queueLeft').textContent = fmtSec(queueLeft);
+  $('queueStatus').textContent = 'Online rakip aranıyor...';
+  $('findMatchBtn').classList.add('hidden');
+  $('cancelMatchBtn').classList.remove('hidden');
+  $('resultModal').classList.add('hidden');
+  $('lobby').classList.remove('hidden');
+
+  const boundGen = myGen;
+  const boundAttempt = attemptId;
+  const boundUid = myUid;
+
+  clearInterval(queueTimer);
+  queueTimer = setInterval(() => {
+    if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+      clearInterval(queueTimer);
+      return;
+    }
+    queueLeft--;
+    $('queueLeft').textContent = fmtSec(queueLeft);
+    if (queueLeft <= 0) {
+      failMatchmaking('Eşleşme başarısız (2 dk içinde rakip bulunamadı)', boundAttempt, boundGen);
+    }
+  }, 1000);
+
+  const qPath = `matchmaking/queue/${boundUid}`;
+  const myQueueRef = ref(db, qPath);
+  const myTicketRef = ref(db, `matchmaking/tickets/${boundUid}`);
+
+  try {
+    await set(myQueueRef, { uid: boundUid, name: nick, attemptId: boundAttempt, heartbeat: nowServer() });
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', qPath, 'set(queue)', err, { attemptId: boundAttempt });
+    failMatchmaking('Kuyruk kaydı oluşturulamadı.', boundAttempt, boundGen);
+    return;
+  }
+
+  if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+    await removeQueueIfAttemptMatches(boundUid, boundAttempt);
+    return;
+  }
+
+  // Queue oluşturulduktan sonra yalnızca queue için onDisconnect kur
+  await registerQueueOnDisconnect(boundUid, boundAttempt, boundGen);
+  if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+    await cancelAllDisconnectHandlers();
+    await removeQueueIfAttemptMatches(boundUid, boundAttempt);
+    return;
+  }
+
+  startQueueHeartbeatLoop(boundGen, boundAttempt, boundUid);
+
+  // Kendi biletini dinle (rakip bizi eşleştirirse oda buradan gelir)
+  unsubs.push(onValue(myTicketRef, async snap => {
+    if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid) || joiningRoom) return;
+    const t = snap.val();
+    if (!t || !t.roomId) return;
+    if (!t.attemptId || t.attemptId !== boundAttempt) {
+      await removeTicketIfMatches(boundUid, t.attemptId || null, t.roomId || null);
+      return;
+    }
+    const ticketAttemptId = t.attemptId;
+    const ticketRoomId = t.roomId;
+    await removeTicketIfMatches(boundUid, ticketAttemptId, ticketRoomId);
+    if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) return;
+    await removeQueueIfAttemptMatches(boundUid, boundAttempt);
+    if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) return;
+    await joinRoomAndStart(ticketRoomId, ticketAttemptId, boundGen);
+  }, err => {
+    if (err && isAsyncContextValid(boundGen, boundAttempt, null, boundUid)) {
+      logFbError('NETWORK_ERROR', `matchmaking/tickets/${boundUid}`, 'onValue', err, { attemptId: boundAttempt });
+    }
+  }));
+
+  // Kuyruktaki aktif oyuncuları tara ve atomik kilit + UID sıralı rezervasyon ile oda kur
+  const queueRootRef = ref(db, 'matchmaking/queue');
+  const loopId = setInterval(async () => {
+    const activeUid = getMyUid();
+    if (
+      !activeUid ||
+      activeUid !== boundUid ||
+      !isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid) ||
+      joiningRoom
+    ) {
+      clearInterval(loopId);
+      if (matchLoop === loopId) matchLoop = null;
+      return;
+    }
+    if (matchingBusy) return;
+
+    matchingBusy = true;
+    matchingBusyAttemptId = boundAttempt;
+    matchingBusyGen = boundGen;
+
+    let lockRef = null;
+    let createdRoomId = null;
+    const acquiredEntries = [];
+
+    try {
+      const snap = await get(queueRootRef);
+      if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) return;
+      if (!snap.exists()) return;
+
+      const now = nowServer();
+      const candidates = [];
+      snap.forEach(child => {
+        const v = child.val();
+        if (!v || !v.uid || v.uid === boundUid) return;
+        if (!v.attemptId || typeof v.attemptId !== 'string') return;
+        if (now - (v.heartbeat || 0) > STALE_QUEUE_MS) {
+          removeQueueIfAttemptMatches(v.uid, v.attemptId).catch(() => {});
+          return;
+        }
+        candidates.push(v);
+      });
+      if (!candidates.length || !isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) return;
+
+      candidates.sort((a, b) => (a.heartbeat || 0) - (b.heartbeat || 0));
+      const initialPeer = candidates[0];
+      const peerUid = initialPeer.uid;
+      if (!peerUid || peerUid === boundUid) return;
+      const peerAttemptId = initialPeer.attemptId;
+      if (!peerAttemptId) return;
+
+      const pairKey = [boundUid, peerUid].sort().join('__');
+      await cleanupExpiredLockForPair(pairKey);
+      if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) return;
+
+      lockRef = ref(db, `matchmaking/locks/${pairKey}`);
+      const lockTx = await runTransaction(lockRef, cur => {
+        const ts = nowServer();
+        if (cur && cur.roomId) {
+          const exp = typeof cur.expiresAt === 'number' ? cur.expiresAt : ((cur.createdAt || 0) + LOCK_TTL_MS);
+          if (exp > ts) return undefined;
+        }
+        return {
+          uidA: boundUid,
+          uidB: peerUid,
+          attemptId: boundAttempt,
+          roomId: 'room_' + pairKey + '_' + ts,
+          createdAt: ts,
+          expiresAt: ts + LOCK_TTL_MS
+        };
+      });
+
+      if (!lockTx.committed || !isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) return;
+      const lockVal = lockTx.snapshot.val();
+      if (!lockVal || !lockVal.roomId) return;
+
+      createdRoomId = lockVal.roomId;
+
+      // Oda ve ticket oluşturmadan önce rakibin queue kaydını taze olarak yeniden oku ve doğrula
+      const freshPeerSnap = await get(ref(db, `matchmaking/queue/${peerUid}`));
+      if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+        await runTransaction(lockRef, cur => (!cur || cur.roomId === createdRoomId ? null : undefined)).catch(() => {});
+        return;
+      }
+
+      const freshPeer = freshPeerSnap && freshPeerSnap.exists() ? freshPeerSnap.val() : null;
+      const freshNow = nowServer();
+      const peerValid = Boolean(
+        freshPeer &&
+        freshPeer.uid === peerUid &&
+        freshPeer.uid !== boundUid &&
+        typeof freshPeer.attemptId === 'string' &&
+        freshPeer.attemptId.length > 0 &&
+        freshPeer.attemptId === peerAttemptId &&
+        (freshNow - (freshPeer.heartbeat || 0) <= STALE_QUEUE_MS)
+      );
+
+      if (!peerValid) {
+        if (freshPeer && freshPeer.attemptId && (freshNow - (freshPeer.heartbeat || 0) > STALE_QUEUE_MS)) {
+          await removeQueueIfAttemptMatches(peerUid, freshPeer.attemptId).catch(() => {});
+        }
+        await runTransaction(lockRef, cur => (!cur || cur.roomId === createdRoomId ? null : undefined)).catch(() => {});
+        return;
+      }
+
+      const verifiedPeerAttemptId = freshPeer.attemptId;
+      const orderedUids = [boundUid, peerUid].sort();
+      let claimFailed = false;
+
+      for (const targetUid of orderedUids) {
+        if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+          claimFailed = true;
+          break;
+        }
+        const targetAttempt = targetUid === boundUid ? boundAttempt : verifiedPeerAttemptId;
+        const cRef = ref(db, `matchmaking/claims/${targetUid}`);
+        const cTx = await runTransaction(cRef, cur => {
+          const ts = nowServer();
+          if (cur) {
+            const notExpired = typeof cur.expiresAt === 'number' && cur.expiresAt > ts;
+            const sameAttempt = cur.attemptId && targetAttempt && cur.attemptId === targetAttempt;
+            const sameRoom = cur.roomId && cur.roomId === createdRoomId;
+            const activeOther = notExpired && !(sameAttempt && sameRoom);
+            if (activeOther) return undefined;
+          }
+          return {
+            uid: targetUid,
+            ownerUid: boundUid,
+            peerUid: targetUid === boundUid ? peerUid : boundUid,
+            roomId: createdRoomId,
+            attemptId: targetAttempt,
+            state: 'reserved',
+            createdAt: ts,
+            expiresAt: ts + CLAIM_TTL_MS
+          };
+        });
+
+        if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+          claimFailed = true;
+          break;
+        }
+
+        if (!cTx.committed) {
+          claimFailed = true;
+          break;
+        }
+        const claimEntry = {
+          uid: targetUid,
+          ownerUid: boundUid,
+          attemptId: targetAttempt,
+          roomId: createdRoomId
+        };
+        acquiredEntries.push(claimEntry);
+        activeClaimMeta.set(targetUid, claimEntry);
+      }
+
+      if (claimFailed || !isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+        await releaseClaimsForEntries(acquiredEntries);
+        await runTransaction(lockRef, cur => (!cur || cur.roomId === createdRoomId ? null : undefined)).catch(() => {});
+        return;
+      }
+
+      const rodId = Math.floor(Math.random() * RODS.length);
+      const createdAt = nowServer();
+      const initialFish = {};
+      for (let i = 0; i < POOL_TARGET; i++) {
+        initialFish['f_' + i + '_' + createdAt] = makeSharedFishData(true);
+      }
+
+      const roomPayload = {
+        roomId: createdRoomId,
+        hostUid: boundUid,
+        peerUid,
+        attemptId: boundAttempt,
+        hostAttemptId: boundAttempt,
+        peerAttemptId: verifiedPeerAttemptId,
+        attempts: {
+          [boundUid]: boundAttempt,
+          [peerUid]: verifiedPeerAttemptId
+        },
+        rodId,
+        createdAt,
+        state: {
+          status: 'waiting',
+          endReason: null,
+          leftByUid: null,
+          startedAt: null,
+          endedAt: null
+        },
+        players: {
+          [peerUid]: { uid: peerUid, name: sanitizeNick(freshPeer.name), score: 0, caught: 0 },
+          [boundUid]: { uid: boundUid, name: nick, score: 0, caught: 0 }
+        },
+        fish: initialFish
+      };
+
+      try {
+        await set(ref(db, `rooms/${createdRoomId}`), roomPayload);
+        if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+          await remove(ref(db, `rooms/${createdRoomId}`)).catch(() => {});
+          await releaseClaimsForEntries(acquiredEntries);
+          await runTransaction(lockRef, cur => (!cur || cur.roomId === createdRoomId ? null : undefined)).catch(() => {});
+          return;
+        }
+
+        await set(ref(db, `matchmaking/tickets/${peerUid}`), {
+          roomId: createdRoomId,
+          attemptId: verifiedPeerAttemptId,
+          hostAttemptId: boundAttempt,
+          fromUid: boundUid,
+          ts: createdAt
+        });
+      } catch (writeErr) {
+        const isPerm = writeErr && (writeErr.code === 'PERMISSION_DENIED' || String(writeErr.message || '').toLowerCase().includes('permission_denied'));
+        logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', `rooms/${createdRoomId}`, 'createRoomAndTicket', writeErr, { createdRoomId, peerUid });
+        await remove(ref(db, `rooms/${createdRoomId}`)).catch(() => {});
+        await removeTicketIfMatches(peerUid, verifiedPeerAttemptId, createdRoomId).catch(() => {});
+        await releaseClaimsForEntries(acquiredEntries);
+        await runTransaction(lockRef, cur => (!cur || cur.roomId === createdRoomId ? null : undefined)).catch(() => {});
+        return;
+      }
+
+      if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+        await remove(ref(db, `rooms/${createdRoomId}`)).catch(() => {});
+        await removeTicketIfMatches(peerUid, verifiedPeerAttemptId, createdRoomId).catch(() => {});
+        await releaseClaimsForEntries(acquiredEntries);
+        await runTransaction(lockRef, cur => (!cur || cur.roomId === createdRoomId ? null : undefined)).catch(() => {});
+        return;
+      }
+
+      await removeQueueIfAttemptMatches(boundUid, boundAttempt).catch(() => {});
+      await removeQueueIfAttemptMatches(peerUid, verifiedPeerAttemptId).catch(() => {});
+      if (!isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) return;
+
+      clearSearchTimers();
+      await joinRoomAndStart(createdRoomId, boundAttempt, boundGen);
+    } catch (err) {
+      if (acquiredEntries.length) {
+        await releaseClaimsForEntries(acquiredEntries);
+      }
+      if (lockRef && createdRoomId) {
+        await runTransaction(lockRef, cur => (!cur || cur.roomId === createdRoomId ? null : undefined)).catch(() => {});
+      }
+      if (isAsyncContextValid(boundGen, boundAttempt, 'searching', boundUid)) {
+        logFbError('NETWORK_ERROR', 'matchmaking/loop', 'runLoop', err, { boundAttempt, createdRoomId });
+      }
+    } finally {
+      if (matchingBusyGen === boundGen && matchingBusyAttemptId === boundAttempt) {
+        matchingBusy = false;
+        matchingBusyAttemptId = null;
+        matchingBusyGen = 0;
+      }
+    }
+  }, 1200);
+  matchLoop = loopId;
+}
+
+async function joinRoomAndStart(roomId, expectedAttemptId = activeAttemptId, expectedGen = searchGeneration) {
+  const myUid = getMyUid();
+  if (!db || !myUid || joiningRoom || phase !== 'searching') return;
+  if (!roomId || !isAsyncContextValid(expectedGen, expectedAttemptId, 'searching', myUid)) return;
+
+  joiningRoom = true;
+  try {
+    const roomSnap = await get(ref(db, `rooms/${roomId}`));
+    if (!isAsyncContextValid(expectedGen, expectedAttemptId, 'searching', myUid)) return;
+
+    if (!roomSnap || !roomSnap.exists()) {
+      logFbError('ROOM_NOT_FOUND', `rooms/${roomId}`, 'joinRoomAndStart', new Error('Oda bulunamadı'), { expectedAttemptId });
+      failMatchmaking('Oda bulunamadı, tekrar ara.', expectedAttemptId, expectedGen);
+      return;
+    }
+    const data = roomSnap.val();
+    if (!data || data.roomId !== roomId) {
+      logFbError('ROOM_NOT_FOUND', `rooms/${roomId}`, 'joinRoomAndStart.validateId', new Error('Oda kimliği eşleşmedi'), { expectedAttemptId });
+      failMatchmaking('Geçersiz oda bilgisi, tekrar ara.', expectedAttemptId, expectedGen);
+      return;
+    }
+
+    const stateNode = data.state && typeof data.state === 'object' ? data.state : {};
+    const status = stateNode.status;
+    if (status && status !== 'waiting' && status !== 'playing') {
+      failMatchmaking('Oda aktif değil, tekrar ara.', expectedAttemptId, expectedGen);
+      return;
+    }
+
+    const hostUid = data.hostUid || null;
+    const peerUid = data.peerUid || null;
+    if (!hostUid || !peerUid || hostUid === peerUid) {
+      failMatchmaking('Oda oyuncu kimlikleri geçersiz.', expectedAttemptId, expectedGen);
+      return;
+    }
+
+    const players = data.players && typeof data.players === 'object' ? data.players : {};
+    const playerKeys = Object.keys(players);
+    if (
+      playerKeys.length !== 2 ||
+      !playerKeys.includes(hostUid) ||
+      !playerKeys.includes(peerUid) ||
+      !players[myUid]
+    ) {
+      failMatchmaking('Oda oyuncu listesi doğrulanamadı.', expectedAttemptId, expectedGen);
+      return;
+    }
+
+    const enemyUid = myUid === hostUid ? peerUid : hostUid;
+    const enemy = players[enemyUid];
+    if (!enemy || !enemy.uid || enemy.uid !== enemyUid) {
+      failMatchmaking('Rakip odaya katılamadı.', expectedAttemptId, expectedGen);
+      return;
+    }
+
+    const attemptsMap = data.attempts && typeof data.attempts === 'object' ? data.attempts : {};
+    const myRoomAttempt = attemptsMap[myUid] || (myUid === hostUid ? data.hostAttemptId : data.peerAttemptId) || null;
+    const enemyRoomAttempt = attemptsMap[enemyUid] || (enemyUid === hostUid ? data.hostAttemptId : data.peerAttemptId) || null;
+
+    if (!myRoomAttempt || !enemyRoomAttempt) {
+      logFbError('ATTEMPT_MISMATCH', `rooms/${roomId}/attempts`, 'joinRoomAndStart', new Error('Attempt ID eksik'), { myRoomAttempt, enemyRoomAttempt });
+      failMatchmaking('Oyuncu eşleşme kimlikleri (attemptId) eksik.', expectedAttemptId, expectedGen);
+      return;
+    }
+    if (expectedAttemptId && myRoomAttempt !== expectedAttemptId) {
+      logFbError('ATTEMPT_MISMATCH', `rooms/${roomId}/attempts/${myUid}`, 'joinRoomAndStart', new Error('Attempt ID uyuşmadı'), { expectedAttemptId, myRoomAttempt });
+      failMatchmaking('Eski eşleşme girişimi kabul edilmedi.', expectedAttemptId, expectedGen);
+      return;
+    }
+
+    const rodId = typeof data.rodId === 'number' && Number.isInteger(data.rodId) && data.rodId >= 0 && data.rodId < RODS.length
+      ? data.rodId
+      : 0;
+    const baseCreatedAt = typeof data.createdAt === 'number' && Number.isFinite(data.createdAt) ? data.createdAt : nowServer();
+
+    clearSearchTimers();
+    clearEnemyDisconnectTimer();
+    clearRoomWaitTimer();
+    clearTimeoutRetryTimer();
+    cleanupMatchListeners();
+    appliedCatches.clear();
+    catchRecords.clear();
+    matchFinishedOnce = false;
+    wasDisconnectedDuringMatch = false;
+    pendingFishSpawns = 0;
+
+    activeAttemptId = myRoomAttempt;
+
+    match = {
+      roomId: data.roomId,
+      myAttemptId: myRoomAttempt,
+      enemyAttemptId: enemyRoomAttempt,
+      hostUid,
+      peerUid,
+      isHost: hostUid === myUid,
+      rodId,
+      startedAt: typeof stateNode.startedAt === 'number' ? stateNode.startedAt : baseCreatedAt,
+      timeLeft: MATCH_DURATION,
+      myScore: 0, myCaught: 0,
+      enemyUid, enemyName: sanitizeNick(enemy.name),
+      enemyScore: 0, enemyCaught: 0,
+      endReason: 'timeout',
+      leftByUid: null,
+      roomEverLoaded: true,
+      matchStartedOnce: false
+    };
+
+    activeClaimMeta.set(myUid, {
+      uid: myUid,
+      ownerUid: hostUid,
+      attemptId: myRoomAttempt,
+      roomId: match.roomId
+    });
+
+    fishMap.clear();
+    shots = []; parts = []; rings = []; floats = [];
+    cool = 0; holding = false; hostSyncAcc = 0;
+
+    clearRoomWaitTimer();
+    roomWaitTimer = setTimeout(() => {
+      roomWaitTimer = null;
+      if (expectedGen === searchGeneration && match.roomId === roomId &&
+          activeAttemptId === myRoomAttempt && !match.matchStartedOnce && phase === 'searching') {
+        failMatchmaking('Rakip odaya zamanında bağlanamadı.', myRoomAttempt, expectedGen);
+      }
+    }, ROOM_WAIT_TIMEOUT_MS);
+
+    const presenceRes = await registerConnectionPresence(match.roomId, myRoomAttempt, expectedGen, myUid);
+    if (!isAsyncContextValid(expectedGen, myRoomAttempt, 'searching', myUid)) {
+      await cancelAllDisconnectHandlers();
+      return;
+    }
+    if (!presenceRes.ok) {
+      failMatchmaking(presenceRes.error || 'Bağlantı kaydı kurulamadı.', myRoomAttempt, expectedGen);
+      return;
+    }
+
+    $('enemyCard').textContent = '😼 ' + match.enemyName;
+    $('queueStatus').textContent = 'İki oyuncunun hazır olması bekleniyor...';
+    $('queueSub').style.display = 'none';
+    updateHUD();
+
+    attachRoomListeners(match.roomId, myRoomAttempt, expectedGen);
+
+    await tryPromoteRoomToPlaying(roomId, myRoomAttempt, expectedGen);
+  } catch (err) {
+    if (isAsyncContextValid(expectedGen, expectedAttemptId, 'searching', myUid)) {
+      logFbError('NETWORK_ERROR', `rooms/${roomId}`, 'joinRoomAndStart', err, { expectedAttemptId });
+      failMatchmaking('Odaya katılırken hata oluştu.', expectedAttemptId, expectedGen);
+    }
+  } finally {
+    joiningRoom = false;
+  }
+}
+
+async function tryPromoteRoomToPlaying(roomId, boundAttemptId, expectedGen) {
+  const myUid = getMyUid();
+  if (!db || !roomId || !myUid) return;
+  if (!isAsyncContextValid(expectedGen, boundAttemptId, null, myUid)) return;
+  if (match.roomId !== roomId || match.myAttemptId !== boundAttemptId) return;
+  if (match.matchStartedOnce || phase === 'ended') return;
+
+  try {
+    const rSnap = await get(ref(db, `rooms/${roomId}`));
+    if (!isAsyncContextValid(expectedGen, boundAttemptId, null, myUid)) return;
+    if (match.roomId !== roomId || match.myAttemptId !== boundAttemptId) return;
+    if (!rSnap || !rSnap.exists()) return;
+
+    const rData = rSnap.val() || {};
+    const stateNode = rData.state && typeof rData.state === 'object' ? rData.state : {};
+    const status = stateNode.status;
+    const hUid = rData.hostUid;
+    const pUid = rData.peerUid;
+    const hAttempt = rData.hostAttemptId || (rData.attempts ? rData.attempts[hUid] : null);
+    const pAttempt = rData.peerAttemptId || (rData.attempts ? rData.attempts[pUid] : null);
+    if (!hUid || !pUid || !hAttempt || !pAttempt) return;
+
+    const cSnap = await get(ref(db, `rooms/${roomId}/connections`));
+    if (!isAsyncContextValid(expectedGen, boundAttemptId, null, myUid)) return;
+    if (match.roomId !== roomId || match.myAttemptId !== boundAttemptId) return;
+
+    const conns = cSnap && cSnap.exists() ? cSnap.val() : {};
+    const hostConn = conns[hUid];
+    const peerConn = conns[pUid];
+    const hostReady = Boolean(hostConn && hostConn.online === true && hostConn.attemptId === hAttempt);
+    const peerReady = Boolean(peerConn && peerConn.online === true && peerConn.attemptId === pAttempt);
+
+    if (status === 'waiting' && myUid === hUid && hostReady && peerReady) {
+      const startedAt = nowServer();
+      await runTransaction(ref(db, `rooms/${roomId}/state`), cur => {
+        if (!cur) return undefined;
+        if (cur.status !== 'waiting') return cur;
+        return {
+          status: 'playing',
+          endReason: null,
+          leftByUid: null,
+          startedAt,
+          endedAt: null
+        };
+      });
+      if (!isAsyncContextValid(expectedGen, boundAttemptId, null, myUid)) return;
+      if (match.roomId !== roomId || match.myAttemptId !== boundAttemptId) return;
+    }
+
+    const latestStateSnap = await get(ref(db, `rooms/${roomId}/state`));
+    if (!isAsyncContextValid(expectedGen, boundAttemptId, null, myUid)) return;
+    if (match.roomId !== roomId || match.myAttemptId !== boundAttemptId) return;
+
+    const latestState = latestStateSnap && latestStateSnap.exists() ? latestStateSnap.val() : stateNode;
+    const effectiveStatus = latestState && latestState.status;
+
+    if (effectiveStatus === 'playing' && !match.matchStartedOnce && phase !== 'ended') {
+      const startTs = typeof latestState.startedAt === 'number'
+        ? latestState.startedAt
+        : (typeof rData.createdAt === 'number' ? rData.createdAt : nowServer());
+
+      clearRoomWaitTimer();
+      match.matchStartedOnce = true;
+      match.startedAt = startTs;
+      match.timeLeft = MATCH_DURATION - ((nowServer() - startTs) / 1000);
+      phase = 'playing';
+
+      $('lobby').classList.add('hidden');
+      $('resultModal').classList.add('hidden');
+      updateHUD();
+      toast('⚔️ ONLINE VS BAŞLADI! Olta: ' + RODS[match.rodId].name, '#ffd54a', 2600, true);
+    }
+  } catch (err) {
+    const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', `rooms/${roomId}/state`, 'tryPromoteRoomToPlaying', err, { boundAttemptId });
+  }
+}
+
+// Oda silindi / erişim kalıcı olarak kayboldu (faz değiştiği için bir kez işlenir)
+function handleRoomGone(attemptId, gen) {
+  if (phase === 'playing') finishMatch({ reason: 'room_closed', leftByUid: null, syncFirebase: false });
+  else if (phase === 'searching') failMatchmaking('Oda kapandı, tekrar ara.', attemptId, gen);
+}
+
+function attachRoomListeners(boundRoomId, boundAttemptId, expectedGen) {
+  const myUid = getMyUid();
+  if (!db || !boundRoomId || !myUid) return;
+
+  // Oda durumunu ayrı alt düğümden (rooms/{roomId}/state) dinle
+  const roomStateRef = ref(db, `rooms/${boundRoomId}/state`);
+  unsubs.push(onValue(roomStateRef, async snap => {
+    if (!isAsyncContextValid(expectedGen, boundAttemptId, null, myUid)) return;
+    if (match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+    if (!snap.exists()) {
+      if (match.roomEverLoaded) handleRoomGone(boundAttemptId, expectedGen);
+      return;
+    }
+    match.roomEverLoaded = true;
+    const st = snap.val() || {};
+    if (st.status === 'playing' && !match.matchStartedOnce) {
+      await tryPromoteRoomToPlaying(boundRoomId, boundAttemptId, expectedGen);
+    } else if (st.status === 'forfeit' || st.status === 'ended') {
+      const reason = st.endReason || (st.status === 'forfeit' ? 'forfeit' : 'timeout');
+      const leftBy = st.leftByUid || null;
+      if (phase === 'playing') {
+        finishMatch({ reason, leftByUid: leftBy, syncFirebase: false });
+      } else if (phase === 'searching') {
+        failMatchmaking('Eşleşme sonlandı.', boundAttemptId, expectedGen);
+      }
+    }
+  }, err => {
+    if (!err || expectedGen !== searchGeneration || match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+    const isPerm = err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied');
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', `rooms/${boundRoomId}/state`, 'onValue', err);
+    if (isPerm) handleRoomGone(boundAttemptId, expectedGen);
+  }));
+
+  // İki oyuncunun bağlantı ve hazır olma durumunu izle
+  const connsRootRef = ref(db, `rooms/${boundRoomId}/connections`);
+  unsubs.push(onValue(connsRootRef, async snap => {
+    if (!isAsyncContextValid(expectedGen, boundAttemptId, null, myUid)) return;
+    if (match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+    const conns = snap.exists() ? snap.val() : {};
+
+    if (phase === 'searching' && !match.matchStartedOnce) {
+      await tryPromoteRoomToPlaying(boundRoomId, boundAttemptId, expectedGen);
+    }
+
+    if (phase === 'playing' && match.enemyUid) {
+      const eConn = conns[match.enemyUid];
+      if (eConn && eConn.online === false) {
+        if (!enemyDisconnectTimer) {
+          toast('⚠️ Rakibin bağlantısı koptu, bekleniyor...', '#ffd54a', 2400);
+          enemyDisconnectTimer = setTimeout(() => {
+            enemyDisconnectTimer = null;
+            if (phase === 'playing' && match.roomId === boundRoomId && match.myAttemptId === boundAttemptId && getMyUid() === myUid) {
+              finishMatch({
+                reason: 'disconnect',
+                leftByUid: match.enemyUid,
+                syncFirebase: true
+              });
+            }
+          }, DISCONNECT_GRACE_MS);
+        }
+      } else if (eConn && eConn.online === true) {
+        if (enemyDisconnectTimer) {
+          clearEnemyDisconnectTimer();
+          toast('✅ Rakibin bağlantısı geri geldi!', '#7ff6ff', 1600);
+        }
+      }
+    }
+  }, err => {
+    if (!err || expectedGen !== searchGeneration || match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+    const isPerm = err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied');
+    logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', `rooms/${boundRoomId}/connections`, 'onValue', err);
+    if (isPerm) handleRoomGone(boundAttemptId, expectedGen);
+  }));
+
+  // Ortak balık havuzu
+  const fishRootRef = ref(db, `rooms/${boundRoomId}/fish`);
+  unsubs.push(onChildAdded(fishRootRef, s => {
+    if (match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+    if (s.val() && s.key) hydrateFish(s.key, s.val());
+  }, err => {
+    if (err && match.roomId === boundRoomId) logFbError('NETWORK_ERROR', `rooms/${boundRoomId}/fish`, 'onChildAdded', err);
+  }));
+  unsubs.push(onChildChanged(fishRootRef, s => {
+    if (match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+    if (s.val() && s.key) hydrateFish(s.key, s.val());
+  }, err => {
+    if (err && match.roomId === boundRoomId) logFbError('NETWORK_ERROR', `rooms/${boundRoomId}/fish`, 'onChildChanged', err);
+  }));
+  unsubs.push(onChildRemoved(fishRootRef, s => {
+    if (match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+    if (s.key) fishMap.delete(s.key);
+  }, err => {
+    if (err && match.roomId === boundRoomId) logFbError('NETWORK_ERROR', `rooms/${boundRoomId}/fish`, 'onChildRemoved', err);
+  }));
+
+  // Rakip atışları
+  const shotsRef = ref(db, `rooms/${boundRoomId}/shots`);
+  unsubs.push(onChildAdded(shotsRef, s => {
+    if (match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+    const p = s.val();
+    if (!p || p.uid === myUid || phase !== 'playing') return;
+    triggerShot(clamp(p.nx, 0, 1) * W, clamp(p.ny, 0, 1) * H, 'enemy', false);
+  }, err => {
+    if (err && match.roomId === boundRoomId) logFbError('NETWORK_ERROR', `rooms/${boundRoomId}/shots`, 'onChildAdded', err);
+  }));
+
+  // Tekil & doğrulanmış yakalama kayıtları (catches/{fishId}) -> tek skor kaynağı
+  const catchesRef = ref(db, `rooms/${boundRoomId}/catches`);
+  unsubs.push(onChildAdded(catchesRef, s => {
+    if (match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+    const c = s.val();
+    if (!c || !s.key) return;
+    const isNew = !appliedCatches.has(s.key);
+    appliedCatches.add(s.key);
+    catchRecords.set(s.key, c);
+    recomputeScoresFromCatches(isNew ? s.key : null, isNew ? c : null);
+  }, err => {
+    if (err && match.roomId === boundRoomId) logFbError('NETWORK_ERROR', `rooms/${boundRoomId}/catches`, 'onChildAdded', err);
+  }));
+}
+
+function recomputeScoresFromCatches(newlyAddedKey = null, newlyAddedCatch = null) {
+  const myUid = getMyUid();
+  let myScore = 0, myCaught = 0, enemyScore = 0, enemyCaught = 0;
+  for (const [fishId, c] of catchRecords.entries()) {
+    if (!c || typeof c !== 'object') continue;
+    const validFish = typeof c.typeId === 'string' && FISH_BY_ID[c.typeId];
+    const validPrice = typeof c.price === 'number' && Number.isFinite(c.price) && c.price >= 0 && (!validFish || c.price === FISH_BY_ID[c.typeId].p);
+    if (!validFish || !validPrice || typeof c.winnerUid !== 'string' || !c.winnerUid) continue;
+
+    const f = fishMap.get(fishId);
+    if (f) {
+      f.claimedBy = c.winnerUid;
+      f.ownerSide = myUid && c.winnerUid === myUid ? 'me' : 'enemy';
+      f.state = 'reel';
+    }
+    if (myUid && c.winnerUid === myUid) {
+      myScore += c.price;
+      myCaught++;
+    } else if (match.enemyUid && c.winnerUid === match.enemyUid) {
+      enemyScore += c.price;
+      enemyCaught++;
+    }
+  }
+  match.myScore = myScore;
+  match.myCaught = myCaught;
+  match.enemyScore = enemyScore;
+  match.enemyCaught = enemyCaught;
+
+  if (newlyAddedKey && newlyAddedCatch && phase === 'playing') {
+    const validFish = typeof newlyAddedCatch.typeId === 'string' && FISH_BY_ID[newlyAddedCatch.typeId];
+    const price = validFish && typeof newlyAddedCatch.price === 'number' && Number.isFinite(newlyAddedCatch.price)
+      ? newlyAddedCatch.price
+      : 0;
+    if (price > 0) {
+      if (myUid && newlyAddedCatch.winnerUid === myUid) {
+        const t = tipOf('me');
+        floatText(t.x, t.y - 16 * U, '+₺' + fmt(price), '#ffd54a', 18);
+        sfxCatch(newlyAddedCatch.rarity || 0);
+      } else if (match.enemyUid && newlyAddedCatch.winnerUid === match.enemyUid) {
+        const t = tipOf('enemy');
+        floatText(t.x, t.y - 16 * U, '+₺' + fmt(price), '#ff7b8a', 16);
+      }
+    }
+  }
+  updateHUD();
+}
+
+async function syncRoomAfterReconnect() {
+  const myUid = getMyUid();
+  const boundRoomId = match.roomId;
+  const boundAttemptId = match.myAttemptId;
+  if (!db || !boundRoomId || !boundAttemptId || !myUid || phase !== 'playing') return;
+
+  try {
+    const [roomSnap, stateSnap] = await Promise.all([
+      get(ref(db, `rooms/${boundRoomId}`)),
+      get(ref(db, `rooms/${boundRoomId}/state`))
+    ]);
+    if (phase !== 'playing' || match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId || getMyUid() !== myUid) return;
+
+    if (!roomSnap || !roomSnap.exists()) {
+      if (match.roomEverLoaded) {
+        await finishMatch({ reason: 'room_closed', leftByUid: null, syncFirebase: false });
+      }
+      return;
+    }
+
+    const rData = roomSnap.val() || {};
+    const st = stateSnap && stateSnap.exists() ? stateSnap.val() : (rData.state || {});
+    const status = st && st.status;
+    const players = rData.players || {};
+
+    if (!players[myUid]) {
+      await finishMatch({ reason: 'room_closed', leftByUid: null, syncFirebase: false });
+      return;
+    }
+    if (status === 'forfeit' || status === 'ended') {
+      await finishMatch({
+        reason: (st && st.endReason) || (status === 'forfeit' ? 'forfeit' : 'timeout'),
+        leftByUid: (st && st.leftByUid) || null,
+        syncFirebase: false
+      });
+      return;
+    }
+
+    const pres = await registerConnectionPresence(boundRoomId, boundAttemptId, null, myUid);
+    if (phase !== 'playing' || match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId || getMyUid() !== myUid) {
+      await cancelAllDisconnectHandlers();
+      return;
+    }
+    if (!pres.ok) {
+      logFbError('DISCONNECTED', `rooms/${boundRoomId}/connections/${myUid}`, 'syncRoomAfterReconnect', new Error(pres.error || 'Presence yenilenemedi'));
+    }
+
+    const [catchesSnap, fishSnap] = await Promise.all([
+      get(ref(db, `rooms/${boundRoomId}/catches`)),
+      get(ref(db, `rooms/${boundRoomId}/fish`))
+    ]);
+    if (phase !== 'playing' || match.roomId !== boundRoomId || match.myAttemptId !== boundAttemptId) return;
+
+    if (catchesSnap && catchesSnap.exists()) {
+      catchesSnap.forEach(child => {
+        if (child.key && child.val() && !appliedCatches.has(child.key)) {
+          appliedCatches.add(child.key);
+          catchRecords.set(child.key, child.val());
+        }
+      });
+    }
+
+    if (fishSnap && fishSnap.exists()) {
+      fishSnap.forEach(child => {
+        if (child.key && child.val()) {
+          hydrateFish(child.key, child.val());
+        }
+      });
+    }
+
+    recomputeScoresFromCatches(null, null);
+    toast('✅ Bağlantı ve maç durumu senkronize edildi', '#7ff6ff', 1600);
+  } catch (err) {
+    logFbError('NETWORK_ERROR', `rooms/${boundRoomId}`, 'syncRoomAfterReconnect', err, { boundAttemptId });
+  }
+}
+
+function failMatchmaking(msg, expectedAttemptId = activeAttemptId, expectedGen = searchGeneration) {
+  if (expectedGen !== searchGeneration) return;
+  if (expectedAttemptId && activeAttemptId && expectedAttemptId !== activeAttemptId) return;
+
+  searchGeneration++;
+  clearSearchTimers();
+  clearEnemyDisconnectTimer();
+  clearRoomWaitTimer();
+  clearTimeoutRetryTimer();
+  cleanupMatchListeners();
+  joiningRoom = false;
+
+  const attemptToClean = expectedAttemptId || activeAttemptId;
+  const roomToClean = match.roomId;
+  const myUid = getMyUid();
+  activeAttemptId = null;
+
+  const leavingRoom = db && myUid && roomToClean && attemptToClean &&
+    match.myAttemptId === attemptToClean && !match.matchStartedOnce;
+  cancelAllDisconnectHandlers().then(() => leavingRoom && set(ref(db, `rooms/${roomToClean}/connections/${myUid}`), {
+    uid: myUid, roomId: roomToClean, attemptId: attemptToClean, online: false, updatedAt: nowServer()
+  })).catch(() => {});
+  if (db && myUid) {
+    if (attemptToClean) {
+      removeQueueIfAttemptMatches(myUid, attemptToClean).catch(() => {});
+      removeTicketIfMatches(myUid, attemptToClean, roomToClean).catch(() => {});
+    }
+    releaseMyClaims(null, attemptToClean, roomToClean).catch(() => {});
+    if (attemptToClean) cleanupStaleAttemptArtifacts(attemptToClean, roomToClean).catch(() => {});
+  }
+
+  phase = 'lobby';
+  $('queueBox').classList.add('fail');
+  $('spinner').style.display = 'none';
+  $('queueSub').style.display = 'none';
+  $('queueStatus').textContent = msg;
+  $('enemyCard').textContent = '❌ Bulunamadı';
+  $('findMatchBtn').textContent = '🔄 Tekrar Ara';
+  $('findMatchBtn').classList.remove('hidden');
+  $('cancelMatchBtn').classList.add('hidden');
+}
+
+function cancelSearch() {
+  failMatchmaking('Eşleşme iptal edildi', activeAttemptId, searchGeneration);
+  $('queueBox').classList.remove('fail');
+  $('findMatchBtn').textContent = '🔎 Rakip Ara';
+}
+
+async function cleanupRoomSubnodes(roomId, expectedHostUid = null) {
+  const myUid = getMyUid();
+  if (!db || !roomId || !myUid) return;
+  if (expectedHostUid && myUid !== expectedHostUid) return;
+  await Promise.all([
+    remove(ref(db, `rooms/${roomId}/shots`)).catch(err => {
+      const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+      logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', `rooms/${roomId}/shots`, 'cleanupRoomSubnodes', err);
+    }),
+    remove(ref(db, `rooms/${roomId}/fish`)).catch(err => {
+      const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+      logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', `rooms/${roomId}/fish`, 'cleanupRoomSubnodes', err);
+    })
+  ]);
+}
+
+async function scheduleTimeoutRetryIfNeeded(roomId, boundAttemptId, startedAt) {
+  clearTimeoutRetryTimer();
+  if (!db || !roomId || phase !== 'playing') return;
+  const targetTime = (typeof startedAt === 'number' ? startedAt : match.startedAt) + (MATCH_DURATION * 1000);
+  const remainingMs = Math.max(250, Math.min(TIMEOUT_RETRY_MS, targetTime - nowServer() + 150));
+
+  timeoutRetryTimer = setTimeout(async () => {
+    timeoutRetryTimer = null;
+    if (phase !== 'playing' || match.roomId !== roomId || match.myAttemptId !== boundAttemptId) return;
+    if (nowServer() >= (match.startedAt + MATCH_DURATION * 1000)) {
+      await finishMatch({ reason: 'timeout', syncFirebase: true });
+    } else if (phase === 'playing') {
+      await scheduleTimeoutRetryIfNeeded(roomId, boundAttemptId, match.startedAt);
+    }
+  }, remainingMs);
+}
+
+async function finishMatch(opts = {}) {
+  if (matchFinishedOnce && phase === 'ended') return;
+  if (phase !== 'playing' && phase !== 'ended') return;
+
+  const myUid = getMyUid();
+  const localReason = opts.reason || 'timeout';
+  const localLeftByUid = opts.leftByUid || null;
+  const syncFirebase = opts.syncFirebase !== false;
+
+  const currentRoomId = match.roomId;
+  const currentAttemptId = match.myAttemptId;
+  const currentHostUid = match.hostUid;
+  const isHostNow = Boolean(currentHostUid && myUid && currentHostUid === myUid);
+
+  let finalStatus = (localReason === 'forfeit' || localReason === 'disconnect') ? 'forfeit' : 'ended';
+  let finalReason = localReason;
+  let finalLeftByUid = localLeftByUid;
+
+  if (db && currentRoomId && syncFirebase && finalStatus === 'ended' && finalReason === 'timeout') {
+    const srvNow = nowServer();
+    const minEndTs = (typeof match.startedAt === 'number' ? match.startedAt : 0) + (MATCH_DURATION * 1000);
+    if (srvNow < minEndTs) {
+      await scheduleTimeoutRetryIfNeeded(currentRoomId, currentAttemptId, match.startedAt);
+      return;
+    }
+  }
+
+  matchFinishedOnce = true;
+  phase = 'ended';
+  holding = false;
+  clearSearchTimers();
+  clearEnemyDisconnectTimer();
+  clearRoomWaitTimer();
+  clearTimeoutRetryTimer();
+
+  if (db && currentRoomId) {
+    const statePath = `rooms/${currentRoomId}/state`;
+    try {
+      if (syncFirebase) {
+        const tx = await runTransaction(ref(db, statePath), cur => {
+          if (!cur) return undefined;
+          if (cur.status === 'ended' || cur.status === 'forfeit') return cur;
+          const baseStart = typeof cur.startedAt === 'number' ? cur.startedAt : match.startedAt;
+          const nowTs = nowServer();
+          if (finalStatus === 'ended' && finalReason === 'timeout') {
+            if (typeof baseStart !== 'number' || nowTs < baseStart + (MATCH_DURATION * 1000)) {
+              return undefined;
+            }
+            return {
+              ...cur,
+              status: 'ended',
+              endReason: 'timeout',
+              leftByUid: null,
+              startedAt: baseStart,
+              endedAt: nowTs
+            };
+          }
+          if (finalStatus === 'forfeit' && finalReason === 'forfeit') {
+            return {
+              ...cur,
+              status: 'forfeit',
+              endReason: 'forfeit',
+              leftByUid: myUid || null,
+              startedAt: baseStart,
+              endedAt: nowTs
+            };
+          }
+          if (finalStatus === 'forfeit' && finalReason === 'disconnect') {
+            const targetLeft = finalLeftByUid || (myUid === currentHostUid ? match.peerUid : currentHostUid);
+            if (!targetLeft || targetLeft === myUid) return undefined;
+            return {
+              ...cur,
+              status: 'forfeit',
+              endReason: 'disconnect',
+              leftByUid: targetLeft,
+              startedAt: baseStart,
+              endedAt: nowTs
+            };
+          }
+          return cur;
+        });
+
+        if (tx && tx.snapshot && tx.snapshot.exists()) {
+          const committedState = tx.snapshot.val() || {};
+          if (committedState.status) finalStatus = committedState.status;
+          if (committedState.endReason) finalReason = committedState.endReason;
+          if (Object.prototype.hasOwnProperty.call(committedState, 'leftByUid')) finalLeftByUid = committedState.leftByUid;
+        }
+      } else {
+        const latestStateSnap = await get(ref(db, statePath));
+        if (latestStateSnap && latestStateSnap.exists()) {
+          const latestState = latestStateSnap.val() || {};
+          if (latestState.status) finalStatus = latestState.status;
+          if (latestState.endReason) finalReason = latestState.endReason;
+          if (Object.prototype.hasOwnProperty.call(latestState, 'leftByUid')) finalLeftByUid = latestState.leftByUid;
+        }
+      }
+
+      const catchesSnap = await get(ref(db, `rooms/${currentRoomId}/catches`));
+      if (catchesSnap && catchesSnap.exists()) {
+        catchesSnap.forEach(child => {
+          if (child.key && child.val() && !appliedCatches.has(child.key)) {
+            appliedCatches.add(child.key);
+            catchRecords.set(child.key, child.val());
+          }
+        });
+      }
+      recomputeScoresFromCatches(null, null);
+
+      if (isHostNow && (finalStatus === 'ended' || finalStatus === 'forfeit')) {
+        await cleanupRoomSubnodes(currentRoomId, currentHostUid);
+      }
+    } catch (err) {
+      const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+      logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', statePath, 'finishMatch', err, { finalStatus, finalReason });
+    }
+  }
+
+  match.endReason = finalReason;
+  match.leftByUid = finalLeftByUid;
+
+  await cancelAllDisconnectHandlers();
+  cleanupMatchListeners();
+
+  if (myUid) {
+    const claimTargets = isHostNow && match.enemyUid ? [myUid, match.enemyUid] : [myUid];
+    await releaseMyClaims(claimTargets, currentAttemptId, currentRoomId).catch(() => {});
+  }
+
+  if (isHostNow && currentRoomId) {
+    setTimeout(() => {
+      cleanupFinishedRoomIfEligible(currentRoomId, currentAttemptId, currentHostUid).catch(() => {});
+    }, ENDED_ROOM_CLEANUP_MS);
+  }
+
+  const isForfeitOrDisconnect = finalStatus === 'forfeit' || finalReason === 'forfeit' || finalReason === 'disconnect';
+  const isRoomClosed = finalReason === 'room_closed';
+  const iLeft = Boolean(myUid && finalLeftByUid === myUid);
+  const enemyLeft = Boolean(isForfeitOrDisconnect && !iLeft && match.enemyUid && finalLeftByUid === match.enemyUid);
+
+  const won = isRoomClosed || iLeft ? false : (enemyLeft ? true : (!isForfeitOrDisconnect && match.myScore > match.enemyScore));
+  const draw = !isRoomClosed && !iLeft && !enemyLeft && !isForfeitOrDisconnect && match.myScore === match.enemyScore;
+
+  if (isRoomClosed) {
+    $('resultTitle').textContent = '⚠️ Oda Kapandı';
+    $('resultSub').textContent = 'Oda bağlantısı sonlandı · Oda: ' + (currentRoomId || '-');
+  } else if (iLeft) {
+    $('resultTitle').textContent = '🏳️ Maçtan Ayrıldın';
+    $('resultSub').textContent = 'Maçtan ayrıldın · Oda: ' + (currentRoomId || '-');
+  } else if (enemyLeft) {
+    $('resultTitle').textContent = '🏆 Kazandın!';
+    $('resultSub').textContent = (finalReason === 'disconnect' ? 'Rakibin bağlantısı koptu' : 'Rakip maçtan ayrıldı') + ' · Oda: ' + (currentRoomId || '-');
+  } else if (isForfeitOrDisconnect) {
+    $('resultTitle').textContent = '⏹️ Maç Sonlandı';
+    $('resultSub').textContent = 'Bağlantı kesintisi nedeniyle maç sonlandı · Oda: ' + (currentRoomId || '-');
+  } else {
+    $('resultTitle').textContent = draw ? '🤝 Berabere!' : (won ? '🏆 Kazandın!' : '💥 Kaybettin!');
+    $('resultSub').textContent = '3 dakika sona erdi · Oda: ' + (currentRoomId || '-') + ' · Ortak Olta: ' + RODS[match.rodId].name;
+  }
+
+  $('resMy').textContent = '₺ ' + fmt(match.myScore);
+  $('resEnemy').textContent = '₺ ' + fmt(match.enemyScore);
+  $('resultModal').classList.remove('hidden');
+}
+
+async function leaveRoom() {
+  const myUid = getMyUid();
+  if (phase === 'searching') {
+    cancelSearch();
+    $('resultModal').classList.add('hidden');
+    $('lobby').classList.remove('hidden');
+    return;
+  }
+  if (phase === 'playing') {
+    const roomId = match.roomId;
+    if (db && roomId && myUid) {
+      const statePath = `rooms/${roomId}/state`;
+      try {
+        await runTransaction(ref(db, statePath), cur => {
+          if (!cur) return undefined;
+          if (cur.status === 'ended' || cur.status === 'forfeit') return cur;
+          const baseStart = typeof cur.startedAt === 'number' ? cur.startedAt : match.startedAt;
+          return {
+            ...cur,
+            status: 'forfeit',
+            endReason: 'forfeit',
+            leftByUid: myUid,
+            startedAt: baseStart,
+            endedAt: nowServer()
+          };
+        });
+      } catch (err) {
+        const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+        logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', statePath, 'leaveRoom', err);
+      }
+    }
+    await finishMatch({ reason: 'forfeit', leftByUid: myUid || null, syncFirebase: false });
+    return;
+  }
+  if (phase === 'ended') {
+    await cancelAllDisconnectHandlers();
+    cleanupMatchListeners();
+    clearSearchTimers();
+    clearRoomWaitTimer();
+    clearTimeoutRetryTimer();
+    if (myUid) {
+      await releaseMyClaims([myUid], match.myAttemptId, match.roomId).catch(() => {});
+    }
+    phase = 'lobby';
+    match.roomId = null;
+    match.myAttemptId = null;
+    match.enemyAttemptId = null;
+    activeAttemptId = null;
+    $('queueBox').classList.remove('fail');
+    $('spinner').style.display = 'none';
+    $('queueSub').style.display = 'none';
+    $('queueStatus').textContent = 'Hazır! Gerçek online rakip için Rakip Ara’ya bas';
+    $('enemyCard').textContent = '?';
+    $('findMatchBtn').textContent = '🔎 Rakip Ara';
+    $('findMatchBtn').classList.remove('hidden');
+    $('cancelMatchBtn').classList.add('hidden');
+    $('resultModal').classList.add('hidden');
+    $('lobby').classList.remove('hidden');
+    return;
+  }
+  $('resultModal').classList.add('hidden');
+  $('lobby').classList.remove('hidden');
+}
+
+function cleanupMatchListeners() {
+  while (unsubs.length) {
+    const fn = unsubs.pop();
+    if (typeof fn === 'function') {
+      try { fn(); } catch (_) {}
+    }
+  }
+  clearSearchTimers();
+  clearEnemyDisconnectTimer();
+  clearRoomWaitTimer();
+  clearTimeoutRetryTimer();
+  fishMap.clear();
+  shots = [];
+  parts = [];
+  rings = [];
+  floats = [];
+  appliedCatches.clear();
+  catchRecords.clear();
+  hostSyncAcc = 0;
+  pendingFishSpawns = 0;
+}
+
+/* ---------------- ATIŞ & DOĞRULANMIŞ YAKALAMA ---------------- */
+function handOf(who) { const c = who === 'enemy' ? enemyCat : cat; return { x: c.x + c.dir * 22 * U, y: deckY - 38 * U }; }
+function tipOf(who) {
+  const c = who === 'enemy' ? enemyCat : cat, h = handOf(who), r = RODS[match.rodId], L = (r.len + (r.mode === 'rocket' ? 4 : 0)) * U;
+  return { x: h.x + c.dir * Math.cos(c.ang) * L, y: h.y + Math.sin(c.ang) * L };
+}
+
+function triggerShot(tx, ty, who, broadcast = true) {
+  if (phase !== 'playing') return;
+  const myUid = getMyUid();
+  const rod = RODS[match.rodId], c = who === 'enemy' ? enemyCat : cat;
+  ty = Math.max(ty, waterY + 8);
+  if (Math.abs(tx - c.x) > 12 * U) c.dir = tx < c.x ? -1 : 1;
+  const h = handOf(who);
+  c.ang = clamp(Math.atan2(ty - h.y, (tx - h.x) * c.dir), -1.2, .9);
+  c.recoil = 1;
+  if (who === 'me') { aimT = 1.2; cool = rod.cd; } else { enemyCat.aimT = 1.1; }
+  const tip = tipOf(who), dist = Math.hypot(tx - tip.x, ty - tip.y);
+  const speed = rod.mode === 'laser' ? 99999 : rod.spd * U;
+  const dur = rod.mode === 'laser' ? .08 : clamp(dist / speed, .06, .35);
+  shots.push({ who, mode: rod.mode, rod, x0: tip.x, y0: tip.y, x1: tx, y1: ty, age: 0, dur, linger: rod.fx, res: false });
+  if (who === 'me') {
+    sfxShot(rod.mode);
+    if (rod.mode !== 'hook' && rod.mode !== 'harpoon' && rod.mode !== 'laser') burst(tip.x, tip.y, 6, '#ffe28a', 120 * U, 0, .25, 3);
+    const nx = clamp(tx / W, 0, 1);
+    const ny = clamp(ty / H, 0, 1);
+    const validCoord = Number.isFinite(nx) && Number.isFinite(ny) && nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1;
+    if (broadcast && db && match.roomId && myUid && validCoord) {
+      const shotPath = `rooms/${match.roomId}/shots`;
+      push(ref(db, shotPath), {
+        uid: myUid, nx, ny, mode: rod.mode, ts: nowServer()
+      }).catch(err => {
+        const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+        logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', shotPath, 'triggerShot', err);
+      });
+    }
+  }
+}
+
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  const t = clamp(l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0, 0, 1);
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function resolveShot(s) {
+  if (phase !== 'playing') return;
+  const myUid = getMyUid();
+  const rod = s.rod, x = s.x1, y = s.y1, hits = [];
+  const ang = Math.atan2(s.y1 - s.y0, s.x1 - s.x0);
+  const ext = rod.mode === 'laser' ? 4000 : rod.mode === 'harpoon' ? 60 * U : 0;
+  const ex = x + Math.cos(ang) * ext, ey = y + Math.sin(ang) * ext;
+
+  if (s.who === 'me' && db && match.roomId && myUid) {
+    const activeRoomId = match.roomId;
+    const activeAttempt = match.myAttemptId;
+    for (const f of fishMap.values()) {
+      if (f.state !== 'swim' || f.claimedBy || appliedCatches.has(f.id) || catchRecords.has(f.id)) continue;
+      const rad = rod.r * U + f.size * .35;
+      const d = ext ? segDist(f.x, f.y, s.x0, s.y0, ex, ey) : Math.hypot(f.x - x, f.y - y);
+      if (d <= rad) hits.push({ f, d: Math.hypot(f.x - x, f.y - y) });
+    }
+    hits.sort((a, b) => a.d - b.d);
+    const chosen = hits.filter(h => Math.random() >= DODGE[h.f.T.r]).slice(0, rod.max);
+    for (const h of chosen) {
+      const f = h.f;
+      if (appliedCatches.has(f.id) || catchRecords.has(f.id)) continue;
+      const catchPath = `rooms/${activeRoomId}/catches/${f.id}`;
+      const catchRef = ref(db, catchPath);
+
+      // Önce catches/{fishId} üzerinde transaction gerçekleştir; yalnızca catch henüz yoksa başarılı olsun
+      runTransaction(catchRef, cur => {
+        if (cur) return undefined;
+        return {
+          winnerUid: myUid,
+          typeId: f.T.id,
+          price: f.T.p,
+          rarity: f.T.r,
+          claimedAt: nowServer()
+        };
+      }, { applyLocally: false }).then(catchTx => {
+        if (
+          !catchTx ||
+          !catchTx.committed ||
+          phase !== 'playing' ||
+          match.roomId !== activeRoomId ||
+          match.myAttemptId !== activeAttempt ||
+          getMyUid() !== myUid
+        ) {
+          return;
+        }
+
+        const isNew = !appliedCatches.has(f.id);
+        appliedCatches.add(f.id);
+        const rec = catchTx.snapshot.val() || {
+          winnerUid: myUid,
+          typeId: f.T.id,
+          price: f.T.p,
+          rarity: f.T.r,
+          claimedAt: nowServer()
+        };
+        catchRecords.set(f.id, rec);
+
+        // Yerel yakalama ve çekme durumunu catches başarısıyla tek seferde başlat
+        f.claimedBy = myUid;
+        f.ownerSide = 'me';
+        f.state = 'reel';
+        const ra = clamp(PULL[match.rodId] / HV[f.T.r], .15, 1);
+        f.ratio = ra;
+        f.vmax = ra >= 1 ? 1100 * U : Math.max(85 * U, 1100 * U * ra * ra);
+
+        recomputeScoresFromCatches(isNew ? f.id : null, isNew ? rec : null);
+      }).catch(err => {
+        const isPerm = err && (err.code === 'PERMISSION_DENIED' || String(err.message || '').toLowerCase().includes('permission_denied'));
+        logFbError(isPerm ? 'PERMISSION_DENIED' : 'NETWORK_ERROR', catchPath, 'catchTransaction', err, { fishId: f.id, winnerUid: myUid });
+      });
+    }
+  }
+
+  switch (rod.mode) {
+    case 'hook': ring(x, y, 28 * U, '#fff', .5); burst(x, y, 6, '#bfefff', 50 * U, -20, .7, 2.5); break;
+    case 'harpoon': ring(x, y, 26 * U, '#dfe9f4', .4); break;
+    case 'shotgun': ring(x, y, rod.r * U, '#ffc266', .45, 4); burst(x, y, 16, '#ffd98a', 160 * U, 0, .5, 3); break;
+    case 'mini': ring(x, y, 18 * U, '#fff3a0', .25, 2); break;
+    case 'rocket': ring(x, y, rod.r * U, '#ff9a3c', .6, 6); burst(x, y, 36, '#ff8a2a', 260 * U, 0, .8, 5); shake = Math.max(shake, .35); break;
+    case 'laser': burst(x, y, 10, '#8ff6ff', 140 * U, 0, .5, 3); break;
+    case 'nuke': ring(x, y, rod.r * U, '#9dff6a', 1, 10); burst(x, y, 70, '#b8ff6a', 420 * U, 0, 1.1, 6); flash = 1; shake = 1; break;
+  }
+}
+
+/* ---------------- GÜNCELLE ---------------- */
+function update(dt) {
+  cool -= dt; aimT -= dt; enemyCat.aimT -= dt;
+  cat.recoil = Math.max(0, cat.recoil - dt * 6); enemyCat.recoil = Math.max(0, enemyCat.recoil - dt * 6);
+  shake = Math.max(0, shake - dt * 1.6); flash = Math.max(0, flash - dt * 1.5);
+  for (const c of clouds) { c.x += c.v * dt; if (c.x > W + 120) c.x = -120; }
+  for (const b of bubbles) { b.y -= b.v * dt; if (b.y < waterY) { b.y = H + 10; b.x = rnd(0, W); } }
+
+  if (phase === 'playing') {
+    match.timeLeft = MATCH_DURATION - ((nowServer() - match.startedAt) / 1000);
+    updateHUD();
+    if (match.timeLeft <= 0) {
+      finishMatch({ reason: 'timeout', syncFirebase: true });
+      return;
+    }
+    if (holding && cool <= 0) triggerShot(aim.x, aim.y, 'me', true);
+
+    if (match.isHost && db && match.roomId) {
+      hostSyncAcc += dt;
+      if (hostSyncAcc >= .75) {
+        hostSyncAcc = 0;
+        const activeRoomId = match.roomId;
+        const activeAttempt = match.myAttemptId;
+        const deficit = POOL_TARGET - (fishMap.size + pendingFishSpawns);
+        if (deficit > 0) {
+          const spawnCount = Math.min(deficit, 3);
+          for (let i = 0; i < spawnCount; i++) {
+            pendingFishSpawns++;
+            const newRef = push(ref(db, `rooms/${activeRoomId}/fish`));
+            set(newRef, makeSharedFishData(false))
+              .catch(err => {
+                logFbError('NETWORK_ERROR', `rooms/${activeRoomId}/fish`, 'spawnFish', err);
+              })
+              .finally(() => {
+                pendingFishSpawns = Math.max(0, pendingFishSpawns - 1);
+                if (phase !== 'playing' || match.roomId !== activeRoomId || match.myAttemptId !== activeAttempt) {
+                  remove(newRef).catch(() => {});
+                }
+              });
+          }
+        }
+      }
+    }
+  }
+
+  if (aimT <= 0) cat.dir = 1;
+  if (enemyCat.aimT <= 0) enemyCat.dir = -1;
+  cat.ang += ((aimT > 0 ? cat.ang : -.85) - cat.ang) * Math.min(1, dt * 12);
+  enemyCat.ang += ((enemyCat.aimT > 0 ? enemyCat.ang : -.85) - enemyCat.ang) * Math.min(1, dt * 12);
+
+  const ymin = waterY + 34 * U;
+  const ymax = H - 54 * U;
+  const srvNow = nowServer();
+  const activeRoomId = match.roomId;
+  const activeAttempt = match.myAttemptId;
+  const canHostDelete = Boolean(match.isHost && db && activeRoomId && phase === 'playing');
+
+  for (const f of Array.from(fishMap.values())) {
+    f.by = ymin + f.ny * Math.max(40, ymax - ymin);
+    f.size = f.T.s * U * f.scale;
+    if (f.state === 'swim') {
+      const elapsed = Math.max(0, (srvNow - f.spawnedAt) / 1000);
+      f.x = (f.nx + f.dir * f.nv * elapsed) * W;
+      f.y = f.by + Math.sin(time * 1.3 + f.ph) * 7 * U;
+      if ((f.dir > 0 && f.x > W + f.size * 2.2) || (f.dir < 0 && f.x < -f.size * 2.2)) {
+        fishMap.delete(f.id);
+        if (canHostDelete && match.roomId === activeRoomId && match.myAttemptId === activeAttempt) {
+          remove(ref(db, `rooms/${activeRoomId}/fish/${f.id}`)).catch(() => {});
+        }
+      }
+    } else {
+      const t = tipOf(f.ownerSide || 'me');
+      const dx = t.x - f.x, dy = t.y - f.y, d = Math.hypot(dx, dy);
+      f.rv = Math.min(f.rv + 2200 * U * dt, f.vmax || 1100 * U);
+      f.dir = dx >= 0 ? 1 : -1;
+      if (d < 22 * U) {
+        fishMap.delete(f.id);
+        if (canHostDelete && match.roomId === activeRoomId && match.myAttemptId === activeAttempt) {
+          remove(ref(db, `rooms/${activeRoomId}/fish/${f.id}`)).catch(() => {});
+        }
+      } else {
+        f.x += dx / d * f.rv * dt;
+        f.y += dy / d * f.rv * dt;
+      }
+    }
+  }
+
+  for (const s of shots) {
+    s.age += dt;
+    if (!s.res && s.age >= s.dur) { s.res = true; resolveShot(s); }
+  }
+  shots = shots.filter(s => s.age < s.dur + s.linger);
+  for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }
+  parts = parts.filter(p => p.life > 0);
+  for (const r of rings) r.life -= dt; rings = rings.filter(r => r.life > 0);
+  for (const f of floats) { f.life -= dt; f.y -= 40 * U * dt; } floats = floats.filter(f => f.life > 0);
+}
+
+/* ---------------- ÇİZİM ---------------- */
+const rr = (x, y, w, h, r) => {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+};
+const circ = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); };
+const line = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+
+function drawSky(t) {
+  let g = ctx.createLinearGradient(0, 0, 0, waterY);
+  g.addColorStop(0, '#5bb8f5'); g.addColorStop(1, '#d9f3ff');
+  ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, waterY + 20);
+  const sx = W * .5, sy = waterY * .34;
+  g = ctx.createRadialGradient(sx, sy, 4, sx, sy, 90 * U);
+  g.addColorStop(0, 'rgba(255,248,200,1)'); g.addColorStop(.25, 'rgba(255,230,140,.6)'); g.addColorStop(1, 'rgba(255,230,140,0)');
+  ctx.fillStyle = g; circ(sx, sy, 90 * U); ctx.fill();
+  ctx.fillStyle = '#fff6c4'; circ(sx, sy, 24 * U); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (const c of clouds) {
+    const s = c.s * U * 30;
+    circ(c.x, c.y, s); ctx.fill(); circ(c.x + s * .9, c.y + s * .15, s * .8); ctx.fill();
+    circ(c.x - s * .9, c.y + s * .2, s * .7); ctx.fill(); rr(c.x - s * 1.5, c.y + s * .1, s * 3.1, s * .8, s * .4); ctx.fill();
+  }
+  ctx.fillStyle = '#4f8f7f';
+  ctx.beginPath(); ctx.moveTo(W * .38, waterY); ctx.quadraticCurveTo(W * .5, waterY - 70 * U, W * .62, waterY); ctx.fill();
+}
+
+function drawSea(t) {
+  let g = ctx.createLinearGradient(0, waterY, 0, H);
+  g.addColorStop(0, '#34b4e4'); g.addColorStop(.4, '#1a76ad'); g.addColorStop(1, '#05223f');
+  ctx.fillStyle = g; ctx.fillRect(-20, waterY, W + 40, H - waterY + 20);
+  ctx.fillStyle = '#143453';
+  ctx.beginPath(); ctx.moveTo(-10, H + 5); ctx.lineTo(-10, H - 22 * U);
+  for (let x = 0; x <= W + 40; x += 40) ctx.lineTo(x, H - (18 + Math.sin(x * .02) * 10) * U);
+  ctx.lineTo(W + 20, H + 5); ctx.fill();
+  ctx.strokeStyle = '#1f8a63'; ctx.lineWidth = 4 * U; ctx.lineCap = 'round';
+  for (const w of weeds) {
+    const bx = w.x, by = H - 14 * U, hh = w.h * U;
+    ctx.beginPath(); ctx.moveTo(bx, by);
+    ctx.quadraticCurveTo(bx + Math.sin(t * 1.5 + w.ph) * 14 * U, by - hh * .5, bx + Math.sin(t * 1.5 + w.ph + 1) * 18 * U, by - hh); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  for (const b of bubbles) { circ(b.x + Math.sin(t + b.y * .02) * 4, b.y, b.r); ctx.fill(); }
+}
+
+function drawSurface(t) {
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2 * U; ctx.beginPath();
+  for (let x = -10; x <= W + 20; x += 14) { const y = waterY + Math.sin(x * .03 + t * 2) * 3 * U; x < 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.stroke();
+}
+
+function drawFish(f, t) {
+  const T = f.T, s = f.size, L = s / 2, h = s * T.ry / 2 * 1.6;
+  ctx.save(); ctx.translate(f.x, f.y);
+  ctx.rotate(Math.sin(t * 3 + f.ph) * .06 * f.dir);
+  ctx.scale(f.dir, 1);
+  if (T.r >= 2) { ctx.shadowColor = RAR[T.r].c; ctx.shadowBlur = T.r === 3 ? 22 : 12; }
+  if (T.d === 'ghost') ctx.globalAlpha = .62;
+  ctx.fillStyle = T.c2;
+  ctx.beginPath(); ctx.moveTo(-L * .8, 0); ctx.lineTo(-L * 1.3, -h * .9); ctx.lineTo(-L * 1.3, h * .9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = T.c; ctx.beginPath(); ctx.ellipse(0, 0, L, h, 0, 0, 6.2832); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#fff'; circ(L * .55, -h * .22, Math.max(2.2, h * .22)); ctx.fill();
+  ctx.fillStyle = '#111'; circ(L * .58, -h * .22, Math.max(1.2, h * .12)); ctx.fill();
+  ctx.restore();
+}
+
+function drawPiers() {
+  const postBottom = H - 10 * U;
+  const drawOnePier = (x0, x1) => {
+    for (const px of [x0 + 18 * U, (x0 + x1) * .5, x1 - 14 * U]) {
+      ctx.fillStyle = '#4a3320';
+      ctx.fillRect(px - 5 * U, deckY + 8 * U, 10 * U, postBottom - deckY - 8 * U);
+    }
+    ctx.fillStyle = '#a2713d'; ctx.fillRect(x0, deckY, x1 - x0, 11 * U);
+  };
+  drawOnePier(0, pierEnd);
+  drawOnePier(enemyPierStart, W);
+}
+
+function drawCatEntity(c, fur, stripe, t) {
+  const rod = RODS[match.rodId] || RODS[0];
+  const bob = Math.sin(t * 2) * 1.2;
+  ctx.save(); ctx.translate(c.x, deckY - bob * U); ctx.scale(c.dir * U, U); ctx.lineCap = 'round';
+  ctx.fillStyle = stripe; rr(-14, -15, 12, 15, 5); ctx.fill(); rr(4, -15, 12, 15, 5); ctx.fill();
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, -30, 20, 22, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = fur; circ(8, -62, 21); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-9, -70); ctx.lineTo(-7, -91); ctx.lineTo(6, -79); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -79); ctx.lineTo(23, -91); ctx.lineTo(26, -70); ctx.fill();
+  ctx.fillStyle = '#1b1b1b'; circ(16, -64, 3.4); circ(2, -64, 3);
+  const hx = 22, hy = -38;
+  ctx.strokeStyle = fur; ctx.lineWidth = 8; line(8, -42, hx, hy);
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(c.ang); ctx.translate(-c.recoil * 6, 0);
+  ctx.strokeStyle = '#d9b27a'; ctx.lineWidth = 5; line(-6, 0, rod.len, 0);
+  ctx.restore();
+  ctx.restore();
+}
+
+function draw(t) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.save();
+  if (shake > 0) ctx.translate(rnd(-1, 1) * shake * 12 * U, rnd(-1, 1) * shake * 12 * U);
+  drawSky(t); drawSea(t);
+  for (const f of fishMap.values()) {
+    if (f.state === 'reel') {
+      const tp = tipOf(f.ownerSide || 'me');
+      ctx.strokeStyle = f.ownerSide === 'me' ? '#ffd54a' : '#ff7b8a';
+      ctx.lineWidth = 2 * U; line(tp.x, tp.y, f.x, f.y);
+    }
+    drawFish(f, t);
+  }
+  drawSurface(t); drawPiers();
+  drawCatEntity(cat, '#ff9f43', '#d97a24', t);
+  drawCatEntity(enemyCat, '#ff6b8b', '#b83b56', t);
+  for (const s of shots) {
+    const k = Math.min(1, s.age / s.dur);
+    const x = s.x0 + (s.x1 - s.x0) * k, y = s.y0 + (s.y1 - s.y0) * k;
+    ctx.strokeStyle = s.who === 'me' ? 'rgba(255,213,74,.9)' : 'rgba(255,123,138,.9)';
+    ctx.lineWidth = 2 * U; line(s.x0, s.y0, x, y);
+  }
+  for (const r of rings) { const k = 1 - r.life / r.max; ctx.globalAlpha = 1 - k; ctx.strokeStyle = r.col; ctx.lineWidth = r.w * U; circ(r.x, r.y, r.R * (.2 + .8 * k)); ctx.stroke(); }
+  for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.col; circ(p.x, p.y, p.size); ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.textAlign = 'center';
+  for (const f of floats) { ctx.globalAlpha = Math.min(1, f.life * 1.5); ctx.font = '800 ' + f.size * U + 'px system-ui'; ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  if (flash > 0) { ctx.fillStyle = 'rgba(220,255,200,' + flash * .85 + ')'; ctx.fillRect(0, 0, W, H); }
+}
+
+/* ---------------- GİRİŞ & DÖNGÜ ---------------- */
+cv.addEventListener('pointerdown', e => {
+  if (phase !== 'playing') return;
+  ac(); aim.x = e.clientX; aim.y = e.clientY; holding = true;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cv.addEventListener('pointermove', e => { aim.x = e.clientX; aim.y = e.clientY; });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => cv.addEventListener(n, () => { holding = false; }));
+
+$('findMatchBtn').onclick = () => { ac(); startSearch(); };
+$('cancelMatchBtn').onclick = cancelSearch;
+$('rematchBtn').onclick = () => { ac(); startSearch(); };
+$('leaveBtn').onclick = () => { leaveRoom(); };
+$('sndBtn').onclick = () => { mute = !mute; $('sndBtn').textContent = mute ? '🔇' : '🔊'; };
+
+const de = document.documentElement, fsReq = de.requestFullscreen || de.webkitRequestFullscreen;
+if (!fsReq) $('fsBtn').style.display = 'none';
+$('fsBtn').onclick = () => {
+  if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else if (fsReq) { try { const p = fsReq.call(de); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+};
+
+window.addEventListener('resize', layout);
+layout();
+updateHUD();
+$('spinner').style.display = 'none';
+$('queueSub').style.display = 'none';
+const initialCfg = validateFirebaseConfig(firebaseConfig);
+$('queueStatus').textContent = initialCfg.ok
+  ? 'Anonim giriş hazırlanıyor...'
+  : initialCfg.message;
+
+initFirebaseAndAuth();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+  update(dt); draw(time);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
